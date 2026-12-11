@@ -398,7 +398,90 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
         </div>
       </div>` : "";
 
-    const html = `
+    const isMobile = window.innerWidth <= 900;
+    let html = "";
+    if (isMobile) {
+      const subName = t.type !== "transfer" && t.subcategoryName ? escapeHtml(t.subcategoryName) : "";
+      const merName = t.type !== "transfer" ? resolveMerchantName(t, merchants) : "";
+      const itemSub = [t.note, subName].filter(Boolean).map((x) => escapeHtml(x)).join(" · ");
+      const amtCls = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
+      let dlRows = "";
+      if (t.type === "transfer") {
+        const fromName = t.fromSavingsId ? escapeHtml(t.fromSavingsName || "Tabungan") : (accountsById[t.fromAccountId] ? escapeHtml(accountsById[t.fromAccountId].name) : "-");
+        const toName = t.toSavingsId ? escapeHtml(t.toSavingsName || "Tabungan") : (accountsById[t.toAccountId] ? escapeHtml(accountsById[t.toAccountId].name) : "-");
+        dlRows += `<div class="cfm-receipt-dl-row"><dt>Dari</dt><dd><span class="cfm-receipt-acc-pill">${fromName}</span></dd></div>`;
+        dlRows += `<div class="cfm-receipt-dl-row"><dt>Ke</dt><dd><span class="cfm-receipt-acc-pill">${toName}</span></dd></div>`;
+      } else {
+        const acc = accountsById[t.accountId];
+        const accName = acc ? escapeHtml(acc.name) : "-";
+        dlRows += `<div class="cfm-receipt-dl-row"><dt>Akun</dt><dd><span class="cfm-receipt-acc-pill">${accName}</span></dd></div>`;
+        if (subName) {
+          dlRows += `<div class="cfm-receipt-dl-row"><dt>Subkategori</dt><dd>${escapeHtml(catEmoji)} ${subName}</dd></div>`;
+        }
+        if (merName) {
+          dlRows += `<div class="cfm-receipt-dl-row"><dt>Merchant</dt><dd>${escapeHtml(merName)}</dd></div>`;
+        }
+      }
+      dlRows += `<div class="cfm-receipt-dl-row"><dt>Sinkronisasi</dt><dd>${syncBadge}</dd></div>`;
+      dlRows += `<div class="cfm-receipt-dl-row"><dt>Diubah</dt><dd style="font-family:var(--cf-font-mono);font-size:10.5px;font-weight:500;color:var(--cf-muted);">${escapeHtml(updatedStr)}</dd></div>`;
+
+      const attachMobile = t.attachment ? `
+        <div class="tx-ledger-attach-frame" style="border-radius:12px;overflow:hidden;border:1px solid var(--cf-border);">
+          <img src="${t.attachment}" alt="${escapeHtml(t.attachmentName || "Foto")}" class="tx-attachment-link" loading="lazy" data-src="${t.attachment}" data-name="${escapeHtml(t.attachmentName || "Foto")}" style="width:100%;max-height:160px;object-fit:cover;display:block;cursor:pointer;">
+        </div>` : "";
+
+      html = `
+        <div class="cfm-receipt">
+          <svg viewBox="0 0 320 12" preserveAspectRatio="none" class="cfm-receipt-zig" aria-hidden="true">
+            <path d="M0,12 L320,12 L320,10 L312,1 L304,10 L296,1 L288,10 L280,1 L272,10 L264,1 L256,10 L248,1 L240,10 L232,1 L224,10 L216,1 L208,10 L200,1 L192,10 L184,1 L176,10 L168,1 L160,10 L152,1 L144,10 L136,1 L128,10 L120,1 L112,10 L104,1 L96,10 L88,1 L80,10 L72,1 L64,10 L56,1 L48,10 L40,1 L32,10 L24,1 L16,10 L8,1 L0,10 Z"></path>
+            <line x1="1" y1="12" x2="319" y2="12"></line>
+          </svg>
+          <div class="cfm-receipt-body">
+            <header class="cfm-receipt-head">
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+                <span style="width:8px;height:8px;border-radius:50%;background:var(--cf-accent);flex-shrink:0;" aria-hidden="true"></span>
+                <span class="cfm-mono-xs" style="font-weight:600;letter-spacing:0.1em;">STRUK TRANSAKSI</span>
+              </div>
+              <button class="cfm-receipt-close" id="txDetailClose" type="button" aria-label="Tutup detail transaksi">
+                <span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">close</span>
+              </button>
+            </header>
+            <div class="cfm-receipt-brand">
+              <span style="font-family:var(--cf-font-display);font-weight:600;font-size:18px;line-height:1.2;color:var(--cf-ink);">CashFlowZ</span>
+              <span class="cfm-mono-xs" style="font-variant-numeric:tabular-nums;">${escapeHtml(dateStr)}${jamTx ? ` · ${escapeHtml(jamTx)}` : ""}</span>
+              <span class="cfm-mono-xs" style="font-size:9.5px;opacity:0.8;font-variant-numeric:tabular-nums;">NO: ${noStr}</span>
+            </div>
+            <hr class="cfm-receipt-dash">
+            <div class="cfm-receipt-hero">
+              <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(catName || title)}</span>
+              <p class="cfm-receipt-amt ${amtCls}">${sign}Rp ${Math.abs(Math.round(Number(t.amount) || 0)).toLocaleString("id-ID")}</p>
+              <span style="font-size:11px;color:var(--cf-muted);">1 Item${itemSub ? ` · ${itemSub}` : ""}</span>
+            </div>
+            <hr class="cfm-receipt-dash">
+            <dl class="cfm-receipt-dl">${dlRows}</dl>
+            ${attachMobile}
+            <hr class="cfm-receipt-dash">
+            <div class="cfm-receipt-actions">
+              <button class="cfm-receipt-edit" id="txDetailEdit" type="button">
+                <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">edit</span>
+                <span>Edit</span>
+              </button>
+              <button class="cfm-receipt-del" id="txDetailDeletePrompt" type="button">
+                <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span>
+                <span>Hapus</span>
+              </button>
+            </div>
+            <div id="cfmReceiptConfirmBar" class="cfm-receipt-confirm">
+              <span style="font-size:11.5px;font-weight:600;color:var(--cf-accent-ink);">Hapus transaksi?</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button type="button" id="cfmReceiptCancelDel" style="padding:4px 10px;border-radius:9999px;background:var(--cf-surface);border:1px solid var(--cf-border);font-size:11px;font-weight:600;color:var(--cf-ink);cursor:pointer;">Batal</button>
+                <button type="button" id="txDetailDelete" style="padding:4px 10px;border-radius:9999px;background:var(--cf-accent-ink);border:none;font-size:11px;font-weight:700;color:#fff;cursor:pointer;">Hapus</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    } else {
+      html = `
       <div class="tx-ledger">
         <div class="tx-ledger-head">
           <div class="tx-ledger-head-label"><span class="tx-ledger-dot"></span><span>DETAIL TRANSAKSI</span></div>
@@ -437,10 +520,19 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
           </div>
         </div>
       </div>`;
+    }
 
     Modal.open(html);
 
     document.getElementById("txDetailClose").onclick = Modal.close;
+
+    const delPromptBtn = document.getElementById("txDetailDeletePrompt");
+    const confirmBar = document.getElementById("cfmReceiptConfirmBar");
+    const cancelDelBtn = document.getElementById("cfmReceiptCancelDel");
+    if (delPromptBtn && confirmBar && cancelDelBtn) {
+      delPromptBtn.onclick = () => confirmBar.classList.add("is-open");
+      cancelDelBtn.onclick = () => confirmBar.classList.remove("is-open");
+    }
 
     document.getElementById("txDetailEdit").onclick = () => {
       Modal.close(() => {
@@ -798,3 +890,101 @@ async function readImageFromFile(file) {
     img.src = rawDataUrl;
   });
 }
+
+/* ==================== CUSTOM MOBILE DROPDOWN (CFSelect) ==================== */
+const CFSelect = (function () {
+  function closeAll(exceptWrap) {
+    document.querySelectorAll(".cfm-cselect").forEach((w) => {
+      if (w === exceptWrap) return;
+      const trig = w.querySelector(".cfm-cselect-trigger");
+      const menu = w.querySelector(".cfm-cselect-menu");
+      if (trig) { trig.classList.remove("is-open"); trig.setAttribute("aria-expanded", "false"); }
+      if (menu) menu.classList.remove("is-open");
+    });
+  }
+
+  function wireGlobal() {
+    if (window.__cfSelectGlobalWired) return;
+    window.__cfSelectGlobalWired = true;
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".cfm-cselect")) closeAll(null);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeAll(null);
+    });
+  }
+
+  function sync(selectEl) {
+    if (!selectEl || !selectEl._cfSelect) return;
+    const wrap = selectEl._cfSelect;
+    const labelEl = wrap.querySelector(".cfm-cselect-label");
+    const menuEl = wrap.querySelector(".cfm-cselect-menu");
+    const opts = Array.from(selectEl.options || []);
+    const selOpt = opts.find((o) => o.value === selectEl.value) || opts[0];
+    if (labelEl) labelEl.textContent = selOpt ? selOpt.textContent : "Pilih";
+    if (!menuEl) return;
+    menuEl.innerHTML = opts.map((o) => {
+      const isSel = o.value === selectEl.value;
+      return `
+        <button type="button" role="option" aria-selected="${isSel}" data-val="${escapeHtml(o.value)}" class="cfm-cselect-opt ${isSel ? "is-selected" : ""}">
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(o.textContent)}</span>
+          ${isSel ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);flex-shrink:0;" aria-hidden="true">check</span>` : ""}
+        </button>`;
+    }).join("");
+  }
+
+  function enhance(selectEl) {
+    if (!selectEl || window.innerWidth > 900) return;
+    wireGlobal();
+    if (selectEl._cfSelect && document.body.contains(selectEl._cfSelect)) {
+      sync(selectEl);
+      return;
+    }
+    selectEl.style.display = "none";
+    const sibChev = selectEl.parentElement && selectEl.parentElement.querySelector(".cfm-select-chev");
+    if (sibChev) sibChev.style.display = "none";
+
+    const wrap = document.createElement("div");
+    wrap.className = "cfm-cselect";
+    wrap.innerHTML = `
+      <button type="button" class="cfm-cselect-trigger" aria-haspopup="listbox" aria-expanded="false">
+        <span class="cfm-cselect-label"></span>
+        <span class="material-symbols-outlined cfm-cselect-chev" aria-hidden="true">expand_more</span>
+      </button>
+      <div class="cfm-cselect-menu" role="listbox"></div>`;
+    selectEl.insertAdjacentElement("afterend", wrap);
+    selectEl._cfSelect = wrap;
+
+    const trig = wrap.querySelector(".cfm-cselect-trigger");
+    const menu = wrap.querySelector(".cfm-cselect-menu");
+
+    trig.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const willOpen = !menu.classList.contains("is-open");
+      closeAll(willOpen ? wrap : null);
+      trig.classList.toggle("is-open", willOpen);
+      trig.setAttribute("aria-expanded", String(willOpen));
+      menu.classList.toggle("is-open", willOpen);
+    });
+
+    menu.addEventListener("click", (e) => {
+      const optBtn = e.target.closest(".cfm-cselect-opt");
+      if (!optBtn) return;
+      const val = optBtn.getAttribute("data-val");
+      selectEl.value = val;
+      sync(selectEl);
+      closeAll(null);
+      selectEl.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+
+    sync(selectEl);
+  }
+
+  function enhanceAll(container) {
+    if (!container || window.innerWidth > 900) return;
+    container.querySelectorAll("select").forEach((sel) => enhance(sel));
+  }
+
+  return { enhance, enhanceAll, sync };
+})();
+window.CFSelect = CFSelect;

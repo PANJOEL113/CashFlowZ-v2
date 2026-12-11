@@ -10,6 +10,9 @@ const Modal = (function () {
     box.scrollTop = 0;
     ov.classList.add("open");
     refreshIcons();
+    if (window.CFSelect && window.innerWidth <= 900) {
+      CFSelect.enhanceAll(box);
+    }
     document.body.style.overflow = "hidden";
   }
   function close(cb) {

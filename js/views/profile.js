@@ -10,6 +10,11 @@ const ProfileView = (function () {
 
   function render(root, session) {
     cleanupConnListener();
+    if (window.innerWidth <= 900 && window.ProfileDrawer) {
+      Router.navigate("dashboard");
+      setTimeout(() => window.ProfileDrawer.open(), 60);
+      return;
+    }
     const username = session.username;
     root.innerHTML = `
       <div class="prf-page">

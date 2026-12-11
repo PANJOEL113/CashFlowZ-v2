@@ -20,14 +20,16 @@
 <title>CashFlowZ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=52">
-<link rel="stylesheet" href="css/layout.css?v=52">
-<link rel="stylesheet" href="css/views.css?v=52">
-<link rel="stylesheet" href="css/components.css?v=52">
-<link rel="stylesheet" href="css/responsive.css?v=52">
-<link rel="stylesheet" href="css/dashboard-doodle.css?v=52">
-<link rel="stylesheet" href="css/doodle-unify.css?v=52">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css?v=53">
+<link rel="stylesheet" href="css/layout.css?v=53">
+<link rel="stylesheet" href="css/views.css?v=53">
+<link rel="stylesheet" href="css/components.css?v=53">
+<link rel="stylesheet" href="css/responsive.css?v=53">
+<link rel="stylesheet" href="css/dashboard-doodle.css?v=53">
+<link rel="stylesheet" href="css/doodle-unify.css?v=53">
+<link rel="stylesheet" href="css/mobile-redesign.css?v=53">
 </head>
 <body>
 
@@ -44,7 +46,8 @@
         <div class="mini-load-fill" data-mini-fill></div>
         <span class="mini-load-knob" data-mini-knob aria-hidden="true"></span>
       </div>
-      <p class="mini-load-quote" data-mini-quote>Selamat datang kembali di CashFlowZ! 🚀</p>
+      <span class="cfm-loader-ring" aria-hidden="true"></span>
+      <p class="mini-load-quote" data-mini-quote>Menyiapkan CashFlowZ…</p>
     </div>
   </div>
 </div>
@@ -61,6 +64,7 @@
       <div class="mini-load-fill" data-mini-fill></div>
       <span class="mini-load-knob" data-mini-knob aria-hidden="true"></span>
     </div>
+    <span class="cfm-loader-ring" aria-hidden="true"></span>
     <p class="mini-load-quote" data-mini-quote>Menyiapkan tampilan…</p>
   </div>
 </div>
@@ -69,8 +73,9 @@
 <div class="login-page" id="loginView" hidden>
   <div class="auth-card">
     <div class="login-head">
-      <h1 class="login-title">Masuk</h1>
-      <p class="login-subtitle">Masuk ke akun Anda untuk melanjutkan.</p>
+      <p class="cfm-login-eyebrow"><span>CFLOWZ</span> · CATATAN KEUANGAN</p>
+      <h1 class="login-title">Masuk.</h1>
+      <p class="login-subtitle">Masuk ke akunmu untuk melanjutkan.</p>
     </div>
 
     <div class="login-error" id="loginError"></div>
@@ -153,34 +158,34 @@
 <!-- Firebase (Modular SDK v9+, ES modules). These run after the classic
      scripts below but before DOMContentLoaded, so window.FBAuth /
      window.FBStore are ready by the time auth.js needs them. -->
-<script type="module" src="firebase/firebase-config.js?v=52"></script>
-<script type="module" src="firebase/auth.js?v=52"></script>
-<script type="module" src="firebase/firestore.js?v=52"></script>
+<script type="module" src="firebase/firebase-config.js?v=53"></script>
+<script type="module" src="firebase/auth.js?v=53"></script>
+<script type="module" src="firebase/firestore.js?v=53"></script>
 <!-- Core: data -->
-<script src="js/storage.js?v=52"></script>
-<script src="js/utils.js?v=52"></script>
-<script src="js/charts.js?v=52"></script>
+<script src="js/storage.js?v=53"></script>
+<script src="js/utils.js?v=53"></script>
+<script src="js/charts.js?v=53"></script>
 <!-- UI components -->
-<script src="js/components/loading-screen.js?v=52"></script>
-<script src="js/components/toast.js?v=52"></script>
-<script src="js/components/modal.js?v=52"></script>
-<script src="js/components/period-filter.js?v=52"></script>
-<script src="js/components/sort-filter.js?v=52"></script>
+<script src="js/components/loading-screen.js?v=53"></script>
+<script src="js/components/toast.js?v=53"></script>
+<script src="js/components/modal.js?v=53"></script>
+<script src="js/components/period-filter.js?v=53"></script>
+<script src="js/components/sort-filter.js?v=53"></script>
 <!-- Views: dimuat statis agar tersedia sebelum router.js menjalankan
      renderRoute() -- mencegah "XxxView is not defined". -->
-<script src="js/views/dashboard.js?v=52"></script>
-<script src="js/views/transaction.js?v=52"></script>
-<script src="js/views/insight.js?v=52"></script>
-<script src="js/views/insight-detail.js?v=52"></script>
-<script src="js/views/profile.js?v=52"></script>
+<script src="js/views/dashboard.js?v=53"></script>
+<script src="js/views/transaction.js?v=53"></script>
+<script src="js/views/insight.js?v=53"></script>
+<script src="js/views/insight-detail.js?v=53"></script>
+<script src="js/views/profile.js?v=53"></script>
 <!-- Shell & routing -->
-<script src="js/layout.js?v=52"></script>
-<script src="js/router.js?v=52"></script>
+<script src="js/layout.js?v=53"></script>
+<script src="js/router.js?v=53"></script>
 <!-- App bootstrap -->
-<script src="js/auth.js?v=52"></script>
+<script src="js/auth.js?v=53"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=82').then((reg) => {
+  navigator.serviceWorker.register('/sw.js?v=83').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       newWorker.addEventListener('statechange', () => {

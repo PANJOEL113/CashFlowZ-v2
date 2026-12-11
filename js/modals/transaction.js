@@ -75,20 +75,45 @@ const TxModal = (function () {
     renderSingle();
   }
 
+  function isMobileLayout() {
+    return window.innerWidth <= 900;
+  }
+
   function renderSingle() {
     const tx = state.editTx || activeDraft, isEdit = !!state.editTx;
-    Modal.open(`
-      <div class="txdz-modal">
-      <div class="modal-head"><h3>${isEdit ? "Edit Transaksi" : "Tambah Transaksi"}</h3><button class="modal-close" id="txModalClose"><i data-lucide="x"></i></button></div>
-      <div class="modal-body">
-        ${formFieldsHtml(tx)}
-        ${isEdit ? "" : addMoreBtnHtml()}
-      </div>
-      <div class="modal-foot">
-        <button class="btn btn-outline" id="txCancelBtn" type="button">Batal</button>
-        <button class="btn btn-primary" id="txSaveBtn" type="button">${isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}</button>
-      </div>
-      </div>`);
+    if (isMobileLayout()) {
+      Modal.open(`
+        <div class="cfm-txm">
+          <header class="cfm-txm-head">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
+              <h2 class="cfm-txm-title">${isEdit ? "Edit" : "Tambah"} <em>Transaksi.</em></h2>
+            </div>
+            <button class="cf-icon-circle-btn" id="txModalClose" type="button" aria-label="Tutup popup">
+              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+            </button>
+          </header>
+          ${formFieldsHtml(tx)}
+          ${isEdit ? "" : `<button type="button" class="cfm-txm-batch-btn" id="batchAddMore"><span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span><span>Tambah Transaksi Lagi</span></button>`}
+          <div class="cfm-txm-foot">
+            <button class="cfm-txm-cancel" id="txCancelBtn" type="button">Batal</button>
+            <button class="cfm-txm-save" id="txSaveBtn" type="button"><span>${isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}</span><span aria-hidden="true">✓</span></button>
+          </div>
+        </div>`);
+    } else {
+      Modal.open(`
+        <div class="txdz-modal">
+        <div class="modal-head"><h3>${isEdit ? "Edit Transaksi" : "Tambah Transaksi"}</h3><button class="modal-close" id="txModalClose"><i data-lucide="x"></i></button></div>
+        <div class="modal-body">
+          ${formFieldsHtml(tx)}
+          ${isEdit ? "" : addMoreBtnHtml()}
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" id="txCancelBtn" type="button">Batal</button>
+          <button class="btn btn-primary" id="txSaveBtn" type="button">${isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}</button>
+        </div>
+        </div>`);
+    }
     wireFormFields();
     const addMore = document.getElementById("batchAddMore");
     if (addMore) addMore.onclick = startBatch;
@@ -97,6 +122,49 @@ const TxModal = (function () {
 
   /* Isi form — dipakai ulang persis oleh mode single & baris batch aktif. */
   function formFieldsHtml(tx) {
+    if (isMobileLayout()) {
+      return `
+        <div class="cfm-txm-tabs" id="typeSwitch" role="tablist" aria-label="Jenis transaksi">
+          <button type="button" role="tab" data-type="income" class="cfm-txm-tab ${state.type === "income" ? "active" : ""}"><span>+</span><span>Pemasukan</span></button>
+          <button type="button" role="tab" data-type="expense" class="cfm-txm-tab ${state.type === "expense" ? "active" : ""}"><span>−</span><span>Pengeluaran</span></button>
+          <button type="button" role="tab" data-type="transfer" class="cfm-txm-tab ${state.type === "transfer" ? "active" : ""}"><span>↔</span><span>Transfer</span></button>
+        </div>
+
+        <section class="cfm-txm-hero">
+          <div class="cfm-txm-amount-row">
+            <span class="cfm-txm-rp">Rp</span>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1;">
+              <svg viewBox="0 0 140 8" style="width:144px;height:8px;" fill="none" aria-hidden="true"><path d="M2,4 Q20,1 38,4 T74,4 T110,4 T138,4" stroke="#E07A50" stroke-width="2" stroke-linecap="round"></path></svg>
+              <input id="fAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Jumlah dalam Rupiah" class="cfm-txm-amount-input" value="${tx && tx.amount !== "" && tx.amount != null ? formatThousandID(tx.amount) : ""}">
+              <svg viewBox="0 0 140 8" style="width:144px;height:8px;" fill="none" aria-hidden="true"><path d="M2,4 Q20,7 38,4 T74,4 T110,4 T138,4" stroke="#E07A50" stroke-width="2" stroke-linecap="round"></path></svg>
+            </div>
+            <button type="button" id="cfmResetAmountBtn" aria-label="Reset nominal" class="cfm-txm-reset">
+              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">backspace</span>
+            </button>
+          </div>
+          <div class="cfm-txm-chips">
+            <button type="button" data-add="10000" class="cfm-txm-chip">10rb</button>
+            <button type="button" data-add="25000" class="cfm-txm-chip">25rb</button>
+            <button type="button" data-add="50000" class="cfm-txm-chip">50rb</button>
+            <button type="button" data-add="100000" class="cfm-txm-chip">100rb</button>
+            <button type="button" data-mul="1000" class="cfm-txm-chip is-dashed">000</button>
+          </div>
+        </section>
+
+        <section class="cfm-txm-field">
+          <label for="fDate" class="cfm-mono-xs">TANGGAL</label>
+          <input type="date" class="cfm-txm-input" id="fDate" value="${tx ? tx.date : todayISO()}">
+        </section>
+
+        <div id="accountFieldWrap" style="display:flex;flex-direction:column;gap:12px;"></div>
+        <div id="categoryFieldWrap" style="display:flex;flex-direction:column;gap:14px;"></div>
+        <div class="cfm-txm-field" id="merchantFieldWrap"></div>
+
+        <section class="cfm-txm-field">
+          <label for="fNote" class="cfm-mono-xs">CATATAN</label>
+          <textarea class="cfm-txm-textarea" id="fNote" rows="2" placeholder="Opsional">${tx && tx.note ? escapeHtml(tx.note) : ""}</textarea>
+        </section>`;
+    }
     return `
         <div class="type-switch" id="typeSwitch">
           <button type="button" data-type="income" class="${state.type === "income" ? "active" : ""}">Pemasukan</button>
@@ -143,6 +211,25 @@ const TxModal = (function () {
         amountInput.classList.remove("error");
       });
     }
+    const resetAmtBtn = document.getElementById("cfmResetAmountBtn");
+    if (resetAmtBtn && amountInput) {
+      resetAmtBtn.addEventListener("click", () => {
+        amountInput.value = "";
+        amountInput.classList.remove("error");
+      });
+    }
+    document.querySelectorAll(".cfm-txm-chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        if (!amountInput) return;
+        let val = parseThousandID(amountInput.value) || 0;
+        const add = Number(chip.getAttribute("data-add") || 0);
+        const mul = Number(chip.getAttribute("data-mul") || 0);
+        if (add) val += add;
+        if (mul && val > 0) val *= mul;
+        amountInput.value = val > 0 ? formatThousandID(val) : "";
+        amountInput.classList.remove("error");
+      });
+    });
   }
 
   function renderDynamicFields() {
@@ -152,18 +239,53 @@ const TxModal = (function () {
     const tx = state.editTx || activeDraft;
 
     if (state.type === "transfer") {
-      accWrap.innerHTML = `
-        <div class="form-group"><label>Jenis Transfer</label><select class="form-control" id="fTransferDestination">${renderTransferDestinationOptions()}</select></div>
-        <div id="transferDestinationWrap"></div>`;
+      if (isMobileLayout()) {
+        accWrap.innerHTML = `
+          <div class="cfm-txm-field"><label for="fTransferDestination" class="cfm-mono-xs">JENIS TRANSFER</label><select class="cfm-txm-select" id="fTransferDestination">${renderTransferDestinationOptions()}</select></div>
+          <div id="transferDestinationWrap"></div>`;
+      } else {
+        accWrap.innerHTML = `
+          <div class="form-group"><label>Jenis Transfer</label><select class="form-control" id="fTransferDestination">${renderTransferDestinationOptions()}</select></div>
+          <div id="transferDestinationWrap"></div>`;
+      }
       renderTransferDestinationField();
       catWrap.innerHTML = "";
       clearMerchantField();
     } else {
-      accWrap.innerHTML = `<div class="form-group"><label>Akun</label><select class="form-control" id="fAccount">${accountOptions(tx ? tx.accountId : null)}</select></div>`;
+      if (isMobileLayout()) {
+        const selectedAccId = (tx && tx.accountId) || (state.accounts[0] ? state.accounts[0].id : "");
+        const isOdd = state.accounts.length % 2 === 1;
+        accWrap.innerHTML = `
+          <div class="cfm-txm-field">
+            <span class="cfm-mono-xs">AKUN DOMPET</span>
+            <div class="cfm-acc-grid" id="cfmAccGrid">
+              ${state.accounts.map((a, idx) => `
+                <button type="button" data-acc-id="${escapeHtml(a.id)}" class="cfm-acc-pill ${a.id === selectedAccId ? "is-active" : ""} ${(isOdd && idx === state.accounts.length - 1) ? "is-span-2" : ""}">
+                  <span style="width:24px;height:24px;border-radius:6px;background:var(--cf-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">${accountLogoMarkup(a, 18)}</span>
+                  <span>${escapeHtml(a.name)}</span>
+                </button>`).join("")}
+            </div>
+            <input type="hidden" id="fAccount" value="${escapeHtml(selectedAccId)}">
+          </div>`;
+        accWrap.querySelectorAll(".cfm-acc-pill").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            accWrap.querySelectorAll(".cfm-acc-pill").forEach((p) => p.classList.remove("is-active"));
+            pill.classList.add("is-active");
+            const hiddenAcc = document.getElementById("fAccount");
+            if (hiddenAcc) hiddenAcc.value = pill.getAttribute("data-acc-id");
+          });
+        });
+      } else {
+        accWrap.innerHTML = `<div class="form-group"><label>Akun</label><select class="form-control" id="fAccount">${accountOptions(tx ? tx.accountId : null)}</select></div>`;
+      }
       renderCategoryField(catWrap);
-      renderMerchantField();
+      if (state.type === "expense") renderMerchantField();
+      else clearMerchantField();
     }
     refreshIcons();
+    if (window.CFSelect && isMobileLayout()) {
+      CFSelect.enhanceAll(document.getElementById("modalBox"));
+    }
   }
 
   function clearMerchantField() {
@@ -202,12 +324,26 @@ const TxModal = (function () {
       : (tx ? (tx.merchantName != null ? tx.merchantName : resolveMerchantName(tx, state.merchants)) : "");
     const suggestions = buildMerchantSuggestions();
 
-    wrap.innerHTML = `
-      <label for="fMerchant">Merchant / Toko (Opsional)</label>
-      <input type="text" class="form-control" id="fMerchant" list="merchantSuggestionsList" placeholder="Ketik nama toko atau pilih dari riwayat..." value="${escapeHtml(initialName)}" autocomplete="off">
-      <datalist id="merchantSuggestionsList">
-        ${suggestions.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("")}
-      </datalist>`;
+    if (isMobileLayout()) {
+      const hasInitial = initialName && !suggestions.some((s) => s.toLowerCase() === initialName.toLowerCase());
+      const allOpts = hasInitial ? [initialName, ...suggestions] : suggestions;
+      wrap.innerHTML = `
+        <label for="fMerchant" class="cfm-mono-xs">MERCHANT / TOKO (OPSIONAL)</label>
+        <div class="cfm-select-wrap">
+          <select class="cfm-txm-select" id="fMerchant" style="padding-right:32px;appearance:none;-webkit-appearance:none;">
+            <option value="">Tidak ada / Umum</option>
+            ${allOpts.map((name) => `<option value="${escapeHtml(name)}" ${initialName.toLowerCase() === name.toLowerCase() ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}
+          </select>
+          <span class="material-symbols-outlined cfm-select-chev" aria-hidden="true">expand_more</span>
+        </div>`;
+    } else {
+      wrap.innerHTML = `
+        <label for="fMerchant">Merchant / Toko (Opsional)</label>
+        <input type="text" class="form-control" id="fMerchant" list="merchantSuggestionsList" placeholder="Ketik nama toko atau pilih dari riwayat..." value="${escapeHtml(initialName)}" autocomplete="off">
+        <datalist id="merchantSuggestionsList">
+          ${suggestions.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("")}
+        </datalist>`;
+    }
   }
 
   function renderTransferDestinationOptions() {
@@ -240,17 +376,22 @@ const TxModal = (function () {
       };
     }
 
+    const selCls = isMobileLayout() ? "cfm-txm-select" : "form-control";
+    const lblCls = isMobileLayout() ? " class=\"cfm-mono-xs\"" : "";
+    const rowStyle = isMobileLayout() ? " style=\"display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;\"" : "";
+    const grpCls = isMobileLayout() ? "cfm-txm-field" : "form-group";
+
     if (state.transferDestination === "account") {
       wrap.innerHTML = `
-        <div class="form-row">
-          <div class="form-group"><label>Dari Dompet</label><select class="form-control" id="fFromAccount">${accountOptions(fromId)}</select></div>
-          <div class="form-group"><label>Ke Dompet</label><select class="form-control" id="fToAccount">${accountOptions(toAccountId)}</select></div>
+        <div class="form-row"${rowStyle}>
+          <div class="${grpCls}"><label${lblCls}>DARI DOMPET</label><select class="${selCls}" id="fFromAccount">${accountOptions(fromId)}</select></div>
+          <div class="${grpCls}"><label${lblCls}>KE DOMPET</label><select class="${selCls}" id="fToAccount">${accountOptions(toAccountId)}</select></div>
         </div>`;
     } else if (state.transferDestination === "savings") {
       if (state.savingsTargets.length === 0) {
         wrap.innerHTML = `
-          <div class="form-group">
-            <label>Ke Tabungan</label>
+          <div class="${grpCls}">
+            <label${lblCls}>KE TABUNGAN</label>
             ${emptyStateHtml("piggy-bank", "Belum ada target tabungan.", "Buat target tabungan terlebih dahulu.", `<button type="button" class="btn btn-primary btn-sm" id="openSavingsMgmtBtn">Buat Tabungan</button>`)}
           </div>`;
         const btn = document.getElementById("openSavingsMgmtBtn");
@@ -264,23 +405,23 @@ const TxModal = (function () {
         return;
       }
       wrap.innerHTML = `
-        <div class="form-row">
-          <div class="form-group"><label>Dari Dompet</label><select class="form-control" id="fFromAccount">${accountOptions(fromId)}</select></div>
-          <div class="form-group"><label>Ke Tabungan</label><select class="form-control" id="fToSavings">${savingsTargetOptions(toSavingsId, true)}</select></div>
+        <div class="form-row"${rowStyle}>
+          <div class="${grpCls}"><label${lblCls}>DARI DOMPET</label><select class="${selCls}" id="fFromAccount">${accountOptions(fromId)}</select></div>
+          <div class="${grpCls}"><label${lblCls}>KE TABUNGAN</label><select class="${selCls}" id="fToSavings">${savingsTargetOptions(toSavingsId, true)}</select></div>
         </div>`;
     } else {
       if (state.savingsTargets.length === 0) {
         wrap.innerHTML = `
-          <div class="form-group">
-            <label>Dari Tabungan</label>
+          <div class="${grpCls}">
+            <label${lblCls}>DARI TABUNGAN</label>
             ${emptyStateHtml("piggy-bank", "Belum ada target tabungan.", "Belum ada saldo tabungan yang dapat ditarik.")}
           </div>`;
         return;
       }
       wrap.innerHTML = `
-        <div class="form-row">
-          <div class="form-group"><label>Dari Tabungan</label><select class="form-control" id="fFromSavings">${savingsTargetOptions(fromSavingsId, true)}</select></div>
-          <div class="form-group"><label>Ke Dompet</label><select class="form-control" id="fToAccount">${accountOptions(toAccountId)}</select></div>
+        <div class="form-row"${rowStyle}>
+          <div class="${grpCls}"><label${lblCls}>DARI TABUNGAN</label><select class="${selCls}" id="fFromSavings">${savingsTargetOptions(fromSavingsId, true)}</select></div>
+          <div class="${grpCls}"><label${lblCls}>KE DOMPET</label><select class="${selCls}" id="fToAccount">${accountOptions(toAccountId)}</select></div>
         </div>`;
     }
   }
@@ -299,17 +440,31 @@ const TxModal = (function () {
     const selectedId = selectedOverride || (tx && tx.categoryId) || (cats[0] ? cats[0].id : null);
 
     if (quickAddOpen) {
-      catWrap.innerHTML = `
-        <div class="form-group">
-          <label>Kategori Baru (${state.type === "income" ? "Pemasukan" : "Pengeluaran"})</label>
-          <input type="text" class="form-control mb" id="quickCatName" placeholder="Contoh: Investasi">
-          <label>Pilih Emoji</label>
-          ${emojiPickerHtml("quickCat", "")}
-          <div style="display:flex;gap:8px;margin-top:10px;">
-            <button type="button" class="btn btn-outline btn-sm" id="quickCatCancel" style="flex:1;">Batal</button>
-            <button type="button" class="btn btn-primary btn-sm" id="quickCatSave" style="flex:1;">Simpan Kategori</button>
-          </div>
-        </div>`;
+      if (isMobileLayout()) {
+        catWrap.innerHTML = `
+          <div style="border-radius:16px;background:var(--cf-surface);border:1px solid var(--cf-border);padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <label for="quickCatName" class="cfm-mono-xs">KATEGORI BARU (${state.type === "income" ? "PEMASUKAN" : "PENGELUARAN"})</label>
+            <input type="text" class="cfm-txm-input" id="quickCatName" placeholder="Contoh: Investasi">
+            <span class="cfm-mono-xs" style="margin-top:2px;">PILIH EMOJI</span>
+            ${emojiPickerHtml("quickCat", "")}
+            <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;margin-top:4px;">
+              <button type="button" class="cfm-txm-cancel" id="quickCatCancel" style="grid-column:span 5;padding:10px;">Batal</button>
+              <button type="button" class="cfm-txm-save" id="quickCatSave" style="grid-column:span 7;padding:10px;">Simpan Kategori</button>
+            </div>
+          </div>`;
+      } else {
+        catWrap.innerHTML = `
+          <div class="form-group">
+            <label>Kategori Baru (${state.type === "income" ? "Pemasukan" : "Pengeluaran"})</label>
+            <input type="text" class="form-control mb" id="quickCatName" placeholder="Contoh: Investasi">
+            <label>Pilih Emoji</label>
+            ${emojiPickerHtml("quickCat", "")}
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <button type="button" class="btn btn-outline btn-sm" id="quickCatCancel" style="flex:1;">Batal</button>
+              <button type="button" class="btn btn-primary btn-sm" id="quickCatSave" style="flex:1;">Simpan Kategori</button>
+            </div>
+          </div>`;
+      }
       refreshIcons();
       let quickEmoji = "";
       wireEmojiPicker(catWrap, "quickCat", "", (v) => { quickEmoji = v; });
@@ -341,21 +496,47 @@ const TxModal = (function () {
       return;
     }
 
-    catWrap.innerHTML = `
-      <div class="form-group">
-        <label>Kategori</label>
-        <div class="select-tiles" id="categoryTiles">
-          ${cats.map((c) => `<button type="button" class="select-tile clickable ${c.id === selectedId ? "active" : ""}" data-cat="${c.id}"><span class="emo">${c.emoji}</span>${escapeHtml(c.name)}</button>`).join("")}
-          <button type="button" class="select-tile clickable" id="quickCatOpen"><i data-lucide="plus"></i>Baru</button>
+    if (isMobileLayout()) {
+      const catTints = ["var(--cf-sage-bg)", "var(--cf-blush)", "#F7E3A8", "var(--cf-sky)", "#F8D3BF", "var(--cf-lavender)", "var(--cf-butter)"];
+      catWrap.innerHTML = `
+        <div class="cfm-txm-field" style="gap:10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="cfm-mono-xs">KATEGORI</span>
+            <span class="cfm-mono-xs" style="font-variant-numeric:tabular-nums;">${cats.length} PILIHAN</span>
+          </div>
+          <div class="cfm-cat-grid" id="categoryTiles">
+            ${cats.map((c, idx) => `
+              <button type="button" class="cfm-cat-btn ${c.id === selectedId ? "is-active" : ""}" data-cat="${escapeHtml(c.id)}">
+                <span class="cfm-cat-circle" style="background:${catTints[idx % catTints.length]};">${escapeHtml(c.emoji || "🏷️")}</span>
+                <span class="cfm-cat-name">${escapeHtml(c.name)}</span>
+              </button>`).join("")}
+            <button type="button" class="cfm-cat-btn is-new" id="quickCatOpen">
+              <span class="cfm-cat-circle"><span class="material-symbols-outlined" style="font-size:22px;" aria-hidden="true">add</span></span>
+              <span class="cfm-cat-name" style="color:var(--cf-accent-ink);font-weight:600;">Baru</span>
+            </button>
+          </div>
+          <input type="hidden" id="fCategory" value="${escapeHtml(selectedId || "")}">
         </div>
-        <input type="hidden" id="fCategory" value="${selectedId || ""}">
-      </div>
-      <div class="form-group" id="subcategoryFieldWrap"></div>`;
+        <div class="cfm-txm-field" id="subcategoryFieldWrap"></div>`;
+    } else {
+      catWrap.innerHTML = `
+        <div class="form-group">
+          <label>Kategori</label>
+          <div class="select-tiles" id="categoryTiles">
+            ${cats.map((c) => `<button type="button" class="select-tile clickable ${c.id === selectedId ? "active" : ""}" data-cat="${c.id}"><span class="emo">${c.emoji}</span>${escapeHtml(c.name)}</button>`).join("")}
+            <button type="button" class="select-tile clickable" id="quickCatOpen"><i data-lucide="plus"></i>Baru</button>
+          </div>
+          <input type="hidden" id="fCategory" value="${selectedId || ""}">
+        </div>
+        <div class="form-group" id="subcategoryFieldWrap"></div>`;
+    }
     refreshIcons();
-    document.querySelectorAll("#categoryTiles .select-tile[data-cat]").forEach((tile) => {
+    document.querySelectorAll("#categoryTiles [data-cat]").forEach((tile) => {
       tile.onclick = () => {
-        document.querySelectorAll("#categoryTiles .select-tile").forEach((t) => t.classList.remove("active"));
-        tile.classList.add("active");
+        document.querySelectorAll("#categoryTiles [data-cat]").forEach((t) => {
+          t.classList.remove("active", "is-active");
+        });
+        tile.classList.add(isMobileLayout() ? "is-active" : "active");
         document.getElementById("fCategory").value = tile.dataset.cat;
         renderSubcategoryField(catWrap);
       };
@@ -400,27 +581,149 @@ const TxModal = (function () {
       };
       return;
     }
+    if (isMobileLayout()) {
+      const selectedObj = subcats.find((s) => s.id === currentValue || s.name === currentValue);
+      const selectedVal = selectedObj ? selectedObj.id : "";
+      const selectedLabel = selectedObj ? selectedObj.name : "Tidak pakai";
+      wrap.innerHTML = `
+        <label for="subcat-trigger" class="cfm-mono-xs">SUBKATEGORI (OPSIONAL)</label>
+        <div class="cfm-subcat-wrap" id="subcat-dropdown">
+          <button type="button" id="subcat-trigger" aria-haspopup="listbox" aria-expanded="false" class="cfm-subcat-trigger">
+            <span id="subcat-label">${escapeHtml(selectedLabel)}</span>
+            <span id="subcat-chevron" class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);transition:transform 150ms;" aria-hidden="true">expand_more</span>
+          </button>
+          <input type="hidden" id="fSubcategory" value="${escapeHtml(selectedVal)}">
+          <div id="subcat-menu" role="listbox" aria-label="Pilihan subkategori" class="cfm-subcat-menu">
+            <div id="subcat-options" class="cfm-subcat-opts">
+              <button type="button" role="option" data-value="" data-label="Tidak pakai" class="cfm-subcat-opt ${!selectedVal ? "is-selected" : ""}">
+                <span>Tidak pakai</span>
+                ${!selectedVal ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
+              </button>
+              ${subcats.map((s) => {
+                const active = s.id === selectedVal;
+                return `
+                  <button type="button" role="option" data-value="${escapeHtml(s.id)}" data-label="${escapeHtml(s.name)}" class="cfm-subcat-opt ${active ? "is-selected" : ""}">
+                    <span>${escapeHtml(s.name)}</span>
+                    ${active ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
+                  </button>`;
+              }).join("")}
+            </div>
+            <div class="cfm-subcat-add-foot">
+              <button type="button" id="subcat-add-trigger" class="cfm-subcat-add-btn">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span>
+                <span>Tambah subkategori baru</span>
+              </button>
+              <div id="subcat-add-form" class="cfm-subcat-add-form">
+                <input id="subcat-new-input" type="text" placeholder="Nama subkategori..." class="cfm-subcat-new-input">
+                <button type="button" id="subcat-save-new" class="cfm-subcat-save-btn">Tambah</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+
+      const subDropdown = document.getElementById("subcat-dropdown");
+      const subTrigger = document.getElementById("subcat-trigger");
+      const subMenu = document.getElementById("subcat-menu");
+      const subLabelEl = document.getElementById("subcat-label");
+      const subChevron = document.getElementById("subcat-chevron");
+      const subHidden = document.getElementById("fSubcategory");
+      const subOptsWrap = document.getElementById("subcat-options");
+      const subAddTrigger = document.getElementById("subcat-add-trigger");
+      const subAddForm = document.getElementById("subcat-add-form");
+      const subNewInput = document.getElementById("subcat-new-input");
+      const subSaveNew = document.getElementById("subcat-save-new");
+
+      function setOpen(open) {
+        if (!subMenu || !subTrigger) return;
+        subMenu.classList.toggle("is-open", open);
+        subTrigger.setAttribute("aria-expanded", String(open));
+        if (subChevron) subChevron.style.transform = open ? "rotate(180deg)" : "";
+        if (!open && subAddForm && subAddTrigger) {
+          subAddForm.classList.remove("is-open");
+          subAddTrigger.style.display = "flex";
+        }
+      }
+
+      if (subTrigger) {
+        subTrigger.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setOpen(!subMenu.classList.contains("is-open"));
+        });
+      }
+      if (subOptsWrap) {
+        subOptsWrap.addEventListener("click", (e) => {
+          const opt = e.target.closest(".cfm-subcat-opt");
+          if (!opt) return;
+          if (subHidden) subHidden.value = opt.getAttribute("data-value") || "";
+          if (subLabelEl) subLabelEl.textContent = opt.getAttribute("data-label") || "Tidak pakai";
+          subOptsWrap.querySelectorAll(".cfm-subcat-opt").forEach((o) => {
+            const isSel = o === opt;
+            o.classList.toggle("is-selected", isSel);
+            const chk = o.querySelector(".material-symbols-outlined");
+            if (isSel && !chk) {
+              o.insertAdjacentHTML("beforeend", `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>`);
+            } else if (!isSel && chk) {
+              chk.remove();
+            }
+          });
+          setOpen(false);
+        });
+      }
+      if (subAddTrigger) {
+        subAddTrigger.addEventListener("click", (e) => {
+          e.stopPropagation();
+          subAddTrigger.style.display = "none";
+          subAddForm.classList.add("is-open");
+          if (subNewInput) subNewInput.focus();
+        });
+      }
+      function saveNewSubcat() {
+        const name = (subNewInput && subNewInput.value || "").trim();
+        if (!name) return Toast.error("Nama subkategori wajib diisi.");
+        const newSubcat = { id: generateId("subcat"), name };
+        DataStore.addSubcategory(state.username, selectedCategoryId, newSubcat).then(() => {
+          state.subcategories[selectedCategoryId] = state.subcategories[selectedCategoryId] || [];
+          state.subcategories[selectedCategoryId].push(newSubcat);
+          Toast.success("Subkategori ditambahkan.");
+          renderSubcategoryField(catWrap, newSubcat.id);
+        }).catch((err) => {
+          console.error(err);
+          Toast.error("Gagal menyimpan subkategori. Coba lagi.");
+        });
+      }
+      if (subSaveNew) subSaveNew.addEventListener("click", (e) => { e.stopPropagation(); saveNewSubcat(); });
+      if (subNewInput) subNewInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveNewSubcat(); } });
+      document.addEventListener("click", (e) => {
+        if (subDropdown && document.body.contains(subDropdown) && !subDropdown.contains(e.target)) setOpen(false);
+      });
+      return;
+    }
+
+    const subSelCls = "form-control";
+    const subLblCls = "";
+    const subAddBtnStyle = "flex-shrink:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;";
+
     if (subcats.length === 0) {
       wrap.innerHTML = `
-        <label>Subkategori (Opsional)</label>
+        <label${subLblCls}>SUBKATEGORI (OPSIONAL)</label>
         <div style="display:flex;gap:8px;align-items:center;">
-          <select class="form-control" id="fSubcategory" style="flex:1;" disabled>
+          <select class="${subSelCls}" id="fSubcategory" style="flex:1;" disabled>
             <option value="">Tidak pakai</option>
           </select>
-          <button type="button" class="btn btn-outline btn-sm" id="quickSubcatOpen" style="flex-shrink:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;" title="Tambah subkategori"><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
+          <button type="button" class="${isMobileLayout() ? "" : "btn btn-outline btn-sm"}" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><i data-lucide="plus" style="width:16px;height:16px;"></i></button>
         </div>`;
       refreshIcons();
       document.getElementById("quickSubcatOpen").onclick = () => { quickSubcatOpen = true; renderSubcategoryField(catWrap); };
       return;
     }
     wrap.innerHTML = `
-      <label>Subkategori (Opsional)</label>
+      <label${subLblCls}>SUBKATEGORI (OPSIONAL)</label>
       <div style="display:flex;gap:8px;align-items:center;">
-        <select class="form-control" id="fSubcategory" style="flex:1;">
+        <select class="${subSelCls}" id="fSubcategory" style="flex:1;">
           <option value="">Tidak pakai</option>
           ${subcats.map((s) => `<option value="${s.id}" ${currentValue === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
         </select>
-        <button type="button" class="btn btn-outline btn-sm" id="quickSubcatOpen" style="flex-shrink:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;" title="Tambah subkategori"><i data-lucide="plus" style="width:14px;height:14px;"></i></button>
+        <button type="button" class="${isMobileLayout() ? "" : "btn btn-outline btn-sm"}" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><i data-lucide="plus" style="width:16px;height:16px;"></i></button>
       </div>`;
     refreshIcons();
     document.getElementById("quickSubcatOpen").onclick = () => { quickSubcatOpen = true; renderSubcategoryField(catWrap); };
@@ -645,18 +948,39 @@ const TxModal = (function () {
   function renderBatchShell() {
     const box = document.getElementById("modalBox");
     if (!box || !batch) return;
-    box.innerHTML = `
-      <div class="txdz-modal batch-mode">
-      <div class="modal-head"><h3>Tambah Transaksi <span class="dz-chip batch-count" id="batchCount">${batch.rows.length}</span></h3><button class="modal-close" id="txModalClose"><i data-lucide="x"></i></button></div>
-      <div class="modal-body batch-body">
-        <div class="batch-rows" id="batchRows"></div>
-        ${addMoreBtnHtml()}
-      </div>
-      <div class="modal-foot">
-        <button class="btn btn-outline" id="txBatchCancel" type="button">Batal</button>
-        <button class="btn btn-primary" id="txBatchSave" type="button">Simpan Semua (${batch.rows.length})</button>
-      </div>
-      </div>`;
+    if (isMobileLayout()) {
+      box.innerHTML = `
+        <div class="cfm-txm batch-mode">
+          <header class="cfm-txm-head">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ CATAT BANYAK · <span id="batchCount">${batch.rows.length}</span></p>
+              <h2 class="cfm-txm-title">Tambah <em>Transaksi.</em></h2>
+            </div>
+            <button class="cf-icon-circle-btn" id="txModalClose" type="button" aria-label="Tutup popup">
+              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+            </button>
+          </header>
+          <div class="batch-rows" id="batchRows" style="display:flex;flex-direction:column;gap:12px;"></div>
+          <button type="button" class="cfm-txm-batch-btn" id="batchAddMore"><span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span><span>Tambah Transaksi Lagi</span></button>
+          <div class="cfm-txm-foot">
+            <button class="cfm-txm-cancel" id="txBatchCancel" type="button">Batal</button>
+            <button class="cfm-txm-save" id="txBatchSave" type="button">Simpan Semua (${batch.rows.length})</button>
+          </div>
+        </div>`;
+    } else {
+      box.innerHTML = `
+        <div class="txdz-modal batch-mode">
+        <div class="modal-head"><h3>Tambah Transaksi <span class="dz-chip batch-count" id="batchCount">${batch.rows.length}</span></h3><button class="modal-close" id="txModalClose"><i data-lucide="x"></i></button></div>
+        <div class="modal-body batch-body">
+          <div class="batch-rows" id="batchRows"></div>
+          ${addMoreBtnHtml()}
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" id="txBatchCancel" type="button">Batal</button>
+          <button class="btn btn-primary" id="txBatchSave" type="button">Simpan Semua (${batch.rows.length})</button>
+        </div>
+        </div>`;
+    }
     box.scrollTop = 0;
     paintRows();
     document.getElementById("txModalClose").onclick = Modal.close;
@@ -664,6 +988,9 @@ const TxModal = (function () {
     document.getElementById("batchAddMore").onclick = addAnotherRow;
     document.getElementById("txBatchSave").onclick = saveBatch;
     refreshIcons();
+    if (window.CFSelect && isMobileLayout()) {
+      CFSelect.enhanceAll(document.getElementById("modalBox"));
+    }
   }
 
   function paintRows() {
@@ -680,6 +1007,9 @@ const TxModal = (function () {
     if (expWrap) {
       expWrap.addEventListener("input", () => clearActiveErrorVisual());
       expWrap.addEventListener("change", () => clearActiveErrorVisual());
+      if (isMobileLayout()) {
+        requestAnimationFrame(() => expWrap.scrollIntoView({ behavior: "smooth", block: "nearest" }));
+      }
     }
     host.querySelectorAll(".batch-summary").forEach((el) => {
       const openIt = () => expandRow(Number(el.dataset.idx));
@@ -694,6 +1024,9 @@ const TxModal = (function () {
     updateBatchChrome();
     paintRowError();
     refreshIcons();
+    if (window.CFSelect && isMobileLayout()) {
+      CFSelect.enhanceAll(document.getElementById("modalBox"));
+    }
   }
 
   function clearActiveErrorVisual() {
@@ -702,7 +1035,7 @@ const TxModal = (function () {
     if (act) act.error = null;
     const host = document.getElementById("batchRows");
     if (!host) return;
-    host.querySelectorAll(".form-control.error").forEach((el) => el.classList.remove("error"));
+    host.querySelectorAll(".form-control.error, .cfm-txm-input.error, .cfm-txm-amount-input.error, .cfm-txm-select.error").forEach((el) => el.classList.remove("error"));
     const err = host.querySelector(".batch-err");
     if (err) err.hidden = true;
     host.querySelectorAll(".batch-summary.has-error").forEach((el) => el.classList.remove("has-error"));

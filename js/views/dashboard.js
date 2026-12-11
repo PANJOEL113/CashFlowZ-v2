@@ -1,8 +1,18 @@
 const DashboardView = (function () {
-  let state = { range: "month", customStart: null, customEnd: null };
+  let state = { range: "month", customStart: null, customEnd: null, chartSpan: "1m", walletExpanded: false };
+  const SHORT_DAYS = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
+  const SHORT_MONTHS = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+
+  function isMobileLayout() {
+    return window.innerWidth <= 900;
+  }
 
   function render(root, session) {
     const username = session.username;
+    if (isMobileLayout()) {
+      renderMobile(root, username);
+      return;
+    }
     root.innerHTML = `
       <div class="dz-page">
         <header class="doodle-card dz-head">
@@ -637,6 +647,542 @@ const DashboardView = (function () {
         <p class="dz-insight-body">${escapeHtml(item.body)}</p>
         <span class="dz-insight-foot">${escapeHtml(item.foot || "")}</span>
       </div>`).join("");
+  }
+
+  /* ==================== MOBILE-FIRST REDESIGN ==================== */
+  function formatRupiahSpaced(amount) {
+    const n = Math.round(Number(amount) || 0);
+    const sign = n < 0 ? "-" : "";
+    return sign + "Rp " + Math.abs(n).toLocaleString("id-ID");
+  }
+
+  function formatShortDateUpper(isoStr) {
+    if (!isoStr) return "";
+    const parts = String(isoStr).split("-");
+    if (parts.length !== 3) return isoStr;
+    const mIdx = parseInt(parts[1], 10) - 1;
+    return `${parts[2]} ${SHORT_MONTHS[mIdx] || parts[1]}`;
+  }
+
+  function filterByChartSpan(allTx, span) {
+    const now = new Date();
+    const monthsBack = span === "12m" ? 11 : (span === "6m" ? 5 : 0);
+    const start = new Date(now.getFullYear(), now.getMonth() - monthsBack, 1);
+    const startIso = localDateISO(start);
+    return allTx.filter((t) => t.date >= startIso && (t.type === "income" || t.type === "expense"));
+  }
+
+  function renderMobileChart(allTx, span) {
+    const wrap = document.getElementById("cfmChartWrap");
+    if (!wrap) return;
+    destroyActiveCharts();
+    const relevant = filterByChartSpan(allTx, span);
+    if (relevant.length === 0) {
+      wrap.innerHTML = `<div style="height:100%;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--cf-muted);font-size:12px;">Belum ada data arus kas pada rentang ini.</div>`;
+      return;
+    }
+    wrap.innerHTML = `<canvas id="dashboardChart"></canvas>`;
+    const byKey = {};
+    const groupByMonth = span !== "1m";
+    relevant.forEach((t) => {
+      const k = groupByMonth ? t.date.slice(0, 7) : t.date;
+      byKey[k] = byKey[k] || { income: 0, expense: 0 };
+      byKey[k][t.type] += t.amount;
+    });
+    const keys = Object.keys(byKey).sort();
+    const labels = keys.map((k) => {
+      if (groupByMonth) {
+        const m = parseInt(k.slice(5, 7), 10) - 1;
+        return SHORT_MONTHS[m] || k;
+      }
+      return formatShortDateUpper(k);
+    });
+    const canvas = document.getElementById("dashboardChart");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const styles = getComputedStyle(document.documentElement);
+    const sageColor = styles.getPropertyValue("--cf-sage").trim() || "#6F8A5F";
+    const orangeColor = styles.getPropertyValue("--cf-accent").trim() || "#E07A50";
+    const sageBg = styles.getPropertyValue("--cf-sage-bg").trim() || "#EBF2E7";
+    const orangeBg = styles.getPropertyValue("--cf-blush").trim() || "#FBECE4";
+    const gridColor = styles.getPropertyValue("--cf-border").trim() || "#E8DFCB";
+    const tickColor = styles.getPropertyValue("--cf-muted").trim() || "#666158";
+
+    const chart = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels,
+        datasets: [
+          { label: "Pemasukan", data: keys.map((k) => byKey[k].income), borderColor: sageColor, backgroundColor: sageBg, borderWidth: 2, tension: 0.38, fill: true, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: sageColor },
+          { label: "Pengeluaran", data: keys.map((k) => byKey[k].expense), borderColor: orangeColor, backgroundColor: orangeBg, borderWidth: 2, tension: 0.38, fill: true, pointRadius: 0, pointHoverRadius: 4, pointBackgroundColor: orangeColor },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 450, easing: "easeOutQuart" },
+        plugins: {
+          legend: { display: false },
+          tooltip: { backgroundColor: "rgba(31,32,29,0.9)", titleFont: { size: 11 }, bodyFont: { size: 11 }, padding: 8, cornerRadius: 8 },
+        },
+        scales: {
+          y: {
+            ticks: { color: tickColor, font: { family: "Fira Code, monospace", size: 9 }, callback: (v) => shortRp(v), maxTicksLimit: 4 },
+            grid: { color: gridColor, tickLength: 0 },
+            border: { display: false },
+          },
+          x: {
+            ticks: { color: tickColor, font: { family: "Fira Code, monospace", size: 9 }, autoSkip: true, maxTicksLimit: 4, maxRotation: 0 },
+            grid: { display: false },
+            border: { display: false },
+          },
+        },
+        hover: { mode: "index", intersect: false },
+      },
+    });
+    trackChart(chart);
+  }
+
+  function renderMobile(root, username) {
+    state.walletExpanded = false;
+    const now = new Date();
+    const dayStr = SHORT_DAYS[now.getDay()];
+    const monStr = SHORT_MONTHS[now.getMonth()];
+    const ddStr = String(now.getDate()).padStart(2, "0");
+
+    root.innerHTML = `
+      <div class="cfm-page">
+        <header class="cfm-header">
+          <div class="cfm-header-left">
+            <p class="cfm-eyebrow">
+              <span class="cfm-eyebrow-brand">CFLOWZ</span> · ${dayStr}, ${ddStr} ${monStr}
+            </p>
+            <h1 class="cfm-greeting">Halo, <em id="cfmGreetingName">...</em></h1>
+          </div>
+          <button type="button" id="open-drawer-btn" aria-label="Buka Panel Profil" class="cfm-avatar-btn">
+            <span class="cfm-avatar-circle" id="cfmAvatarCircle">U</span>
+          </button>
+        </header>
+
+        <section class="cfm-card is-hero" aria-label="Ringkasan pengeluaran bulan ini">
+          <div class="cfm-hero-top">
+            <div class="cfm-hero-meta">
+              <span class="cfm-mono-label">SUDAH KELUAR ${monStr}</span>
+              <span class="cfm-pill-sage" id="cfmBurnPill">0% TERPAKAI</span>
+            </div>
+            <p class="cfm-hero-amount" id="cfmExpenseTotal">Rp 0</p>
+          </div>
+          <div class="cfm-divider"></div>
+          <div class="cfm-hero-grid">
+            <div class="cfm-subbox">
+              <span class="cfm-mono-xs">Total Pemasukan</span>
+              <p class="cfm-subbox-val is-income" id="cfmIncomeTotal">Rp 0</p>
+              <p class="cfm-subbox-note">Rezeki masuk periode ini</p>
+            </div>
+            <div class="cfm-subbox">
+              <span class="cfm-mono-xs">Arus Kas Bersih</span>
+              <p class="cfm-subbox-val" id="cfmNetTotal">Rp 0</p>
+              <p class="cfm-subbox-note" id="cfmNetCompare">Periode bulan ini</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="cfm-section">
+          <div class="cfm-section-head">
+            <h2 class="cfm-section-title">Kantong Dompet</h2>
+          </div>
+          <div class="cfm-card is-wallet">
+            <button type="button" id="cfmWalletToggle" aria-expanded="false" aria-controls="cfmWalletStack" class="cfm-wallet-toggle">
+              <span class="cfm-mono-label">TOTAL SALDO</span>
+              <div class="cfm-wallet-total-wrap">
+                <span class="cfm-wallet-total" id="cfmWalletTotal">Rp 0</span>
+                <span id="cfmWalletChevron" class="material-symbols-outlined cfm-wallet-chevron" aria-hidden="true">expand_more</span>
+              </div>
+            </button>
+            <div id="cfmWalletStack" class="cfm-wallet-stack"></div>
+          </div>
+        </section>
+
+        <section class="cfm-card">
+          <div class="cfm-card-head-row">
+            <span class="cfm-mono-label">RINGKASAN SALDO</span>
+            <a href="#/insight" class="cfm-mono-link">EVALUASI ›</a>
+          </div>
+          <div class="cfm-saldo-grid">
+            <div class="cfm-saldo-col">
+              <span class="cfm-mono-xs">SALDO</span>
+              <span class="cfm-saldo-val" id="cfmSaldoDompet">Rp 0</span>
+            </div>
+            <div class="cfm-saldo-col">
+              <span class="cfm-mono-xs">TABUNGAN</span>
+              <span class="cfm-saldo-val" id="cfmSaldoTabungan">Rp 0</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="cfm-card">
+          <header style="display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <h2 class="cfm-section-title">Arus kas harian</h2>
+              <p class="cfm-chart-sub">Pemasukan sage vs pengeluaran oranye</p>
+            </div>
+            <div class="cfm-range-pills" role="group" aria-label="Rentang grafik">
+              <button type="button" data-chart-range="1m" class="cfm-range-btn is-active">Bulan Ini</button>
+              <button type="button" data-chart-range="6m" class="cfm-range-btn">6 Bulan</button>
+              <button type="button" data-chart-range="12m" class="cfm-range-btn">12 Bulan</button>
+            </div>
+          </header>
+          <div class="cfm-legend">
+            <span class="cfm-legend-item"><span class="cfm-legend-dot is-inc"></span> PEMASUKAN</span>
+            <span class="cfm-legend-item"><span class="cfm-legend-dot is-exp"></span> PENGELUARAN</span>
+          </div>
+          <div class="cfm-chart-wrap" id="cfmChartWrap"><canvas id="dashboardChart"></canvas></div>
+        </section>
+
+        <section class="cfm-card">
+          <header class="cfm-card-head-row">
+            <div>
+              <h2 class="cfm-section-title">Wishlist Tabungan</h2>
+              <p class="cfm-chart-sub">Buku impian dan celengan berjangka</p>
+            </div>
+            <button type="button" id="cfmManageSavingsBtn" class="cfm-link">Atur ›</button>
+          </header>
+          <div class="cfm-wish-list" id="cfmWishList"></div>
+        </section>
+
+        <section class="cfm-section">
+          <header class="cfm-section-head">
+            <div>
+              <h2 class="cfm-section-title">Transaksi Terbaru</h2>
+              <p class="cfm-mono-xs" id="cfmRecentSub" style="margin:2px 0 0;">0 CATATAN</p>
+            </div>
+            <a href="#/transaction" class="cfm-link">Lihat semua ↗</a>
+          </header>
+          <div class="cfm-tx-list" id="cfmRecentList"></div>
+        </section>
+
+        <section class="cfm-card is-insight">
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <span class="cfm-mono-xs">EVALUASI &amp; INSIGHT</span>
+            <h2 class="cfm-insight-headline" id="cfmInsightHeadline">Menyiapkan ringkasan bulan ini...</h2>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
+            <div class="cfm-score-row">
+              <div class="cfm-score-left">
+                <span class="cfm-score-val" id="cfmScoreVal">—<span>/100</span></span>
+                <span class="cfm-pill-sage" id="cfmScorePill">—</span>
+              </div>
+              <span class="cfm-subbox-note" id="cfmScoreNote"></span>
+            </div>
+            <div class="cfm-progress-track">
+              <div class="cfm-progress-fill" id="cfmScoreBar" style="width:0%;"></div>
+            </div>
+          </div>
+          <div class="cfm-insight-lines" id="cfmInsightLines"></div>
+          <a href="#/insight" class="cfm-btn-outline-pill">
+            <span>Lihat evaluasi lengkap</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </section>
+      </div>`;
+
+    const drawerBtn = document.getElementById("open-drawer-btn");
+    if (drawerBtn) {
+      drawerBtn.addEventListener("click", () => {
+        if (window.ProfileDrawer) window.ProfileDrawer.open();
+      });
+    }
+
+    const manageSavingsBtn = document.getElementById("cfmManageSavingsBtn");
+    if (manageSavingsBtn) {
+      manageSavingsBtn.addEventListener("click", async () => {
+        if (typeof SettingView === "undefined") await loadScript("js/views/setting.js");
+        SettingView.openSavingsModal(username);
+      });
+    }
+
+    const walletToggle = document.getElementById("cfmWalletToggle");
+    const walletStack = document.getElementById("cfmWalletStack");
+    const walletCard = walletStack ? walletStack.closest(".cfm-card.is-wallet") : null;
+    const walletChevron = document.getElementById("cfmWalletChevron");
+    let _walletAnimTimer = null;
+
+    function setWalletExpanded(next) {
+      if (state.walletExpanded === next) return;
+      state.walletExpanded = next;
+      if (walletToggle) walletToggle.setAttribute("aria-expanded", String(next));
+      if (walletChevron) walletChevron.classList.toggle("is-open", next);
+      if (!walletStack || !walletCard) return;
+
+      if (_walletAnimTimer) {
+        clearTimeout(_walletAnimTimer);
+        _walletAnimTimer = null;
+      }
+
+      const chips = Array.from(walletStack.querySelectorAll(".cfm-wallet-chip"));
+      const firstCardH = walletCard.getBoundingClientRect().height;
+      const firstRects = chips.map((c) => c.getBoundingClientRect());
+
+      walletCard.style.height = "";
+      walletStack.classList.remove("is-revealed");
+      walletStack.classList.toggle("is-expanded", next);
+
+      const lastCardH = walletCard.getBoundingClientRect().height;
+      const lastRects = chips.map((c) => c.getBoundingClientRect());
+
+      walletCard.style.transition = "none";
+      walletCard.style.height = `${firstCardH}px`;
+      walletCard.style.overflow = "hidden";
+
+      chips.forEach((chip, i) => {
+        const dx = firstRects[i].left - lastRects[i].left;
+        const dy = firstRects[i].top - lastRects[i].top;
+        chip.style.transition = "none";
+        chip.style.transform = `translate(${dx}px, ${dy}px)`;
+      });
+      void walletCard.offsetHeight;
+
+      requestAnimationFrame(() => {
+        walletCard.style.transition = "height 300ms cubic-bezier(0.22, 1, 0.36, 1)";
+        walletCard.style.height = `${lastCardH}px`;
+
+        chips.forEach((chip, i) => {
+          const delay = next ? i * 16 : (chips.length - 1 - i) * 10;
+          chip.style.transition = `transform 300ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`;
+          chip.style.transform = "";
+        });
+        if (next) walletStack.classList.add("is-revealed");
+
+        _walletAnimTimer = setTimeout(() => {
+          walletCard.style.height = "";
+          walletCard.style.overflow = "";
+          walletCard.style.transition = "";
+          _walletAnimTimer = null;
+        }, 360);
+      });
+    }
+    if (walletToggle) walletToggle.addEventListener("click", () => setWalletExpanded(!state.walletExpanded));
+    if (walletStack) walletStack.addEventListener("click", () => { if (!state.walletExpanded) setWalletExpanded(true); });
+
+    DataStore.getProfile(username).then((profile) => {
+      const name = (profile && profile.name) || "User";
+      const nameEl = document.getElementById("cfmGreetingName");
+      const avatarEl = document.getElementById("cfmAvatarCircle");
+      if (nameEl) nameEl.textContent = name + ".";
+      if (avatarEl) {
+        if (profile && profile.photo) {
+          avatarEl.innerHTML = `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(name)}">`;
+        } else {
+          avatarEl.textContent = name.charAt(0).toUpperCase();
+        }
+      }
+    }).catch(() => {});
+
+    destroyActiveCharts();
+    Promise.all([
+      DataStore.getTransactions(username),
+      DataStore.getAccounts(username),
+      DataStore.getCategories(username),
+      DataStore.getSavingsTargets(username),
+    ]).then(([allTx, accounts, categories, savingsTargets]) => {
+      const txList = allTx || [];
+      const accList = accounts || [];
+      const savList = savingsTargets || [];
+      const catMap = flattenCategories(categories);
+      const accountsById = {};
+      accList.forEach((a) => (accountsById[a.id] = a));
+
+      const filtered = txList.filter((t) => isWithinRange(t.date, "month"));
+      let income = 0, expense = 0;
+      filtered.forEach((t) => {
+        if (t.type === "income") income += t.amount;
+        if (t.type === "expense") expense += t.amount;
+      });
+      const net = income - expense;
+      const burnPct = income > 0 ? Math.round((expense / income) * 100) : (expense > 0 ? 100 : 0);
+
+      document.getElementById("cfmExpenseTotal").textContent = formatRupiahSpaced(expense);
+      document.getElementById("cfmIncomeTotal").textContent = formatRupiahSpaced(income);
+      document.getElementById("cfmNetTotal").textContent = (net > 0 ? "+" : "") + formatRupiahSpaced(net);
+
+      const burnPill = document.getElementById("cfmBurnPill");
+      if (burnPill) {
+        burnPill.textContent = `${burnPct}% TERPAKAI`;
+        burnPill.classList.toggle("is-warn", burnPct >= 80);
+      }
+
+      const prevRange = prevPeriodRange("month");
+      const netCompareEl = document.getElementById("cfmNetCompare");
+      if (prevRange && netCompareEl) {
+        let prevInc = 0, prevExp = 0;
+        txList.filter((t) => t.date >= prevRange[0] && t.date <= prevRange[1]).forEach((t) => {
+          if (t.type === "income") prevInc += t.amount;
+          if (t.type === "expense") prevExp += t.amount;
+        });
+        const prevNet = prevInc - prevExp;
+        if (prevNet !== 0) {
+          const pct = ((net - prevNet) / Math.abs(prevNet)) * 100;
+          netCompareEl.textContent = `${pct >= 0 ? "Naik" : "Turun"} ${Math.abs(pct).toFixed(1)}% vs lalu`;
+        } else {
+          netCompareEl.textContent = "Periode bulan ini";
+        }
+      }
+
+      // Wallets
+      const wealth = DataStore.computeTotalWealth(txList, accList, savList);
+      document.getElementById("cfmWalletTotal").textContent = formatRupiahSpaced(wealth.dompet);
+      document.getElementById("cfmSaldoDompet").textContent = formatRupiahSpaced(wealth.dompet);
+      document.getElementById("cfmSaldoTabungan").textContent = formatRupiahSpaced(wealth.tabungan);
+
+      if (accList.length === 0) {
+        if (walletStack) walletStack.innerHTML = `<span style="font-size:12px;color:var(--cf-muted);">Belum ada dompet. Tambah lewat Profil → Dompet.</span>`;
+      } else if (walletStack) {
+        walletStack.innerHTML = accList.map((a) => {
+          const bal = DataStore.computeAccountBalance(txList, a);
+          return `
+            <div class="cfm-wallet-item">
+              <div class="cfm-wallet-row-left">
+                <div class="cfm-wallet-chip" title="${escapeHtml(a.name)}">${accountLogoMarkup(a, 24)}</div>
+                <span class="cfm-wallet-row-name">${escapeHtml(a.name)}</span>
+              </div>
+              <span class="cfm-wallet-row-val ${bal === 0 ? "is-zero" : ""}">${formatRupiahSpaced(bal)}</span>
+            </div>`;
+        }).join("");
+      }
+
+      // Chart + range buttons
+      renderMobileChart(txList, state.chartSpan);
+      document.querySelectorAll(".cfm-range-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.getAttribute("data-chart-range") === state.chartSpan);
+        btn.addEventListener("click", () => {
+          state.chartSpan = btn.getAttribute("data-chart-range") || "1m";
+          document.querySelectorAll(".cfm-range-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+          renderMobileChart(txList, state.chartSpan);
+        });
+      });
+
+      // Wishlist Tabungan
+      const wishEl = document.getElementById("cfmWishList");
+      if (savList.length === 0) {
+        wishEl.innerHTML = `<p style="margin:0;font-size:12px;color:var(--cf-muted);">Belum ada target tabungan. Ketuk Atur untuk membuat.</p>`;
+      } else {
+        const bgTints = ["", "is-sky", "is-blush", "is-butter"];
+        wishEl.innerHTML = savList.map((target, idx) => {
+          const saved = Math.max(0, DataStore.computeSavingsBalance(txList, target));
+          const { isFlexible, nominal, pct } = calcSavingsProgress(target, saved);
+          const note = target.note
+            ? escapeHtml(target.note)
+            : (isFlexible ? "Celengan bebas tanpa nominal target" : `Target ${formatRupiahSpaced(nominal)}`);
+          const statusText = isFlexible
+            ? "TARGET FLEKSIBEL AKTIF"
+            : `${pct}% DARI ${formatRupiahSpaced(nominal).toUpperCase()}`;
+          return `
+            <div class="cfm-wish-item">
+              <div class="cfm-wish-top">
+                <div class="cfm-wish-left">
+                  <div class="cfm-circle-icon ${bgTints[idx % bgTints.length]}">
+                    <span aria-hidden="true">${escapeHtml(target.icon || "🐷")}</span>
+                  </div>
+                  <div style="min-width:0;">
+                    <p class="cfm-wish-name">${escapeHtml(target.name)}</p>
+                    <p class="cfm-wish-note">${note}</p>
+                  </div>
+                </div>
+                <span class="cfm-wish-amt">${formatRupiahSpaced(saved)}</span>
+              </div>
+              <div class="cfm-progress-track">
+                <div class="cfm-progress-fill ${isFlexible ? "" : "is-orange"}" style="width:${pct}%;"></div>
+              </div>
+              <span class="cfm-mono-xs" style="color:${isFlexible ? "var(--cf-sage-ink)" : "var(--cf-muted)"};">${statusText}</span>
+            </div>`;
+        }).join("");
+      }
+
+      // Recent Transactions
+      const recentListEl = document.getElementById("cfmRecentList");
+      const recentSubEl = document.getElementById("cfmRecentSub");
+      const recent = txList.slice(0, 5);
+      recentSubEl.textContent = `${recent.length} DARI ${txList.length} CATATAN`;
+      if (recent.length === 0) {
+        recentListEl.innerHTML = `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada transaksi. Tekan tombol + untuk mencatat.</p>`;
+      } else {
+        const txTints = ["is-blush", "is-butter", "is-lavender", ""];
+        recentListEl.innerHTML = recent.map((t, idx) => {
+          const isTransfer = t.type === "transfer";
+          const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
+          const acc = accountsById[t.accountId];
+          const accName = acc ? acc.name.toUpperCase() : "AKUN";
+          const notePart = t.note ? ` · ${escapeHtml(t.note.toUpperCase())}` : "";
+          const meta = `${formatShortDateUpper(t.date)} · ${escapeHtml(accName)}${notePart}`;
+          const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
+          const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
+          return `
+            <div class="cfm-tx-row tx-row" data-id="${escapeHtml(t.id)}">
+              <div class="cfm-tx-left">
+                <div class="cfm-circle-icon ${txTints[idx % txTints.length]}">
+                  <span aria-hidden="true">${escapeHtml(cat.emoji || "💳")}</span>
+                </div>
+                <div style="min-width:0;">
+                  <p class="cfm-tx-title">${escapeHtml(cat.name)}</p>
+                  <p class="cfm-tx-meta">${meta}</p>
+                </div>
+              </div>
+              <span class="cfm-tx-amt ${amtClass}">${sign}${formatRupiahSpaced(t.amount)}</span>
+            </div>`;
+        }).join("");
+        wireTxRowActions(recentListEl, username, accList, categories);
+      }
+
+      // Evaluasi & Insight
+      const headlineEl = document.getElementById("cfmInsightHeadline");
+      const scoreValEl = document.getElementById("cfmScoreVal");
+      const scorePillEl = document.getElementById("cfmScorePill");
+      const scoreNoteEl = document.getElementById("cfmScoreNote");
+      const scoreBarEl = document.getElementById("cfmScoreBar");
+      const insightLinesEl = document.getElementById("cfmInsightLines");
+
+      const score = income > 0 ? Math.max(10, Math.min(100, Math.round(100 - (burnPct * 0.25)))) : (expense > 0 ? 35 : 80);
+      const statusText = burnPct >= 100 ? "Kritis" : (burnPct >= 80 ? "Waspada" : "Sehat");
+      if (net >= 0) {
+        headlineEl.innerHTML = `Bulan ini masih aman, sisa <span>${formatRupiahSpaced(net)}.</span>`;
+      } else {
+        headlineEl.innerHTML = `Pengeluaran melebihi pemasukan <span style="color:var(--cf-accent-ink);">${formatRupiahSpaced(Math.abs(net))}.</span>`;
+      }
+      scoreValEl.innerHTML = `${score}<span>/100</span>`;
+      scorePillEl.textContent = statusText;
+      scorePillEl.classList.toggle("is-warn", burnPct >= 80);
+      scoreNoteEl.innerHTML = `Pengeluaran <strong style="color:var(--cf-ink);">${burnPct}%</strong> dari pemasukan.`;
+      scoreBarEl.style.width = `${score}%`;
+
+      const expTx = filtered.filter((t) => t.type === "expense");
+      const lines = [];
+      if (expTx.length > 0) {
+        const byDay = {};
+        const byCatCount = {};
+        expTx.forEach((t) => {
+          byDay[t.date] = (byDay[t.date] || 0) + t.amount;
+          const cname = resolveCategory(t, catMap).name;
+          byCatCount[cname] = (byCatCount[cname] || 0) + 1;
+        });
+        const activeDays = Object.keys(byDay).length;
+        const avgDay = Math.round(expense / Math.max(1, activeDays));
+        const topDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
+        const ratioTop = avgDay > 0 ? (topDay[1] / avgDay).toFixed(1).replace(".", ",") : "1,0";
+        const topCat = Object.entries(byCatCount).sort((a, b) => b[1] - a[1])[0];
+
+        lines.push(`<strong>${formatShortDateUpper(topDay[0])}</strong> paling boros: <strong style="color:var(--cf-accent-ink);">${formatRupiahSpaced(topDay[1])}</strong>, sekitar <strong style="color:var(--cf-accent-ink);">${ratioTop}x</strong> rata-rata harianmu.`);
+        lines.push(`Rata-rata keluar <strong>${formatRupiahSpaced(avgDay)}</strong> per hari dari <strong>${activeDays}</strong> hari aktif.`);
+        if (topCat) lines.push(`${escapeHtml(topCat[0])} paling sering muncul: <strong>${topCat[1]}</strong> transaksi.`);
+      } else {
+        lines.push("Belum ada pengeluaran tercatat di bulan ini.");
+      }
+      insightLinesEl.innerHTML = lines.map((l) => `<p class="cfm-insight-line">${l}</p>`).join("");
+    }).catch((err) => {
+      console.error("[Dashboard] mobile load error:", err);
+      Toast.error("Gagal memuat data dashboard.");
+    });
   }
 
   return { render };

@@ -1,0 +1,16 @@
+{
+  "projects": {
+    "default": "cashflow-92373",
+    "firebase hosting:sites:list": "cashflow-92373"
+  },
+  "targets": {
+    "cashflow-92373": {
+      "hosting": {
+        "cflowz": [
+          "cflowz"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

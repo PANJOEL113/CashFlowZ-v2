@@ -1,0 +1,1078 @@
+/* ============================================================
+   CashFlowZ · Dashboard "Doodle & Scrapbook"
+   Porting mockup statis ke CSS murni. Layout .dz-* tetap di-scope
+   ke .dz-page supaya view lain tidak terpengaruh; token --dz-* kini
+   didefinisikan di :root / [data-theme="dark"] supaya bisa dipakai
+   juga oleh css/menu-doodle.css (sidebar, bottom-nav, menu profil).
+
+   PRINSIP: satu sistem doodle untuk mobile & desktop. Yang membedakan
+   hanya ukuran (padding, gap, font-size, tinggi chart, radius) —
+   border 2px + shadow keras dipakai di kedua breakpoint.
+   ============================================================ */
+
+:root {
+  --dz-canvas: #F8F5EE;
+  --dz-paper: #FFFFFF;
+  --dz-ink: #1F2421;
+  --dz-ink-75: rgba(31, 36, 33, 0.75);
+  --dz-ink-60: rgba(31, 36, 33, 0.6);
+  --dz-ink-40: rgba(31, 36, 33, 0.4);
+  --dz-ink-30: rgba(31, 36, 33, 0.3);
+  --dz-ink-20: rgba(31, 36, 33, 0.2);
+  --dz-ink-10: rgba(31, 36, 33, 0.1);
+  --dz-ink-05: rgba(31, 36, 33, 0.05);
+  --dz-yellow: #FEF9C3;
+  --dz-green: #DCFCE7;
+  --dz-mint-100: #D1FAE5;
+  --dz-coral: #FFE4E6;
+  --dz-coral-100: #FFF1F2;
+  --dz-purple: #EDE9FE;
+  --dz-blue: #E0F2FE;
+  --dz-stone: #E7E5E4;
+  --dz-emerald: #10B981;
+  --dz-emerald-deep: #047857;
+  --dz-amber-100: #FEF3C7;
+  --dz-amber-200: #FDE68A;
+  --dz-up: #047857;
+  --dz-down: #BE123C;
+  --dz-inc: #22C55E;
+  --dz-exp: #EF4444;
+  --dz-grid-line: #F1EFEA;
+  --dz-dot-bg: #E2DBD0;
+  --dz-chip-bg: rgba(255, 255, 255, 0.85);
+  --dz-row-bg: #F7F5F0;
+  --dz-note-bg: rgba(209, 250, 229, 0.9);
+  --dz-note-border: rgba(16, 185, 129, 0.5);
+  --dz-tape-coral: rgba(251, 146, 60, 0.65);
+  --dz-tape-mint: rgba(52, 211, 153, 0.65);
+  --dz-tape-yellow: rgba(250, 204, 21, 0.75);
+  --dz-tape-lavender: rgba(233, 213, 255, 0.9);
+  --dz-tape-blue: rgba(125, 211, 252, 0.8);
+  --dz-tape-pink: rgba(251, 207, 232, 0.9);
+  --dz-tape-edge: rgba(255, 255, 255, 0.75);
+  --dz-pin-mint: #10B981;
+  --dz-pin-coral: #EF4444;
+  --dz-pin-yellow: #F7C345;
+  --dz-pin-blue: #38BDF8;
+  --dz-pin-lavender: #A78BFA;
+  --dz-pin-pink: #F472B6;
+  --dz-sticker-blue: #BAE6FD;
+  --dz-sticker-yellow: #FDE68A;
+  --dz-sticker-coral: #FECDD3;
+  --dz-sticker-pink: #FCE7F3;
+  --dz-on-accent: #FFFFFF;
+  --dz-cta-hover: #0D9A6E;
+
+  /* ---- Teks di atas fill emerald: tinta gelap, bukan putih ----
+     Putih di atas #10B981 hanya ~2.5:1 (gagal WCAG AA), tinta
+     gelap mencapai ~6.5:1. Konstanta di kedua mode. */
+  --dz-on-emerald: #17211B;
+  /* ---- Status tegas (button/danger/warning/info) ---- */
+  --dz-danger: #DC2626;
+  --dz-danger-deep: #991B1B;
+  --dz-on-danger: #FFFFFF;
+  --dz-warning-text: #B45309;
+  --dz-info-text: #0284C7;
+  /* ---- Radius & shadow sticker terpusat ---- */
+  --dz-r-sm: 10px;
+  --dz-r-md: 14px;
+  --dz-r-lg: 18px;
+  --dz-r-xl: 22px;
+  --dz-r-pill: 999px;
+  --dz-sh-sm: 2px 2px 0 var(--dz-ink);
+  --dz-sh-md: 3px 3px 0 var(--dz-ink);
+  --dz-sh-lg: 4px 4px 0 var(--dz-ink);
+  --dz-sh-xl: 5px 5px 0 var(--dz-ink);
+  --dz-ring: 0 0 0 3px rgba(16, 185, 129, 0.28);
+
+  --dz-font: var(--font-body);
+  --dz-hand: var(--font-display);
+}
+
+@media (max-width: 520px) {
+  .dz-deco { display: none !important; }
+}
+
+[data-theme="dark"] {
+  --dz-canvas: #17180F;
+  --dz-paper: #23241D;
+  --dz-ink: #F1EEE2;
+  --dz-ink-75: rgba(241, 238, 226, 0.75);
+  --dz-ink-60: rgba(241, 238, 226, 0.6);
+  --dz-ink-40: rgba(241, 238, 226, 0.4);
+  --dz-ink-30: rgba(241, 238, 226, 0.3);
+  --dz-ink-20: rgba(241, 238, 226, 0.2);
+  --dz-ink-10: rgba(241, 238, 226, 0.1);
+  --dz-ink-05: rgba(241, 238, 226, 0.05);
+  --dz-yellow: #3D3A1D;
+  --dz-green: #1B3A2A;
+  --dz-mint-100: #1B3A2A;
+  --dz-coral: #3C2226;
+  --dz-coral-100: #3C2226;
+  --dz-purple: #2C2743;
+  --dz-blue: #1D3340;
+  --dz-stone: #3A3B33;
+  --dz-emerald-deep: #6EE7B7;
+  --dz-amber-100: #3B3419;
+  --dz-amber-200: #4A4022;
+  --dz-up: #6EE7B7;
+  --dz-down: #FCA5A5;
+  --dz-grid-line: rgba(255, 255, 255, 0.06);
+  --dz-dot-bg: rgba(255, 255, 255, 0.08);
+  --dz-chip-bg: rgba(255, 255, 255, 0.08);
+  --dz-row-bg: rgba(255, 255, 255, 0.035);
+  --dz-note-bg: rgba(27, 58, 42, 0.75);
+  --dz-note-border: rgba(110, 231, 183, 0.35);
+  --dz-tape-blue: rgba(125, 211, 252, 0.32);
+  --dz-tape-pink: rgba(251, 207, 232, 0.28);
+  --dz-sticker-blue: #1D3340;
+  --dz-sticker-yellow: #4A4022;
+  --dz-sticker-coral: #3C2226;
+  --dz-sticker-pink: #3B2233;
+  --dz-cta-hover: #0B8460;
+  /* ---- Token tambahan: remap mode gelap ---- */
+  --dz-inc: #4ADE80;
+  --dz-exp: #F87171;
+  --dz-danger: #F87171;
+  --dz-danger-deep: #DC2626;
+  --dz-on-danger: #2A0E0E;
+  --dz-warning-text: #FBBF24;
+  --dz-info-text: #7DD3FC;
+  --dz-tape-coral: rgba(251, 146, 60, 0.32);
+  --dz-tape-mint: rgba(52, 211, 153, 0.32);
+  --dz-tape-yellow: rgba(250, 204, 21, 0.35);
+  --dz-tape-lavender: rgba(167, 139, 250, 0.35);
+  --dz-pin-mint: #0D9A6E;
+  --dz-pin-coral: #E0605E;
+  --dz-pin-yellow: #C79A2B;
+  --dz-pin-blue: #2E9BC4;
+  --dz-pin-lavender: #8B76E0;
+  --dz-pin-pink: #D66095;
+}
+
+.dz-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 18px;
+  min-width: 0;
+  border-radius: 20px;
+  color: var(--dz-ink);
+  font-family: var(--dz-font);
+  background-color: var(--dz-canvas);
+  background-image: radial-gradient(var(--dz-dot-bg) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  animation: dbFadeIn 0.45s ease-out;
+}
+
+/* ---- Kartu & tombol doodle ---- */
+.doodle-card {
+  position: relative;
+  border: 2px solid var(--dz-ink);
+  border-radius: 20px 24px 18px 22px;
+  box-shadow: 4px 4px 0 var(--dz-ink);
+  background: var(--dz-paper);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 0;
+}
+.doodle-card:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--dz-ink);
+}
+.doodle-btn {
+  border: 2px solid var(--dz-ink);
+  box-shadow: 3px 3px 0 var(--dz-ink);
+  transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--dz-font);
+}
+.doodle-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--dz-ink); }
+.doodle-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--dz-ink); }
+
+/* ============================================================
+   DEKORASI SCRAPBOOK (reusable)
+
+   Dipanggil dari JS lewat ScrapDeco.deco("kartu") — LIHAT js/utils.js
+   Registry-nya sudah fix per kartu supaya tidak berubah tiap render.
+   Lima jenis elemen tempelan:
+     .dz-tape     washi tape / selotip
+     .dz-pin      push pin (pin kertas)
+     .dz-clip     paper clip di atas kartu tempel
+     .dz-sticker  stiker bulat (bintang/heart/koin)
+     .dz-torn     sobekan tape (tear edge)
+   Posisi: .dz-deco-l / l2 / r / r2 / c  (kiri, kiri-mendalam,
+   kanan, kanan-mendalam, tengah-serong)
+
+   Semua dekorasi "straddel" di atas garis atas kartu (top
+   negatif) sehingga TIDAK pernah menutupi konten, tidak menambah
+   tinggi layout, dan tidak memicu overflow.
+   ============================================================ */
+.dz-deco {
+  position: absolute;
+  pointer-events: none;
+  z-index: 4;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+/* Induk yang menampung deco. Sengaja override overflow:hidden dari
+   .card (layout.css) supaya tape/pin tidak ikut terpotong tepi. */
+.dz-deco-host {
+  position: relative;
+  overflow: visible;
+}
+.dz-deco > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+/* Posisi — 5 varian, supaya tidak selalu pojok kiri atas */
+.dz-deco-l  { left: 24px; }
+.dz-deco-l2 { left: 62px; }
+.dz-deco-r  { right: 28px; }
+.dz-deco-r2 { right: 68px; }
+.dz-deco-c  { left: 0; right: 0; margin: 0 auto; }
+
+/* ---- 1. Washi tape ---- */
+.dz-tape {
+  top: -10px;
+  width: 78px;
+  height: 20px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12));
+  transform: rotate(var(--dz-rot, -2deg)) scale(var(--dz-scl, 1));
+  clip-path: polygon(2% 3%, 97% 0%, 100% 96%, 1% 100%);
+}
+.dz-tape--coral    { background: var(--dz-tape-coral); }
+.dz-tape--mint     { background: var(--dz-tape-mint); }
+.dz-tape--yellow   { background: var(--dz-tape-yellow); }
+.dz-tape--lavender { background: var(--dz-tape-lavender); }
+.dz-tape--blue     { background: var(--dz-tape-blue); }
+.dz-tape--pink     { background: var(--dz-tape-pink); }
+
+/* ---- 2. Push pin ---- */
+.dz-pin {
+  top: -7px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid var(--dz-ink);
+  box-shadow: 1.5px 2px 0 var(--dz-ink);
+  transform: rotate(var(--dz-rot, 0deg)) scale(var(--dz-scl, 1));
+}
+.dz-pin::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2.5px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.8);
+}
+.dz-pin--mint     { background: var(--dz-pin-mint); }
+.dz-pin--coral    { background: var(--dz-pin-coral); }
+.dz-pin--yellow   { background: var(--dz-pin-yellow); }
+.dz-pin--blue     { background: var(--dz-pin-blue); }
+.dz-pin--lavender { background: var(--dz-pin-lavender); }
+.dz-pin--pink     { background: var(--dz-pin-pink); }
+
+/* ---- 3. Paper clip doodle (nempel di kartu kecil) ---- */
+.dz-clip {
+  top: -14px;
+  width: 23px;
+  height: 24px;
+  padding: 3px 2px;
+  border-radius: 7px;
+  border: 2px solid var(--dz-ink);
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  background: var(--dz-deco-fill, var(--dz-tape-lavender));
+  transform: rotate(var(--dz-rot, -6deg)) scale(var(--dz-scl, 1));
+}
+.dz-clip--lavender { --dz-deco-fill: var(--dz-tape-lavender); }
+.dz-clip--mint     { --dz-deco-fill: var(--dz-tape-mint); }
+.dz-clip--coral    { --dz-deco-fill: var(--dz-tape-coral); }
+.dz-clip--blue     { --dz-deco-fill: var(--dz-tape-blue); }
+.dz-clip--yellow   { --dz-deco-fill: var(--dz-tape-yellow); }
+.dz-clip--pink     { --dz-deco-fill: var(--dz-tape-pink); }
+.dz-clip > svg { color: var(--dz-ink); }
+
+/* ---- 4. Stiker bulat mini ---- */
+.dz-sticker {
+  top: -12px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 2px solid var(--dz-ink);
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  background: var(--dz-deco-fill, var(--dz-blue));
+  transform: rotate(var(--dz-rot, -8deg)) scale(var(--dz-scl, 1));
+}
+.dz-sticker > svg { width: 14px; height: 14px; color: var(--dz-ink); }
+.dz-sticker--blue     { --dz-deco-fill: var(--dz-sticker-blue); }
+.dz-sticker--yellow   { --dz-deco-fill: var(--dz-sticker-yellow); }
+.dz-sticker--coral    { --dz-deco-fill: var(--dz-sticker-coral); }
+.dz-sticker--mint     { --dz-deco-fill: var(--dz-mint-100); }
+.dz-sticker--lavender { --dz-deco-fill: var(--dz-purple); }
+.dz-sticker--pink     { --dz-deco-fill: var(--dz-sticker-pink); }
+
+/* ---- 5. Tape sobekan / torn paper ---- */
+.dz-torn {
+  top: -14px;
+  width: 92px;
+  height: 24px;
+  background: var(--dz-deco-fill, var(--dz-tape-yellow));
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.12));
+  transform: rotate(var(--dz-rot, 1.5deg)) scale(var(--dz-scl, 1));
+  clip-path: polygon(
+    0% 0%, 100% 0%,
+    100% 62%, 93% 84%, 86% 58%, 78% 86%, 70% 60%, 62% 88%,
+    54% 62%, 46% 88%, 38% 64%, 30% 86%, 22% 60%, 14% 84%,
+    7% 62%, 0% 80%
+  );
+}
+.dz-torn--yellow   { --dz-deco-fill: var(--dz-tape-yellow); }
+.dz-torn--mint     { --dz-deco-fill: var(--dz-tape-mint); }
+.dz-torn--coral    { --dz-deco-fill: var(--dz-tape-coral); }
+.dz-torn--lavender { --dz-deco-fill: var(--dz-tape-lavender); }
+.dz-torn--blue     { --dz-deco-fill: var(--dz-tape-blue); }
+.dz-torn--pink     { --dz-deco-fill: var(--dz-tape-pink); }
+
+/* ---- 6. Ukuran desktop vs mobile (gaya sama, cuma size) ---- */
+@media (max-width: 900px) {
+  .dz-deco-l  { left: 20px; }
+  .dz-deco-l2 { left: 54px; }
+  .dz-deco-r  { right: 22px; }
+  .dz-deco-r2 { right: 58px; }
+  .dz-tape  { width: 68px; height: 18px; }
+  .dz-torn  { width: 80px; height: 18px; top: -10px; }
+  .dz-clip  { width: 21px; height: 23px; top: -13px; }
+  .dz-sticker { top: -12px; width: 20px; height: 20px; }
+  .dz-pin   { width: 15px; height: 15px; top: -6px; }
+}
+@media (max-width: 400px) {
+  .dz-deco-l  { left: 16px; }
+  .dz-deco-l2 { left: 46px; }
+  .dz-deco-r  { right: 18px; }
+  .dz-deco-r2 { right: 50px; }
+  .dz-tape  { width: 60px; height: 17px; }
+  .dz-torn  { width: 70px; height: 17px; }
+  .dz-sticker { top: -12px; width: 18px; height: 18px; }
+  .dz-sticker > svg { width: 12px; height: 12px; }
+}
+
+/* Saat dicetak, dekorasi dimatikan supaya kertas tetap bersih
+   (dipakai juga oleh halaman Laporan yang punya @page sendiri). */
+@media print {
+  .dz-deco { display: none !important; }
+}
+
+/* ---- CATATAN ----
+   Class tape versi lama sudah dihapus. Semua halaman (dashboard,
+   transaksi, insight, insight-detail, profil, laporan) sekarang
+   memakai ScrapDeco.deco() sehingga dekorasinya bervariasi. */
+
+
+/* ============================================================
+   Header
+   ============================================================ */
+.dz-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  flex-wrap: wrap;
+}
+.dz-head-main { min-width: 0; flex: 1 1 340px; }
+.dz-head-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 2px dashed var(--dz-ink-20);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dz-ink-60);
+}
+.dz-head-date { display: inline-flex; align-items: center; gap: 5px; }
+.dz-sep { color: var(--dz-ink-40); }
+.dz-head-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dz-head-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: var(--dz-note-bg);
+  border: 2px dashed var(--dz-note-border);
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dz-ink-75);
+  line-height: 1.45;
+}
+.dz-head-note .dz-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--dz-emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+.dz-badge-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 3px 10px;
+  background: var(--dz-green);
+  border: 2px solid var(--dz-ink);
+  border-radius: 999px;
+  box-shadow: 1px 1px 0 var(--dz-ink);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--dz-ink);
+  white-space: nowrap;
+}
+.dz-badge-live i {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--dz-emerald);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  animation: dzPulse 1.6s ease-in-out infinite;
+}
+.dz-badge-live.offline { background: var(--dz-coral); }
+.dz-badge-live.offline i { background: var(--dz-down); box-shadow: none; animation: none; }
+@keyframes dzPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.dz-cta {
+  align-self: stretch;
+  padding: 11px 20px;
+  border-radius: 14px;
+  background: var(--dz-emerald);
+  color: var(--dz-on-accent);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dz-cta:hover { background: var(--dz-cta-hover); }
+@media (min-width: 901px) {
+  .dz-cta { align-self: auto; }
+}
+
+/* ============================================================
+   Kartu bento saldo + pemasukan/pengeluaran
+   Satu kartu untuk semua breakpoint; hanya padding & ukuran font
+   yang menyesuaikan.
+   ============================================================ */
+.dz-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 20px 20px;
+  cursor: default;
+}
+.dz-metrics:hover { transform: none; box-shadow: 4px 4px 0 var(--dz-ink); }
+.dz-metric { padding: 0; min-width: 0; }
+.dz-metric.yellow {
+  padding-bottom: 14px;
+  border-bottom: 2px dashed var(--dz-ink-20);
+}
+.dz-metric-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dz-metric.green, .dz-metric.coral {
+  border: 2px solid var(--dz-ink);
+  border-radius: 16px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  padding: 12px 13px;
+}
+.dz-metric.green { background: var(--dz-green); }
+.dz-metric.coral { background: var(--dz-coral-100); }
+.dz-metric-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dz-metric-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--dz-ink-60);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dz-chip {
+  font-size: 10.5px;
+  font-weight: 800;
+  background: var(--dz-chip-bg);
+  border: 1.5px solid var(--dz-ink);
+  border-radius: 8px;
+  padding: 2px 7px;
+  box-shadow: 1px 1px 0 var(--dz-ink);
+  color: var(--dz-ink);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dz-chip.round { border-radius: 999px; padding: 3px 10px; font-size: 11px; }
+.dz-chip.mint { background: var(--dz-green); }
+.dz-metric-value {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+.dz-metric.yellow .dz-metric-value { font-size: 34px; margin-top: 6px; }
+.dz-metric-sub {
+  font-family: var(--dz-hand);
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--dz-ink-75);
+  margin-top: 5px;
+}
+
+/* Badge pembanding periode */
+.dz-page .dsc-compare {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 3px 9px;
+  background: var(--dz-mint-100);
+  border: 1.5px solid var(--dz-ink);
+  border-radius: 8px;
+  box-shadow: 1px 1px 0 var(--dz-ink);
+  font-family: var(--dz-font);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--dz-ink);
+  white-space: nowrap;
+}
+.dz-page .dsc-compare:empty { display: none; }
+.dz-page .dsc-cmp-arrow { font-size: 12px; }
+.dz-page .dsc-cmp-pct { font-size: 12px; font-weight: 800; }
+.dz-page .dsc-cmp-pct.up, .dz-page .dsc-cmp-arrow.up { color: var(--dz-up); }
+.dz-page .dsc-cmp-pct.down, .dz-page .dsc-cmp-arrow.down { color: var(--dz-down); }
+.dz-page .dsc-cmp-label { font-size: 9.5px; font-weight: 700; color: var(--dz-ink-60); }
+
+/* ============================================================
+   Baris grid
+   ============================================================ */
+.dz-row {
+  display: grid;
+  gap: 20px;
+  align-items: stretch;
+}
+.dz-row-main { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.dz-row-half { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 1100px) {
+  .dz-row-main, .dz-row-half { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dz-card {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dz-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  border-bottom: 2px dashed var(--dz-ink-20);
+  padding-bottom: 11px;
+  margin-bottom: 13px;
+  min-width: 0;
+}
+.dz-card-heading { min-width: 0; flex: 1 1 auto; }
+.dz-card-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.dz-card-sub {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--dz-ink-60);
+  margin-top: 4px;
+  line-height: 1.45;
+}
+.dz-link {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--dz-font);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--dz-ink);
+  background: var(--dz-green);
+  border: 1.5px solid var(--dz-ink);
+  border-radius: 10px;
+  box-shadow: 1px 1px 0 var(--dz-ink);
+  padding: 6px 10px;
+  white-space: nowrap;
+  transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.dz-link:hover { transform: translate(-1px, -1px); box-shadow: 2px 2px 0 var(--dz-ink); }
+.dz-link:active { transform: translate(1px, 1px); box-shadow: none; }
+
+/* ---- Chart ---- */
+.dz-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--dz-ink-75);
+  margin-bottom: 10px;
+}
+.dz-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dz-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--dz-ink);
+  display: inline-block;
+}
+.dz-legend i.inc { background: var(--dz-inc); }
+.dz-legend i.exp { background: var(--dz-exp); }
+.dz-page .chart-canvas-wrap {
+  flex: 1 1 auto;
+  height: 250px;
+  padding: 6px;
+  border: 2px dashed var(--dz-ink-30);
+  border-radius: 14px;
+  background-color: var(--dz-canvas);
+  background-image:
+    linear-gradient(to right, var(--dz-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--dz-grid-line) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.dz-page .chart-canvas-wrap .empty-state { padding: 20px 10px; }
+.dz-page .chart-canvas-wrap canvas { animation: chartFadeIn 600ms ease-out; }
+
+/* ---- Kantong dompet ---- */
+.dz-page .account-list { gap: 10px; flex: 1 1 auto; justify-content: space-between; }
+.dz-page .account-row {
+  border: 2px solid var(--dz-ink);
+  background: var(--dz-row-bg);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  transition: transform 0.15s ease-in-out, box-shadow 0.15s ease-in-out, background 0.15s ease-in-out;
+}
+.dz-page .account-row:hover {
+  background: var(--dz-ink-05);
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--dz-ink);
+}
+.dz-page .account-logo {
+  border: 2px solid var(--dz-ink);
+  border-radius: 10px;
+  background: var(--dz-paper);
+}
+.dz-page .account-logo svg { color: var(--dz-ink); }
+.dz-page .account-info .acc-name { color: var(--dz-ink); font-weight: 800; }
+.dz-page .account-info .acc-type { color: var(--dz-ink-60); }
+.dz-page .account-balance { color: var(--dz-ink); font-weight: 800; }
+.dz-page .account-balance.neg { color: var(--dz-down); }
+.dz-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding: 11px 14px;
+  background: var(--dz-yellow);
+  border: 2px solid var(--dz-ink);
+  border-radius: 14px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--dz-ink);
+}
+.dz-total strong { font-size: 15px; font-weight: 800; }
+
+/* ---- Transaksi terbaru ---- */
+.dz-page .tx-list { gap: 0; flex: 1 1 auto; }
+.dz-page .tx-row {
+  border-bottom: 2px dashed var(--dz-ink-20);
+  border-radius: 0;
+  padding: 11px 4px;
+}
+.dz-page .tx-row:last-child { border-bottom: none; }
+.dz-page .tx-row:hover { background: var(--dz-ink-05); transform: none; }
+.dz-page .tx-row:active { background: var(--dz-ink-10); transform: none; }
+.dz-page .tx-cat-icon {
+  border: 2px solid var(--dz-ink);
+  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+}
+.dz-page .tx-title { color: var(--dz-ink); font-weight: 800; }
+.dz-page .tx-meta { color: var(--dz-ink-60); }
+.dz-page .tx-amount { font-weight: 800; }
+.dz-page .tx-amount.income { color: var(--dz-up); }
+.dz-page .tx-amount.expense { color: var(--dz-down); }
+.dz-tx-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  padding-top: 11px;
+  border-top: 2px dashed var(--dz-ink-20);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--dz-ink-60);
+}
+.dz-tx-foot b { color: var(--dz-ink); font-weight: 800; }
+.dz-pill-note {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--dz-ink-60);
+  background: var(--dz-chip-bg);
+  border: 1.5px solid var(--dz-ink-30);
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.dz-pill-note b { color: var(--dz-ink); }
+
+/* ============================================================
+   Wishlist Tabungan (preview target)
+   ============================================================ */
+.dz-wish-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1 1 auto;
+  justify-content: space-between;
+  min-width: 0;
+}
+.dz-wish {
+  border: 2px solid var(--dz-ink);
+  background: var(--dz-paper);
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  min-width: 0;
+  animation: dbFadeIn 0.4s ease-out;
+}
+.dz-wish.flex { background: var(--dz-purple); }
+.dz-wish-top { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
+.dz-wish-emoji { font-size: 20px; line-height: 1.2; flex-shrink: 0; }
+.dz-wish-info { min-width: 0; flex: 1; }
+.dz-wish-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--dz-ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dz-badge-flex {
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--dz-yellow);
+  border: 1.5px solid var(--dz-ink);
+  border-radius: 6px;
+  padding: 1px 7px;
+  color: var(--dz-ink);
+  white-space: nowrap;
+}
+.dz-wish-note {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--dz-ink-60);
+  margin-top: 3px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.dz-bar {
+  width: 100%;
+  height: 14px;
+  margin-top: 10px;
+  padding: 2px;
+  background: var(--dz-stone);
+  border: 2px solid var(--dz-ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.dz-bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: var(--dz-emerald);
+  border-right: 2px solid var(--dz-ink);
+  transition: width 900ms ease;
+}
+.dz-bar-fill.stripes {
+  width: 100%;
+  background-color: var(--dz-emerald);
+  background-image: linear-gradient(
+    45deg,
+    rgba(255, 255, 255, 0.3) 25%,
+    transparent 25%,
+    transparent 50%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.3) 75%,
+    transparent 75%,
+    transparent
+  );
+  background-size: 20px 20px;
+  border-right: none;
+}
+.dz-wish-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--dz-ink-75);
+}
+.dz-wish-meta b { font-weight: 800; color: var(--dz-ink); }
+.dz-wish-right {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--dz-ink);
+  background: var(--dz-yellow);
+  border: 1.5px solid var(--dz-ink);
+  border-radius: 999px;
+  box-shadow: 1px 1px 0 var(--dz-ink);
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.dz-wish-hand {
+  font-family: var(--dz-hand);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--dz-emerald-deep);
+}
+
+/* ============================================================
+   Insight
+   ============================================================ */
+.dz-status {
+  display: block;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  background: var(--dz-amber-200);
+  border: 2px solid var(--dz-ink);
+  border-radius: 14px;
+  padding: 10px 14px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  color: var(--dz-ink);
+  margin-bottom: 14px;
+}
+.dz-insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1100px) {
+  .dz-insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .dz-insight-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.dz-insight {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  border: 2px solid var(--dz-ink);
+  border-radius: 16px;
+  padding: 13px 14px;
+  box-shadow: 2px 2px 0 var(--dz-ink);
+  background: var(--dz-paper);
+  animation: dbFadeIn 0.35s ease-out;
+}
+.dz-insight.g { background: rgba(220, 252, 231, 0.75); }
+.dz-insight.c { background: rgba(255, 241, 242, 0.85); }
+.dz-insight.y { background: rgba(254, 249, 195, 0.85); }
+.dz-insight.b { background: rgba(224, 242, 254, 0.8); }
+.dz-insight.p { background: rgba(237, 233, 254, 0.8); }
+.dz-insight.note {
+  background: var(--dz-yellow);
+  transform: rotate(-1.5deg);
+  box-shadow: 3px 3px 0 var(--dz-ink);
+}
+[data-theme="dark"] .dz-insight.g { background: rgba(27, 58, 42, 0.8); }
+[data-theme="dark"] .dz-insight.c { background: rgba(60, 34, 38, 0.8); }
+[data-theme="dark"] .dz-insight.y { background: rgba(61, 58, 29, 0.8); }
+[data-theme="dark"] .dz-insight.b { background: rgba(29, 51, 64, 0.8); }
+[data-theme="dark"] .dz-insight.p { background: rgba(44, 39, 67, 0.8); }
+.dz-insight-head { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.dz-insight-head span { font-size: 15px; line-height: 1; flex-shrink: 0; }
+.dz-insight-head h4 {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--dz-ink);
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dz-insight-body {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--dz-ink-75);
+  overflow-wrap: anywhere;
+}
+.dz-insight-foot {
+  font-family: var(--dz-hand);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--dz-ink);
+  margin-top: auto;
+  padding-top: 7px;
+  border-top: 2px dashed var(--dz-ink-20);
+}
+.dz-insight.g .dz-insight-foot { border-top-color: #6EE7B7; }
+.dz-insight.c .dz-insight-foot { border-top-color: #FDA4AF; }
+.dz-insight.y .dz-insight-foot { border-top-color: #FCD34D; }
+.dz-insight.b .dz-insight-foot { border-top-color: #7DD3FC; }
+.dz-insight.p .dz-insight-foot { border-top-color: #C4B5FD; }
+.dz-insight-grid > .empty-state,
+.dz-wish-list > .empty-state,
+.dz-page .account-list > .empty-state,
+.dz-page .tx-list > .empty-state { grid-column: 1 / -1; flex: 1; }
+
+/* ============================================================
+   Responsive — hanya ukuran, gaya doodle tetap sama
+   ============================================================ */
+@media (max-width: 900px) {
+  .dz-page {
+    gap: 14px;
+    margin: -12px -14px 0;
+    padding: 12px 14px 14px;
+    border-radius: 0;
+  }
+  .dz-head { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px 15px; }
+  .dz-head-main { flex: 0 0 auto; }
+  .dz-head-meta { font-size: 11.5px; padding-bottom: 10px; margin-bottom: 10px; }
+  .dz-head-title { font-size: 21px; }
+  .dz-head-note { margin-top: 10px; padding: 8px 11px; font-size: 11.5px; }
+  .dz-cta { display: none; }
+
+  .dz-metrics { gap: 12px; padding: 14px 15px 16px; }
+  .dz-metric.yellow { padding-bottom: 12px; }
+  .dz-metric-split { gap: 10px; }
+  .dz-metric.green, .dz-metric.coral { padding: 11px 12px; }
+  .dz-metric-value { font-size: 22px; }
+  .dz-metric.yellow .dz-metric-value { font-size: 30px; }
+  .dz-metric-sub { font-size: 14px; }
+  .dz-chip { font-size: 10px; padding: 2px 6px; }
+  .dz-chip.round { font-size: 10.5px; padding: 3px 9px; }
+  .dz-page .dsc-compare { font-size: 11px; padding: 3px 7px; }
+
+  .dz-row { gap: 14px; }
+  .dz-card { padding: 15px 14px 16px; }
+  .dz-card-head { padding-bottom: 10px; margin-bottom: 11px; }
+  .dz-card-title { font-size: 14px; }
+  .dz-legend { gap: 12px; font-size: 11px; margin-bottom: 9px; }
+  .dz-page .chart-canvas-wrap { height: 165px; padding: 4px; }
+  .dz-insight-grid { gap: 10px; }
+  .dz-insight { padding: 12px; }
+  .dz-status { font-size: 12px; padding: 9px 12px; margin-bottom: 12px; }
+  .dz-link { font-size: 11px; padding: 5px 9px; }
+}
+
+@media (max-width: 520px) {
+  .dz-page {
+    gap: 12px;
+    margin: -12px -14px 0;
+    padding: 11px 12px 12px;
+  }
+  .dz-head { padding: 14px 12px; }
+  .dz-head-title { font-size: 18px; }
+  .dz-badge-live { font-size: 10.5px; padding: 2px 8px; }
+  .dz-head-note { font-size: 11px; padding: 7px 10px; }
+  .dz-metrics { gap: 10px; padding: 12px 12px 14px; }
+  .dz-metric.green, .dz-metric.coral { padding: 10px 11px; }
+  .dz-metric-label { font-size: 10px; }
+  .dz-metric-value { font-size: 19px; margin-top: 8px; }
+  .dz-metric.yellow .dz-metric-value { font-size: 27px; }
+  .dz-metric-sub { font-size: 13px; }
+  .dz-card { padding: 14px 12px 15px; }
+  .dz-card-title { font-size: 13.5px; }
+  .dz-card-sub { font-size: 11px; }
+  .dz-page .chart-canvas-wrap { height: 150px; }
+  .dz-page .account-row { padding: 9px 10px; }
+  .dz-page .tx-row { padding: 10px 2px; }
+  .dz-total { padding: 10px 12px; font-size: 12px; }
+  .dz-total strong { font-size: 14px; }
+  .dz-wish { padding: 11px; }
+  .dz-insight-grid { gap: 9px; }
+  .dz-insight { padding: 11px; }
+  .dz-insight-body { font-size: 11.5px; }
+  .dz-tx-foot { font-size: 11px; }
+}
+
+@media (max-width: 400px) {
+  .dz-page {
+    margin: -8px -10px 0;
+    padding: 10px 10px 12px;
+  }
+  .dz-head { padding: 13px 11px; }
+  .dz-head-title { font-size: 17px; }
+  .dz-metric.yellow .dz-metric-value { font-size: 25px; }
+  .dz-metric-value { font-size: 17px; }
+  .dz-metric-label { font-size: 9.5px; }
+  .dz-metric.green .dz-metric-top .dz-chip,
+  .dz-metric.coral .dz-metric-top .dz-chip { display: none; }
+  .dz-card { padding: 13px 11px 14px; }
+  .dz-insight-grid { gap: 8px; }
+  .dz-insight { padding: 10px; }
+  .dz-chip.round { font-size: 10px; padding: 2px 8px; }
+}

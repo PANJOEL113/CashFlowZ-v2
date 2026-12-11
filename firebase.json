@@ -1,0 +1,22 @@
+{
+  "hosting": {
+    "target": "cflowz",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "gen-icons.js",
+      "package.json",
+      "package-lock.json",
+      "**/*.md",
+      "asset/LOGO FIKS/**"
+    ]
+  },
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-southeast2",
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}

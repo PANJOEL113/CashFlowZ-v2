@@ -1,0 +1,252 @@
+/* ============================================================
+   CashFlowZ v2 · Design system
+   Hallmark-inspired premium finance UI.
+   Genre: modern-minimal · Theme: brand-green (anchor hue ≈ 155°)
+   Display: Plus Jakarta Sans (rounded sans) · Mono: JetBrains Mono
+   ============================================================ */
+
+:root {
+  /* ---- Accent anchors (brand) ---- */
+  --grad-a: #29AC6B;
+  --grad-b: #14B8A6;
+  --grad-c: #38BDF8;
+  --grad-d: #3B82F6;
+  --gradient-primary: linear-gradient(135deg, var(--grad-a) 0%, var(--grad-b) 100%);
+  --gradient-primary-h: linear-gradient(90deg, var(--grad-a) 0%, var(--grad-b) 100%);
+
+  /* ---- Brand green scale ---- */
+  --brand-900: #123227;
+  --brand-700: #0B7C52;
+  --brand-600: #0FA564;
+  --brand-500: #29AC6B;
+  --brand-300: #6EE7B7;
+  --brand-100: #D0EFDD;
+
+  /* ---- Secondary accents ---- */
+  --gold-700: #9A6B00;
+  --gold-500: #F7C345;
+  --gold-100: #FDF1D8;
+  --coral-700: #B91C1C;
+  --coral-500: #EF4444;
+  --coral-100: #FDE7E7;
+  --teal-700: #0F766E;
+  --teal-600: #0D9488;
+  --teal-100: #D7F4EF;
+  --info-700: #0369A1;
+  --info-500: #38BDF8;
+  --info-100: #E0F4FE;
+
+  /* ---- Metals (netral, selaras tema doodle) ---- */
+  --metal-100: #F8F5EE;
+  --metal-200: #EFE9D9;
+  --metal-300: #DCD5C2;
+  --metal-shine: linear-gradient(135deg, rgba(255,255,255,.95) 0%, rgba(248,245,238,.6) 50%, rgba(220,213,194,.35) 100%);
+
+  /* ---- Surfaces (netral, selaras tema doodle) ---- */
+  --bg: #F8F5EE;
+  --bg-elevated: #EFE9D9;
+  --surface-solid: #FFFFFF;
+  --surface: rgba(255, 255, 255, 0.96);
+  --surface-border: #DCD5C2;
+  --surface-bg: #F8F5EE;
+  --paper: #F8F5EE;
+  --paper-2: #EFE9D9;
+
+  /* ---- Ink (tinted, never pure #000) ---- */
+  --text-primary: #16261F;
+  --text-secondary: #4E6359;
+  --text-muted: #5B7066;
+
+  /* ---- Elevation ---- */
+  --shadow-xs: 0 1px 2px rgba(22, 42, 37, 0.05);
+  --shadow-soft: 0 2px 4px -1px rgba(22, 42, 37, 0.04), 0 10px 22px -8px rgba(22, 42, 37, 0.10);
+  --shadow-lift: 0 14px 30px -10px rgba(22, 42, 37, 0.16), 0 4px 10px -4px rgba(22, 42, 37, 0.06);
+  --shadow-card: 0 1px 2px rgba(22, 42, 37, 0.04), 0 12px 30px -14px rgba(22, 42, 37, 0.12);
+  --shadow-modal: 0 30px 70px -18px rgba(9, 30, 20, 0.30), 0 10px 24px -8px rgba(9, 30, 20, 0.12);
+  --shadow-dropdown: 0 10px 28px -8px rgba(22, 42, 37, 0.18), 0 2px 8px -2px rgba(22, 42, 37, 0.06);
+  --shadow-glass: 0 18px 40px -16px rgba(22, 42, 37, 0.18);
+  --overlay: rgba(10, 22, 17, 0.55);
+
+  /* ---- Focus ring ---- */
+  --ring: 0 0 0 4px rgba(41, 172, 107, 0.16);
+
+  /* ---- Radii (rounded-2xl language) ---- */
+  --radius-xs: 12px;
+  --radius-sm: 16px;
+  --radius-md: 20px;
+  --radius-lg: 24px;
+  --radius-xl: 28px;
+  --radius-btn: 999px;
+  --radius-pill: 999px;
+
+  /* ---- Type (2 families max: Plus Jakarta Sans + JetBrains Mono) ---- */
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+
+  /* ---- Motion ---- */
+  --t-fast: 140ms cubic-bezier(.2,.7,.3,1);
+  --t-base: 240ms cubic-bezier(.2,.7,.3,1);
+  --t-slow: 420ms cubic-bezier(.16,1,.3,1);
+
+  /* ---- Spacing (8px grid) ---- */
+  --space-1: 8px;
+  --space-2: 12px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --space-5: 32px;
+  --space-6: 40px;
+
+  /* ---- Layout ---- */
+  --sidebar-w: 236px;
+  --glass-blur: 8px;
+}
+
+/* ---- Dark theme · shadcn-style tokens ----
+   Eye-comfort palette:
+   · bg: near-black with a faint gray cast (never pure #000)
+   · surfaces: a subtle, thin step lighter than bg · text: light gray,
+     never pure white (anti-glare) · borders: low-contrast, near-invisible
+   · shadows: minimal (elevation comes from color, not heavy shadows)
+   · accents: clearly functional but slightly desaturated (no neon glow) */
+[data-theme="dark"] {
+  --bg: #17180F;
+  --bg-elevated: #1E1F18;
+  --surface-solid: #23241D;
+  --surface: rgba(35, 36, 29, 0.97);
+  --surface-border: #3A3B33;
+  --surface-bg: #17180F;
+  --paper: #17180F;
+  --paper-2: #1E1F18;
+
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #7C7C84;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.32);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.22), 0 6px 16px -12px rgba(0, 0, 0, 0.32);
+  --shadow-lift: 0 10px 26px -16px rgba(0, 0, 0, 0.44);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24);
+  --shadow-dropdown: 0 8px 22px -12px rgba(0, 0, 0, 0.46);
+  --shadow-modal: 0 16px 48px -18px rgba(0, 0, 0, 0.60);
+  --shadow-glass: 0 10px 30px -18px rgba(0, 0, 0, 0.42);
+  --overlay: rgba(0, 0, 0, 0.72);
+  --ring: 0 0 0 3px rgba(244, 244, 245, 0.14);
+
+  --accent-surface: #232327;
+  --accent-solid: #26262C;
+
+  --metal-100: #1E1F18;
+  --metal-200: #23241D;
+  --metal-300: #3A3B33;
+
+  --brand-900: #0A1511;
+  --brand-700: #3FB882;
+  --brand-500: #3BAA7A;
+  --brand-300: #6FC39D;
+  --brand-success-tint: #16201B;
+  --brand-100: #232327;
+
+  --danger-700: #E3544F;
+  --danger-500: #E07A76;
+  --danger-100: #2B1717;
+
+  --warning-700: #D9A653;
+  --warning-500: #E4B96F;
+  --warning-100: #2B2315;
+
+  --info-700: #7EA7DF;
+  --info-500: #5F8FD6;
+  --info-100: #161D2B;
+
+  --teal-700: #42C2B2;
+  --teal-600: #31AEA0;
+  --teal-100: #0F2A27;
+
+  --gold-700: var(--warning-700);
+  --gold-100: var(--warning-100);
+  --coral-700: var(--danger-700);
+  --coral-500: var(--danger-500);
+  --coral-100: var(--danger-100);
+
+  --background: var(--bg);
+  --foreground: var(--text-primary);
+  --card: var(--surface-solid);
+  --card-foreground: var(--text-primary);
+  --popover: var(--surface-solid);
+  --popover-foreground: var(--text-primary);
+  --muted: var(--bg-elevated);
+  --muted-foreground: var(--text-muted);
+  --border: var(--surface-border);
+  --input: var(--surface-border);
+  --accent: var(--accent-surface);
+  --accent-foreground: var(--text-primary);
+  --primary: var(--accent-solid);
+  --primary-foreground: var(--text-primary);
+  --destructive: var(--danger-500);
+  --destructive-foreground: var(--text-primary);
+  --success: var(--brand-500);
+  --success-foreground: var(--text-primary);
+  --warning: var(--warning-500);
+  --info: var(--info-500);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body {
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text-primary);
+  min-height: 100vh;
+  font-size: 13.5px;
+  line-height: 1.5;
+  transition: background var(--t-base), color var(--t-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  position: relative;
+  overflow-x: clip;
+  font-variant-numeric: tabular-nums;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 60% 50% at 12% 8%, rgba(41,172,107,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 92% 12%, rgba(56,189,248,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 45% at 80% 95%, rgba(247,195,69,0.07) 0%, transparent 60%),
+    radial-gradient(ellipse 45% 40% at 18% 92%, rgba(20,184,166,0.07) 0%, transparent 60%);
+}
+[data-theme="dark"] body::before {
+  background: none;
+}
+
+h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+h1 { font-size: 21px; }
+h2 { font-size: 17px; }
+h3 { font-size: 14.5px; }
+h4 { font-size: 13px; }
+a { color: inherit; text-decoration: none; }
+button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+input, select, textarea { font-family: inherit; font-size: 13.5px; }
+img { max-width: 100%; display: block; }
+ul { list-style: none; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+[hidden] { display: none !important; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--metal-300); border-radius: var(--radius-pill); border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--brand-500); background-clip: padding-box; }
+
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--brand-500);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

@@ -1,145 +1,70 @@
-# CashFlowZ
+<div align="center">
+  <img src="asset/logo/wordmark-564.webp" alt="CashFlowZ" width="260" />
+  <p><strong>Catat arus kas harian dengan tenang, rapi, dan sinkron di semua perangkat.</strong></p>
 
-[![License: ISC](https://img.shields.io/badge/License-ISC-yellow.svg)](https://opensource.org/licenses/ISC)
-[![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=flat&logo=firebase&logoColor=black)](https://firebase.google.com/)
-[![Chart.js](https://img.shields.io/badge/Chart.js-4.4.3-FF6384?style=flat)](https://www.chartjs.org/)
-[![PWA](https://img.shields.io/badge/PWA-Offline%20Ready-29AC6B?style=flat)](#pwa--dukungan-offline)
-
-Aplikasi pencatatan keuangan pribadi berbasis web (**SPA & PWA**) menggunakan HTML5, CSS3, Vanilla JavaScript, dan Firebase (Authentication & Firestore) dengan sinkronisasi *real-time* dan dukungan mode *offline*.
-
----
-
-## ✨ Fitur Utama
-
-### 🔐 Autentikasi & Sesi
-- Login dan logout menggunakan email & password via **Firebase Authentication**.
-- Opsi **Ingat Saya** (`localStorage`) atau sesi sementara (`sessionStorage`).
-- Reset password melalui email dan deteksi status sesi secara *real-time*.
-
-### 📊 Dashboard & Insight
-- **Ringkasan Keuangan:** Saldo saat ini, total pemasukan & pengeluaran, serta perbandingan dengan periode sebelumnya.
-- **Saldo per Dompet:** Dihitung otomatis dari saldo awal, pemasukan, pengeluaran, dan transfer antar akun.
-- **Target Tabungan:** Progress bar pencapaian target langsung di dashboard.
-- **6 Grafik Interaktif (Chart.js 4.4.3):** Tren pemasukan vs pengeluaran, pengeluaran per kategori, pemasukan per kategori, tren saldo kumulatif, perbandingan bulanan, dan pengeluaran per merchant — lengkap dengan *drill-down* per entitas.
-
-### 💸 Transaksi & Manajemen Data
-- **Tipe Transaksi:** Pemasukan, Pengeluaran, dan Transfer (termasuk transfer ke target tabungan).
-- **Detail Lengkap:** Dompet/akun, kategori & subkategori (dengan *quick-add* inline), merchant, catatan, serta lampiran foto (kompresi otomatis & dukungan konversi HEIC/HEIF via `heic2any`).
-- **Filter, Pencarian & Urutkan:** Filter tipe, rentang periode (hari/minggu/bulan/tahun/kustom), pencarian *real-time*, pengurutan, paginasi, serta *undo* saat menghapus transaksi.
-- **CRUD Master Data:** Kelola dompet (+ upload logo), kategori & subkategori, merchant, dan target tabungan.
-
-### 💾 Ekspor, Backup & Tema
-- **Ekspor Data:** CSV (`rekap-keuangan.csv`), JSON Backup (`cashflow-backup-YYYY-MM-DD.json`), dan PDF (via *print layout* dengan ringkasan & grafik).
-- **Import / Restore:** Pulihkan data dari file backup JSON (batch Firestore hingga 500 operasi per batch).
-- **Dark Mode:** Toggle tema terang/gelap yang tersimpan ke Firestore.
-- **Activity Log:** Mencatat riwayat perubahan data terbaru di Firestore.
-
-### 📱 PWA & Dukungan Offline
-- **Service Worker (`sw.js`):** Pre-cache aset statis dan modul aplikasi agar tetap bisa dibuka saat offline.
-- **Offline Sync Queue:** Transaksi yang dibuat/diubah saat offline masuk ke antrean `localStorage` dan otomatis disinkronkan saat koneksi kembali.
-- **Keyboard Shortcut:** `Ctrl/Cmd + S` (simpan form), `Ctrl/Cmd + F` (fokus pencarian), `Esc` (tutup modal).
+  [![PWA](https://img.shields.io/badge/PWA-Offline%20Ready-4E6E46?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)
+  [![Firebase](https://img.shields.io/badge/Sync-Firebase%20Realtime-E07A50?style=flat-square)](https://firebase.google.com/)
+  [![Mobile First](https://img.shields.io/badge/Design-Editorial%20Warm%20Paper-B84A24?style=flat-square)](#tampilan--pengalaman)
+  [![License: ISC](https://img.shields.io/badge/License-ISC-666158?style=flat-square)](package.json)
+</div>
 
 ---
 
-## 📁 Struktur Proyek
+## Tentang CashFlowZ
 
-```text
-.
-├── index.html                  # Entry point SPA (Splash, Login, App Shell)
-├── 404.html                    # Halaman fallback
-├── manifest.json               # Konfigurasi PWA
-├── sw.js                       # Service Worker (caching & offline support)
-├── package.json                # Dependency development (sharp)
-├── gen-icons.js                # Script generator ikon PNG dari SVG
-├── firebase.json               # Konfigurasi Firebase Hosting & Firestore
-├── .firebaserc                 # Alias project Firebase
-├── firestore.rules             # Security rules Firestore (isolasi per uid)
-├── firestore.indexes.json      # Konfigurasi index Firestore
-├── asset/
-│   ├── logo/                   # Ikon PWA, favicon, dan splash screen
-│   ├── LOGO FIKS/              # Aset SVG logo utama
-│   └── wallets/                # Ikon dompet & e-wallet
-├── css/
-│   ├── base.css                # Design system (warna, tipografi, variabel tema)
-│   ├── layout.css              # Sidebar, bottom navigation, dan tata letak utama
-│   ├── views.css               # Styling tiap halaman
-│   ├── components.css          # Komponen UI (kartu, tombol, modal, toast)
-│   ├── dashboard-doodle.css    # Styling elemen visual dashboard
-│   ├── doodle-unify.css        # Penyeragaman gaya visual doodle
-│   └── responsive.css          # Breakpoint responsif
-├── firebase/
-│   ├── firebase-config.js      # Inisialisasi Firebase SDK v10.13.2
-│   ├── auth.js                 # Wrapper Firebase Auth (window.FBAuth)
-│   └── firestore.js            # Wrapper Firestore CRUD (window.FBStore)
-└── js/
-    ├── auth.js                 # Manajemen sesi & alur login
-    ├── storage.js              # DataStore, cache in-memory, & sinkronisasi
-    ├── utils.js                # Formatter, tema, SyncQueue, & helper lainnya
-    ├── charts.js               # Konfigurasi dan tema Chart.js
-    ├── layout.js               # Navigasi, header, & menu profil
-    ├── router.js               # Hash-based router (#/dashboard, #/transaction, dll.)
-    ├── components/             # Komponen reusable (modal, toast, filter)
-    ├── modals/                 # Modal tambah/edit transaksi
-    └── views/                  # View halaman (dashboard, transaction, insight, profile, setting)
-```
+**CashFlowZ** adalah aplikasi pencatatan keuangan pribadi berbasis web (**SPA & PWA**) yang dirancang agar terasa seperti buku catatan finansial modern—hangat, ringkas, dan nyaman dipakai setiap hari di ponsel maupun desktop.
+
+Semua catatan tersinkronisasi secara *real-time* ke cloud dan tetap bisa digunakan saat koneksi terputus berkat dukungan mode *offline*.
 
 ---
 
-## 🚀 Cara Menjalankan
+## Fitur Utama
 
-### 1. Menjalankan Secara Lokal
-Karena proyek ini menggunakan ES Modules (`type="module"`), jalankan melalui local web server (bukan langsung `file://`):
+### 1. Beranda & Kantong Dompet
+- **Ringkasan Sekilas:** Pantau total saldo, pemasukan, dan pengeluaran bulan berjalan dalam satu layar.
+- **Kantong Dompet:** Saldo setiap dompet atau rekening terhitung otomatis dari saldo awal, pemasukan, pengeluaran, hingga transfer.
+- **Target Tabungan:** Lacak progres dana darurat atau target tabungan langsung dari beranda.
+
+### 2. Catatan Transaksi Lengkap
+- **Pemasukan, Pengeluaran & Transfer:** Catat transaksi harian dengan cepat melalui tombol stiker celengan interaktif.
+- **Detail Terstruktur:** Pilih dompet, kategori, subkategori (bisa tambah langsung), merchant, catatan, dan lampiran foto struk.
+- **Pencarian & Filter Cepat:** Saring berdasarkan jenis transaksi, rentang waktu, kategori, atau urutkan sesuai kebutuhan.
+- **Struk Detail:** Ketuk transaksi mana saja untuk melihat ringkasan struk yang rapi, mengedit, atau menghapus.
+
+### 3. Insight & Evaluasi Keuangan
+- **Porsi Pengeluaran & Pemasukan:** Grafik donat interaktif untuk melihat ke mana uang paling banyak mengalir.
+- **Rincian per Akun & Merchant:** Lihat histori pengeluaran di tiap dompet maupun merchant langganan.
+- **Kalender Aktivitas & Tren Saldo:** Peta intensitas belanja harian, perbandingan bulan ini vs bulan lalu, serta grafik perkembangan saldo.
+
+### 4. Ekspor Laporan PDF, CSV & Backup
+- **Pratinjau A4 Langsung:** Atur periode laporan (*Bulan Ini*, *3 Bulan*, *Semua*, atau *Rentang Kustom*) dan lihat pratinjau dokumen sebelum dicetak atau disimpan sebagai PDF.
+- **Lampiran Format Debet & Kredit:** Tabel mutasi rapi dengan kolom **Debet (Masuk)** dan **Kredit (Keluar)** terpisah, lengkap dengan subkategori dan catatan.
+- **Ekspor CSV & Backup JSON:** Unduh data ke format spreadsheet atau buat cadangan penuh untuk dipulihkan kapan saja.
+
+### 5. Tampilan & Pengalaman
+- **Editorial Warm Paper:** Palet warna kertas hangat dengan tipografi editorial yang nyaman di mata, tersedia dalam **Mode Terang** dan **Mode Gelap**.
+- **Installable PWA & Offline Queue:** Dapat dipasang di layar utama HP (Android/iOS) dan tetap menerima pencatatan saat offline—data otomatis tersinkronisasi begitu internet kembali terhubung.
+
+---
+
+## Menjalankan Secara Lokal
+
+Jalankan folder proyek menggunakan web server lokal (agar modul web dan PWA berjalan normal):
 
 ```bash
 npx serve .
 ```
-atau menggunakan Python:
+
+Atau dengan Python:
+
 ```bash
 python -m http.server 8080
 ```
-Lalu buka `http://localhost:8080` (atau port yang tampil di terminal) di browser.
 
-### 2. Prasyarat Akun
-- Akun pengguna didaftarkan melalui **Firebase Console → Authentication** (provider Email/Password).
-- Setelah login pertama kali, aplikasi mendukung mode offline menggunakan sesi yang tersimpan.
-
-### 3. Perintah Development & Deploy
-- **Generate ulang ikon PNG dari SVG** (memerlukan `npm install` untuk `sharp`):
-  ```bash
-  node gen-icons.js
-  ```
-- **Deploy ke Firebase Hosting:**
-  ```bash
-  firebase deploy
-  ```
+Kemudian buka alamat yang tampil di terminal melalui browser.
 
 ---
 
-## ⚙️ Konfigurasi Firebase
+## Lisensi
 
-- **Konfigurasi klien:** `firebase/firebase-config.js`
-- **Hosting target:** `cflowz` (diatur di `firebase.json` dan `.firebaserc`)
-- **Firestore location:** `asia-southeast2`
-- **Security Rules:** `firestore.rules` membatasi akses baca/tulis hanya untuk masing-masing pengguna (`users/{uid}`).
-
----
-
-## 🏗️ Arsitektur Singkat
-
-```mermaid
-flowchart TD
-    HTML[index.html & CSS] --> Router[js/router.js]
-    Router --> Views[Views & Modals]
-    Views --> DataStore[js/storage.js]
-    DataStore -->|Online| FBStore[firebase/firestore.js]
-    DataStore -->|Offline| SyncQueue[SyncQueue localStorage]
-    SyncQueue -->|Saat Online| FBStore
-    Auth[js/auth.js] --> FBAuth[firebase/auth.js]
-    SW[sw.js] --> Cache[Browser Cache API]
-```
-
----
-
-## 📄 Lisensi
-
-Proyek ini menggunakan lisensi **ISC**. Lihat berkas [`package.json`](package.json).
+Proyek ini dirilis di bawah lisensi **ISC**. Lihat berkas [package.json](package.json) untuk detailnya.

@@ -1,4 +1,18 @@
 let activeCharts = [];
+let _chartJsPromise = null;
+function ensureChartJs() {
+  if (typeof window.Chart !== "undefined") return Promise.resolve(window.Chart);
+  if (_chartJsPromise) return _chartJsPromise;
+  _chartJsPromise = new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js";
+    s.async = true;
+    s.onload = () => (typeof window.Chart !== "undefined" ? resolve(window.Chart) : reject(new Error("Chart.js tidak tersedia")));
+    s.onerror = () => { _chartJsPromise = null; reject(new Error("Gagal memuat Chart.js")); };
+    document.head.appendChild(s);
+  });
+  return _chartJsPromise;
+}
 function trackChart(c) { activeCharts.push(c); return c; }
 function destroyActiveCharts() { activeCharts.forEach((c) => { try { if (c && typeof c.destroy === 'function') c.destroy(); } catch (e) { console.error('[Chart] destroy error:', e); } }); activeCharts = []; }
 function isDarkTheme() { return document.documentElement.getAttribute("data-theme") === "dark"; }

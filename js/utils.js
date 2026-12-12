@@ -4,7 +4,7 @@ function loadScript(src) {
   _loadedScripts.add(src);
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src + (src.includes("?") ? "&" : "?") + "v=52";
+    s.src = src + (src.includes("?") ? "&" : "?") + "v=67";
     s.onload = resolve;
     s.onerror = () => { _loadedScripts.delete(src); reject(new Error("Gagal load " + src)); };
     document.body.appendChild(s);
@@ -933,25 +933,43 @@ const CFSelect = (function () {
     }).join("");
   }
 
+  const _mobileMQ = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 900px)") : null;
+  function isMobileViewport() {
+    return _mobileMQ ? _mobileMQ.matches : window.innerWidth <= 900;
+  }
+
   function enhance(selectEl) {
-    if (!selectEl || window.innerWidth > 900) return;
+    if (!selectEl || !isMobileViewport()) return;
     wireGlobal();
     if (selectEl._cfSelect && document.body.contains(selectEl._cfSelect)) {
       sync(selectEl);
       return;
     }
-    selectEl.style.display = "none";
+
+    // Baca opsi terlebih dahulu sebelum mutasi DOM agar tidak memicu forced reflow.
     const sibChev = selectEl.parentElement && selectEl.parentElement.querySelector(".cfm-select-chev");
-    if (sibChev) sibChev.style.display = "none";
+    const opts = Array.from(selectEl.options || []);
+    const curVal = selectEl.value;
+    const selOpt = opts.find((o) => o.value === curVal) || opts[0];
 
     const wrap = document.createElement("div");
     wrap.className = "cfm-cselect";
     wrap.innerHTML = `
       <button type="button" class="cfm-cselect-trigger" aria-haspopup="listbox" aria-expanded="false">
-        <span class="cfm-cselect-label"></span>
+        <span class="cfm-cselect-label">${escapeHtml(selOpt ? selOpt.textContent : "Pilih")}</span>
         <span class="material-symbols-outlined cfm-cselect-chev" aria-hidden="true">expand_more</span>
       </button>
-      <div class="cfm-cselect-menu" role="listbox"></div>`;
+      <div class="cfm-cselect-menu" role="listbox">${opts.map((o) => {
+        const isSel = o.value === curVal;
+        return `
+          <button type="button" role="option" aria-selected="${isSel}" data-val="${escapeHtml(o.value)}" class="cfm-cselect-opt ${isSel ? "is-selected" : ""}">
+            <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(o.textContent)}</span>
+            ${isSel ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);flex-shrink:0;" aria-hidden="true">check</span>` : ""}
+          </button>`;
+      }).join("")}</div>`;
+
+    selectEl.style.display = "none";
+    if (sibChev) sibChev.style.display = "none";
     selectEl.insertAdjacentElement("afterend", wrap);
     selectEl._cfSelect = wrap;
 
@@ -976,15 +994,34 @@ const CFSelect = (function () {
       closeAll(null);
       selectEl.dispatchEvent(new Event("change", { bubbles: true }));
     });
-
-    sync(selectEl);
   }
 
   function enhanceAll(container) {
-    if (!container || window.innerWidth > 900) return;
-    container.querySelectorAll("select").forEach((sel) => enhance(sel));
+    if (!container || !isMobileViewport()) return;
+    const selects = Array.from(container.querySelectorAll("select"));
+    for (let i = 0; i < selects.length; i++) enhance(selects[i]);
   }
 
   return { enhance, enhanceAll, sync };
 })();
 window.CFSelect = CFSelect;
+
+function gamaChanSvg(size) {
+  const s = size || 22;
+  return `<svg width="${s}" height="${s}" viewBox="0 0 36 36" fill="none" aria-hidden="true" style="display:block;flex-shrink:0;">
+    <circle cx="15" cy="7.5" r="2.2" fill="#FCF7EC" stroke="#1F201D" stroke-width="1.3"/>
+    <circle cx="21" cy="7.5" r="2.2" fill="#FCF7EC" stroke="#1F201D" stroke-width="1.3"/>
+    <path d="M11 11.5 C13 8.5, 23 8.5, 25 11.5" stroke="#1F201D" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <ellipse cx="18" cy="22" rx="12.5" ry="9.8" fill="#789F62" stroke="#1F201D" stroke-width="1.4"/>
+    <circle cx="11.5" cy="12.5" r="4.3" fill="#789F62" stroke="#1F201D" stroke-width="1.4"/>
+    <circle cx="24.5" cy="12.5" r="4.3" fill="#789F62" stroke="#1F201D" stroke-width="1.4"/>
+    <circle cx="11.5" cy="12.5" r="2.3" fill="#FCF7EC"/>
+    <circle cx="24.5" cy="12.5" r="2.3" fill="#FCF7EC"/>
+    <circle cx="11.8" cy="12.5" r="1.2" fill="#1F201D"/>
+    <circle cx="24.2" cy="12.5" r="1.2" fill="#1F201D"/>
+    <ellipse cx="18" cy="24.5" rx="7.8" ry="5.2" fill="#EBF2E7"/>
+    <circle cx="10.2" cy="20.5" r="1.6" fill="#E07A50" fill-opacity="0.5"/>
+    <circle cx="25.8" cy="20.5" r="1.6" fill="#E07A50" fill-opacity="0.5"/>
+    <path d="M12.5 18.8 Q18 22.2 23.5 18.8" stroke="#1F201D" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+  </svg>`;
+}

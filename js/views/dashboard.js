@@ -308,7 +308,7 @@ const DashboardView = (function () {
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
-    const chart = new Chart(ctx, {
+    const chartOptions = {
       type: "line",
       data: {
         labels: dates.map(formatDateShort),
@@ -337,8 +337,13 @@ const DashboardView = (function () {
         },
         hover: { mode: "index", intersect: false },
       },
-    });
-    trackChart(chart);
+    };
+    ensureChartJs().then(() => {
+      const liveCanvas = document.getElementById("dashboardChart");
+      if (!liveCanvas) return;
+      const liveCtx = liveCanvas.getContext("2d");
+      if (liveCtx) trackChart(new Chart(liveCtx, chartOptions));
+    }).catch((err) => console.error("[Dashboard] Chart.js load error:", err));
   }
 
   function calcSavingsProgress(target, saved) {
@@ -710,7 +715,7 @@ const DashboardView = (function () {
     const gridColor = styles.getPropertyValue("--cf-border").trim() || "#E8DFCB";
     const tickColor = styles.getPropertyValue("--cf-muted").trim() || "#666158";
 
-    const chart = new Chart(ctx, {
+    const mobileChartConfig = {
       type: "line",
       data: {
         labels,
@@ -741,8 +746,13 @@ const DashboardView = (function () {
         },
         hover: { mode: "index", intersect: false },
       },
-    });
-    trackChart(chart);
+    };
+    ensureChartJs().then(() => {
+      const liveCanvas = document.getElementById("dashboardChart");
+      if (!liveCanvas) return;
+      const liveCtx = liveCanvas.getContext("2d");
+      if (liveCtx) trackChart(new Chart(liveCtx, mobileChartConfig));
+    }).catch((err) => console.error("[Dashboard] Chart.js load error:", err));
   }
 
   function renderMobile(root, username) {
@@ -1083,7 +1093,7 @@ const DashboardView = (function () {
               <div class="cfm-wish-top">
                 <div class="cfm-wish-left">
                   <div class="cfm-circle-icon ${bgTints[idx % bgTints.length]}">
-                    <span aria-hidden="true">${escapeHtml(target.icon || "🐷")}</span>
+                    ${(!target.icon || target.icon === "🐷" || target.icon === "🐸") ? gamaChanSvg(24) : `<span aria-hidden="true">${escapeHtml(target.icon)}</span>`}
                   </div>
                   <div style="min-width:0;">
                     <p class="cfm-wish-name">${escapeHtml(target.name)}</p>

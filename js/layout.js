@@ -5,24 +5,29 @@ const Layout = (function () {
     { key: "insight", label: "Insight", icon: "pie-chart" },
     { key: "profile", label: "Profil", icon: "user" },
   ];
-  const MOBILE_PILL_LEFT = {
-    dashboard: "7px",
-    transaction: "calc(25% + 7px)",
-    insight: "calc(75% + 7px)",
-  };
-  let _navResizeObserver = null;
 
   function renderChrome(session) {
-    return DataStore.getProfile(session.username).then((profile) => {
-      renderSidebar(profile);
-      renderBottomNav();
-      wireProfileTriggers(session.username);
-      setActive(currentTopKey());
-      refreshIcons();
+    renderSidebar({ name: "User" });
+    renderBottomNav();
+    wireProfileTriggers(session.username);
+    setActive(currentTopKey());
+    refreshIcons();
+    DataStore.getProfile(session.username).then((profile) => {
+      if (!profile) return;
+      const sideName = document.querySelector(".sidebar-profile .profile-name");
+      if (sideName) sideName.textContent = profile.name || "User";
+      const avatarEl = document.querySelector(".sidebar-profile .avatar");
+      if (avatarEl && profile.photo) {
+        const img = document.createElement("img");
+        img.className = "avatar";
+        img.src = profile.photo;
+        img.alt = "avatar";
+        avatarEl.replaceWith(img);
+      }
     }).catch((err) => {
-      console.error("[Layout] renderChrome error:", err);
-      Toast.error("Gagal memuat data profil.");
+      console.error("[Layout] renderChrome profile error:", err);
     });
+    return Promise.resolve();
   }
 
   function currentTopKey() {
@@ -38,15 +43,6 @@ const Layout = (function () {
       if (isCurrent) el.setAttribute("aria-current", "page");
       else el.removeAttribute("aria-current");
     });
-    const pill = document.getElementById("cfNavPill");
-    if (pill) {
-      if (MOBILE_PILL_LEFT[activeKey]) {
-        pill.style.display = "";
-        pill.style.left = MOBILE_PILL_LEFT[activeKey];
-      } else {
-        pill.style.display = "none";
-      }
-    }
   }
 
   function renderSidebar(profile) {
@@ -58,7 +54,7 @@ const Layout = (function () {
     root.innerHTML = `
       <div class="sidebar-rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="sidebar-brand">
-        <img src="asset/logo/wordmark.png" alt="CashFlowZ" style="width:100%;max-width:220px;height:auto;">
+        <img src="asset/logo/wordmark-564.webp" alt="CashFlowZ" width="564" height="129" style="width:100%;max-width:220px;height:auto;">
       </div>
       <nav class="sidebar-nav">${navHtml}</nav>
       <button class="sidebar-profile" id="sidebarProfileTrigger" type="button">
@@ -74,11 +70,10 @@ const Layout = (function () {
     const root = document.getElementById("bottomNav");
     if (!root) return;
     root.hidden = false;
+    if (root.querySelector(".cf-items")) return;
     root.className = "bottom-nav cf-nav";
     root.setAttribute("aria-label", "Navigasi utama");
     root.innerHTML = `
-      <svg class="cf-bg" aria-hidden="true"><path></path></svg>
-      <span class="cf-pill" id="cfNavPill" style="left:7px;"></span>
       <div class="cf-items">
         <a class="cf-item" href="#/dashboard" data-key="dashboard">
           <span class="material-symbols-outlined" aria-hidden="true">grid_view</span>Beranda
@@ -86,39 +81,166 @@ const Layout = (function () {
         <a class="cf-item" href="#/transaction" data-key="transaction">
           <span class="material-symbols-outlined" aria-hidden="true">swap_horiz</span>Transaksi
         </a>
-        <span></span>
         <a class="cf-item" href="#/insight" data-key="insight">
           <span class="material-symbols-outlined" aria-hidden="true">pie_chart</span>Evaluasi
         </a>
-      </div>
-      <button class="cf-add" id="bnFabBtn" type="button" aria-label="Catat transaksi">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="#fff" stroke-width="2.75" stroke-linecap="round"></path></svg>
-      </button>`;
-
-    const path = root.querySelector(".cf-bg path");
-    function drawNotch() {
-      if (!path) return;
-      const w = root.clientWidth, h = root.clientHeight;
-      if (!w || !h) return;
-      const cx = w * 0.625, cy = 10, R = 29, f = 10, c = h / 2;
-      const dx = Math.sqrt((R + f) ** 2 - (f - cy) ** 2);
-      const tx = cx - dx + dx * f / (R + f);
-      const ty = f + (cy - f) * f / (R + f);
-      path.setAttribute("d", `M${c},0 H${cx - dx} A${f},${f} 0 0 1 ${tx},${ty}
-        A${R},${R} 0 0 0 ${2 * cx - tx},${ty} A${f},${f} 0 0 1 ${cx + dx},0
-        H${w - c} A${c},${c} 0 0 1 ${w},${c} V${h - c} A${c},${c} 0 0 1 ${w - c},${h}
-        H${c} A${c},${c} 0 0 1 0,${h - c} V${c} A${c},${c} 0 0 1 ${c},0 Z`);
-    }
-    if (_navResizeObserver) _navResizeObserver.disconnect();
-    if (typeof ResizeObserver !== "undefined") {
-      _navResizeObserver = new ResizeObserver(drawNotch);
-      _navResizeObserver.observe(root);
-    }
-    drawNotch();
+        <button class="cf-add" id="bnFabBtn" type="button" aria-label="Catat transaksi">
+          <svg class="cf-sticker" viewBox="0 0 80 80" aria-hidden="true">
+            <defs>
+              <path id="pg-legL" d="M23 60 C22 67 23 72 28 72 C32 72 34 68 33 61 Z"></path>
+              <path id="pg-legR" d="M47 61 C46 68 48 72 52 72 C57 72 58 67 57 60 Z"></path>
+              <path id="pg-body" d="M13 47 C12 31 25 23 40 23 C56 23 67 32 66 47 C65 60 54 67 40 67 C25 67 14 61 13 47 Z"></path>
+              <path id="pg-ear" d="M38 26 C38 18 43 14 48 16 C50 21 49 27 46 30 Z"></path>
+              <path id="pg-snout" d="M61 40 C67 37 74 41 74 47 C74 52 68 55 62 52 C59 49 59 43 61 40 Z"></path>
+              <path id="pg-tail" d="M14 45 C8 42 6 48 10 49 C8 53 13 55 15 52"></path>
+              <g id="pg-sil">
+                <use href="#pg-legL"></use><use href="#pg-legR"></use><use href="#pg-body"></use>
+                <use href="#pg-ear"></use><use href="#pg-snout"></use><use href="#pg-tail"></use>
+              </g>
+              <radialGradient id="cf-st-coin" cx="0.35" cy="0.3" r="0.8">
+                <stop offset="0%" stop-color="#FFE9A0"></stop>
+                <stop offset="60%" stop-color="#F5C542"></stop>
+                <stop offset="100%" stop-color="#B8860B"></stop>
+              </radialGradient>
+              <linearGradient id="cf-st-bill" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#9BE3BC"></stop>
+                <stop offset="100%" stop-color="#4FA97A"></stop>
+              </linearGradient>
+              <g id="pg-bill">
+                <rect x="-8.5" y="-5" width="17" height="10" rx="1.6" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"></rect>
+                <rect x="-8" y="-4.5" width="17" height="10" rx="1.4" fill="url(#cf-st-bill)"></rect>
+                <rect x="-8.5" y="-5" width="17" height="10" rx="1.4" fill="none" stroke="#1F201D" stroke-width="1.5" stroke-linejoin="round"></rect>
+                <ellipse cx="0" cy="0" rx="2.8" ry="2.2" fill="#E8F7EE" stroke="#2E7D5B" stroke-width="0.9"></ellipse>
+                <path d="M-5.8 -2.6 h1.6 M4.2 2.6 h1.6" stroke="#2E7D5B" stroke-width="1.1" stroke-linecap="round"></path>
+              </g>
+            </defs>
+            <g transform="rotate(5 40 70)">
+              <g class="cf-sway">
+                <g class="cf-press">
+                  <use class="cf-shadow" href="#pg-sil" fill="#1F201D" stroke="#1F201D" stroke-width="9" stroke-linejoin="round"></use>
+                  <use href="#pg-sil" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"></use>
+                  <g class="cf-pig">
+                    <g transform="translate(1.3 1)"><use href="#pg-legL" fill="#F59DB3"></use><use href="#pg-legR" fill="#F59DB3"></use></g>
+                    <g fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><use href="#pg-legL"></use><use href="#pg-legR"></use></g>
+                    <g class="cf-tail"><use href="#pg-tail" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></use></g>
+                    <g transform="translate(1.3 1)"><use href="#pg-body" fill="#FFB7C6"></use></g>
+                    <use href="#pg-body" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round"></use>
+                    <path d="M23 57 l4 3 M29 60.5 l4 2.2 M36 62.5 l4 1.6 M44 62.5 l3.5 -1.2" stroke="#F08DA6" stroke-width="1.6" stroke-linecap="round" fill="none"></path>
+                    <path d="M21 39 C22 34 26 31 31 30" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"></path>
+                    <path d="M21 29 Q28 26 35 27.5" stroke="#5A2A3A" stroke-width="3.6" stroke-linecap="round" fill="none"></path>
+                    <path d="M21 29 Q28 26 35 27.5" stroke="#1F201D" stroke-width="1.2" stroke-linecap="round" fill="none" opacity="0.6"></path>
+                    <g class="cf-ear">
+                      <g transform="translate(1.3 1)"><use href="#pg-ear" fill="#F48EA8"></use></g>
+                      <use href="#pg-ear" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round"></use>
+                    </g>
+                    <g transform="translate(1.3 1)"><use href="#pg-snout" fill="#FFA3B6"></use></g>
+                    <use href="#pg-snout" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round"></use>
+                    <circle cx="70" cy="46" r="1.1" fill="#1F201D"></circle>
+                    <circle cx="66.5" cy="45.3" r="1.1" fill="#1F201D"></circle>
+                    <path d="M60.5 54.5 Q64 56.5 68 54.2" stroke="#1F201D" stroke-width="1.5" stroke-linecap="round" fill="none"></path>
+                    <ellipse cx="50" cy="48" rx="4.2" ry="2.6" fill="#FF7F9A" opacity="0.75"></ellipse>
+                    <g class="cf-eye">
+                      <circle cx="55" cy="38.5" r="2.3" fill="#1F201D"></circle>
+                      <circle cx="55.7" cy="37.8" r="0.7" fill="#fff"></circle>
+                    </g>
+                  </g>
+                  <g transform="translate(28 7)">
+                    <g class="cf-coin-fall">
+                      <path d="M-3.4 -9 v-4 M0 -10.5 v-5 M3.4 -9 v-4" stroke="#1F201D" stroke-width="1.4" stroke-linecap="round" fill="none"></path>
+                      <g class="cf-coin-flip">
+                        <circle r="7.6" fill="#fff"></circle>
+                        <circle r="6" fill="url(#cf-st-coin)" stroke="#1F201D" stroke-width="1.7"></circle>
+                        <circle r="3.2" fill="none" stroke="#B8860B" stroke-width="1.1"></circle>
+                        <path d="M-3.6 -2.4 A4.4 4.4 0 0 1 -0.5 -4.3" stroke="#fff" stroke-width="1.1" stroke-linecap="round" fill="none" opacity="0.85"></path>
+                      </g>
+                    </g>
+                    <g class="cf-bill-fall">
+                      <path d="M-3.4 -9 v-4 M0 -10.5 v-5 M3.4 -9 v-4" stroke="#1F201D" stroke-width="1.4" stroke-linecap="round" fill="none"></path>
+                      <g class="cf-bill-sway">
+                        <use href="#pg-bill"></use>
+                      </g>
+                    </g>
+                  </g>
+                  <g transform="translate(28 27)"><g class="cf-in-coin" style="--dx:-7px; --d:0.54s; --delay:0s;">
+                    <circle r="4.8" fill="#fff"></circle><circle r="3.5" fill="url(#cf-st-coin)" stroke="#1F201D" stroke-width="1.3"></circle>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-bill" style="--dx:6px; --r0:14deg; --r1:-10deg; --r2:6deg; --d:0.64s; --delay:0.06s;">
+                    <g transform="scale(0.72)"><use href="#pg-bill"></use></g>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-coin" style="--dx:4px; --d:0.52s; --delay:0.13s;">
+                    <circle r="4.5" fill="#fff"></circle><circle r="3.2" fill="url(#cf-st-coin)" stroke="#1F201D" stroke-width="1.2"></circle>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-bill" style="--dx:-8px; --r0:-16deg; --r1:12deg; --r2:-5deg; --d:0.62s; --delay:0.2s;">
+                    <g transform="scale(0.68)"><use href="#pg-bill"></use></g>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-coin" style="--dx:-2px; --d:0.56s; --delay:0.27s;">
+                    <circle r="5" fill="#fff"></circle><circle r="3.7" fill="url(#cf-st-coin)" stroke="#1F201D" stroke-width="1.3"></circle>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-bill" style="--dx:1px; --r0:10deg; --r1:-14deg; --r2:4deg; --d:0.66s; --delay:0.34s;">
+                    <g transform="scale(0.74)"><use href="#pg-bill"></use></g>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-coin" style="--dx:8px; --d:0.5s; --delay:0.4s;">
+                    <circle r="4.4" fill="#fff"></circle><circle r="3.1" fill="url(#cf-st-coin)" stroke="#1F201D" stroke-width="1.2"></circle>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-bill" style="--dx:-4px; --r0:-12deg; --r1:10deg; --r2:-4deg; --d:0.6s; --delay:0.47s;">
+                    <g transform="scale(0.66)"><use href="#pg-bill"></use></g>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-coin" style="--dx:-6px; --d:0.55s; --delay:0.52s;">
+                    <circle r="4.6" fill="#fff"></circle><circle r="3.3" fill="url(#cf-st-coin)" stroke="#1F201D" stroke-width="1.2"></circle>
+                  </g></g>
+                  <g transform="translate(28 27)"><g class="cf-in-bill" style="--dx:7px; --r0:16deg; --r1:-12deg; --r2:5deg; --d:0.65s; --delay:0.58s;">
+                    <g transform="scale(0.7)"><use href="#pg-bill"></use></g>
+                  </g></g>
+                  <g transform="translate(67 14)">
+                    <g class="cf-badge">
+                      <circle cx="1.6" cy="2" r="10.8" fill="#1F201D"></circle>
+                      <circle r="12" fill="#fff"></circle>
+                      <circle r="10" fill="#E4572E" stroke="#1F201D" stroke-width="1.7"></circle>
+                      <path d="M-6 -3.2 A7 7 0 0 1 -1.5 -7.4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.6"></path>
+                      <g class="cf-badge-plus">
+                        <path d="M-0.4 -5.6 C-0.1 -2 -0.7 2 -0.2 5.8 M-5.6 0.4 C-2 -0.2 2.4 0.5 5.6 -0.3" stroke="#fff" stroke-width="2.9" stroke-linecap="round" fill="none"></path>
+                      </g>
+                    </g>
+                  </g>
+                  <circle class="cf-ring" cx="40" cy="40" r="7" fill="none" stroke="#E4572E" stroke-width="1.8"></circle>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:-26px; --dy:-18px; --rot:260deg; --delay:0s;"><rect x="-2" y="-2" width="4" height="4" fill="#FFD166" stroke="#1F201D" stroke-width="0.9"></rect></g></g>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:-12px; --dy:-30px; --rot:-200deg; --delay:0.04s;"><path d="M-2.6 2 L0 -2.8 L2.6 2 Z" fill="#E4572E" stroke="#1F201D" stroke-width="0.9" stroke-linejoin="round"></path></g></g>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:4px; --dy:-33px; --rot:300deg; --delay:0.02s;"><circle r="2.2" fill="#4ECDC4" stroke="#1F201D" stroke-width="0.9"></circle></g></g>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:20px; --dy:-26px; --rot:-240deg; --delay:0.06s;"><rect x="-2" y="-2" width="4" height="4" fill="#FFB7C6" stroke="#1F201D" stroke-width="0.9"></rect></g></g>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:30px; --dy:-10px; --rot:220deg; --delay:0.03s;"><path d="M-2.6 2 L0 -2.8 L2.6 2 Z" fill="#FFD166" stroke="#1F201D" stroke-width="0.9" stroke-linejoin="round"></path></g></g>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:-30px; --dy:-4px; --rot:-280deg; --delay:0.07s;"><circle r="2.2" fill="#E4572E" stroke="#1F201D" stroke-width="0.9"></circle></g></g>
+                  <g transform="translate(40 40)"><g class="cf-bit" style="--dx:12px; --dy:-36px; --rot:180deg; --delay:0.1s;"><rect x="-2" y="-2" width="4" height="4" fill="#4ECDC4" stroke="#1F201D" stroke-width="0.9"></rect></g></g>
+                </g>
+              </g>
+            </g>
+          </svg>
+          <span class="cf-add-label" aria-hidden="true">Catat</span>
+        </button>
+      </div>`;
 
     // Ketuk + di mobile membuka bottom sheet "Mau catat apa?" dulu.
     const fabBtn = document.getElementById("bnFabBtn");
     if (fabBtn) {
+      let burstTimer;
+      const startBlaze = () => {
+        fabBtn.classList.remove("is-burst");
+        fabBtn.classList.add("is-blazing");
+      };
+      const stopBlaze = () => {
+        if (!fabBtn.classList.contains("is-blazing")) return;
+        fabBtn.classList.remove("is-blazing");
+        fabBtn.classList.add("is-burst");
+        clearTimeout(burstTimer);
+        burstTimer = setTimeout(() => fabBtn.classList.remove("is-burst"), 900);
+      };
+      fabBtn.addEventListener("pointerdown", startBlaze);
+      fabBtn.addEventListener("pointerup", stopBlaze);
+      fabBtn.addEventListener("pointercancel", stopBlaze);
+      fabBtn.addEventListener("pointerleave", stopBlaze);
+      fabBtn.addEventListener("touchstart", startBlaze, { passive: true });
+      fabBtn.addEventListener("touchend", stopBlaze);
+      fabBtn.addEventListener("touchcancel", stopBlaze);
+      fabBtn.addEventListener("contextmenu", (e) => e.preventDefault());
       fabBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         if (window.innerWidth <= 900 && window.QuickPickSheet) {
@@ -135,7 +257,7 @@ const Layout = (function () {
     if (sidebarTrigger) sidebarTrigger.addEventListener("click", () => Router.navigate("profile"));
   }
 
-  return { renderChrome, setActive, currentTopKey };
+  return { renderChrome, renderBottomNav, setActive, currentTopKey };
 })();
 
 const ProfileMenu = (function () {
@@ -485,8 +607,8 @@ const ProfileDrawer = (function () {
 
               <button type="button" id="cfDrawerSavingsBtn" class="cf-drawer-item">
                 <div class="cf-drawer-item-left">
-                  <div class="cf-drawer-ico is-sky">
-                    <span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">savings</span>
+                  <div class="cf-drawer-ico is-sage">
+                    ${gamaChanSvg(24)}
                   </div>
                   <div style="min-width:0;">
                     <p class="cf-drawer-item-title">Tabungan</p>

@@ -1,10 +1,10 @@
-const CACHE_NAME = "cashflowz-v83";
+const CACHE_NAME = "cashflowz-v97";
 const DYNAMIC_CACHE = "cashflowz-dynamic-v2";
-const ASSET_VER = "53";
+const ASSET_VER = "58";
 
 const JS_ASSETS = [
   `/js/storage.js?v=${ASSET_VER}`,
-  `/js/utils.js?v=${ASSET_VER}`,
+  `/js/utils.js?v=67`,
   `/js/charts.js?v=${ASSET_VER}`,
   `/js/components/loading-screen.js?v=${ASSET_VER}`,
   `/js/components/toast.js?v=${ASSET_VER}`,
@@ -13,13 +13,13 @@ const JS_ASSETS = [
   `/js/components/sort-filter.js?v=${ASSET_VER}`,
   `/js/views/dashboard.js?v=${ASSET_VER}`,
   `/js/views/transaction.js?v=${ASSET_VER}`,
-  `/js/views/insight.js?v=${ASSET_VER}`,
-  `/js/views/insight-detail.js?v=${ASSET_VER}`,
+  `/js/views/insight.js?v=61`,
+  `/js/views/insight-detail.js?v=67`,
   `/js/views/profile.js?v=${ASSET_VER}`,
-  `/js/views/setting.js?v=${ASSET_VER}`,
+  `/js/views/setting.js?v=67`,
   `/js/modals/transaction.js?v=${ASSET_VER}`,
-  `/js/layout.js?v=${ASSET_VER}`,
-  `/js/router.js?v=${ASSET_VER}`,
+  `/js/layout.js?v=59`,
+  `/js/router.js?v=60`,
   `/js/auth.js?v=${ASSET_VER}`,
 ];
 
@@ -42,12 +42,13 @@ const STATIC_ASSETS = [
   `/css/responsive.css?v=${ASSET_VER}`,
   `/css/dashboard-doodle.css?v=${ASSET_VER}`,
   `/css/doodle-unify.css?v=${ASSET_VER}`,
-  `/css/mobile-redesign.css?v=${ASSET_VER}`,
+  `/css/mobile-redesign.css?v=67`,
   `/firebase/firebase-config.js?v=${ASSET_VER}`,
   `/firebase/auth.js?v=${ASSET_VER}`,
   `/firebase/firestore.js?v=${ASSET_VER}`,
   "/asset/logo/mark.png",
   "/asset/logo/wordmark.png",
+  "/asset/logo/wordmark-564.webp",
   "/asset/logo/favicon-16.png",
   "/asset/logo/favicon-32.png",
   "/asset/logo/favicon.ico",
@@ -59,7 +60,7 @@ const STATIC_ASSETS = [
 ];
 
 const EXTERNAL_PRECACHE = [
-  "https://cdn.jsdelivr.net/npm/lucide@0.379.0/dist/umd/lucide.js",
+  "https://cdn.jsdelivr.net/npm/lucide@0.379.0/dist/umd/lucide.min.js",
   "https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js",
   "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js",
   "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js",

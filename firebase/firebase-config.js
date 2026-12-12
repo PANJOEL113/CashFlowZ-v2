@@ -5,7 +5,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
-import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.13.2/firebase-analytics.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBMmr5DBGQxqgnppBjVLeum4bhKpbu1pYU",
@@ -20,11 +19,19 @@ const firebaseConfig = {
 export const firebaseApp = initializeApp(firebaseConfig);
 export const auth = getAuth(firebaseApp);
 export const db = getFirestore(firebaseApp);
-// Analytics only works over https/localhost and in supported browsers —
-// guard it so it never breaks the app (e.g. when opened via file://).
-isSupported()
-  .then((ok) => { if (ok) getAnalytics(firebaseApp); })
-  .catch(() => {});
+
+// Analytics ditunda hingga halaman selesai tampil agar tidak membebani startup.
+let _analyticsStarted = false;
+export function initDeferredAnalytics() {
+  if (_analyticsStarted) return;
+  _analyticsStarted = true;
+  import("https://www.gstatic.com/firebasejs/10.13.2/firebase-analytics.js")
+    .then(({ getAnalytics, isSupported }) =>
+      isSupported().then((ok) => { if (ok) getAnalytics(firebaseApp); })
+    )
+    .catch(() => {});
+}
+window.initDeferredAnalytics = initDeferredAnalytics;
 
 // Everything else in this app is loaded as classic (non-module) <script>
 // tags, so we expose the initialized instances on window for the other

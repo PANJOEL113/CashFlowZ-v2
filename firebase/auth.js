@@ -10,7 +10,7 @@
    Exposed globally as window.FBAuth so classic (non-module) scripts —
    js/auth.js in particular — can call it.
    ========================================================================== */
-import { auth } from "./firebase-config.js?v=52";
+import { auth } from "./firebase-config.js?v=58";
 import {
   signInWithEmailAndPassword,
   signOut,

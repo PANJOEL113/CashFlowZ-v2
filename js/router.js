@@ -22,6 +22,20 @@ const Router = (function () {
 
 let currentSession = null;
 let _lastPath = null;
+let _navSeq = 0;
+let _exitTimer = null;
+
+const TAB_ORDER = { dashboard: 0, transaction: 1, insight: 2 };
+
+function getNavDirection(prevPath, nextPath) {
+  if (!prevPath || prevPath === nextPath) return "fade";
+  const a = TAB_ORDER[prevPath];
+  const b = TAB_ORDER[nextPath];
+  if (typeof a === "number" && typeof b === "number") {
+    return b > a ? "forward" : "back";
+  }
+  return "fade";
+}
 
 const VIEW_SCRIPTS = {
   dashboard: { src: "js/views/dashboard.js", ready: () => typeof DashboardView !== "undefined" },
@@ -33,17 +47,24 @@ const VIEW_SCRIPTS = {
 
 async function renderRoute() {
   if (!currentSession || Router.isBlocked()) return;
+  const seq = ++_navSeq;
+  if (_exitTimer) {
+    clearTimeout(_exitTimer);
+    _exitTimer = null;
+  }
+
   const { path, params } = Router.parseHash();
   Layout.setActive(Layout.currentTopKey());
   const root = document.getElementById("viewRoot");
   const isNav = path !== _lastPath;
   const prevPath = _lastPath;
+  const dir = getNavDirection(prevPath, path);
   _lastPath = path;
   if (prevPath === "profile") {
     window.dispatchEvent(new CustomEvent("profileViewCleanup"));
   }
 
-  const entry = VIEW_SCRIPTS[path];
+  const entry = VIEW_SCRIPTS[path] || VIEW_SCRIPTS.dashboard;
   if (entry) {
     try {
       if (!entry.ready()) {
@@ -53,35 +74,44 @@ async function renderRoute() {
         await loadScript("js/views/setting.js").catch(() => {});
       }
     } catch (e) {
+      if (seq !== _navSeq) return;
       console.error("[Router] Gagal load view:", e);
       root.innerHTML = '<div class="empty-state"><div class="empty-illustration"><i data-lucide="alert-triangle"></i></div><h4>Gagal memuat halaman</h4><p>Coba refresh atau periksa koneksi.</p></div>';
       refreshIcons();
       return;
     }
   }
+  if (seq !== _navSeq) return;
 
-  if (root.innerHTML.trim() !== "" && isNav && !root.classList.contains("view-exit")) {
+  if (root.innerHTML.trim() !== "" && isNav) {
+    root.dataset.navDir = dir;
     root.classList.remove("view-root");
     root.classList.add("view-exit");
-    void root.offsetWidth;
 
-    requestAnimationFrame(() => {
-      setTimeout(() => {
-        doRender(root, path, params, true);
-      }, 130);
-    });
+    _exitTimer = setTimeout(() => {
+      _exitTimer = null;
+      if (seq !== _navSeq) return;
+      doRender(root, path, params, true, dir);
+    }, 110);
   } else {
-    doRender(root, path, params, isNav);
+    doRender(root, path, params, isNav, dir);
   }
 }
 
-function doRender(root, path, params, hasAnim) {
+function doRender(root, path, params, hasAnim, dir) {
   destroyActiveCharts();
   root.classList.remove("view-exit");
   root.classList.remove("view-root");
   if (hasAnim) {
-    void root.offsetWidth;
-    root.classList.add("view-root");
+    root.dataset.navDir = dir || "fade";
+    if (window.innerWidth <= 900 && window.scrollY > 0) {
+      window.scrollTo(0, 0);
+    }
+    requestAnimationFrame(() => {
+      root.classList.add("view-root");
+    });
+  } else {
+    delete root.dataset.navDir;
   }
 
   switch (path) {

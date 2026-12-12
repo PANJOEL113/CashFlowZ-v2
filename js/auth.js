@@ -65,8 +65,22 @@ function nextPaint(frames = 2) {
   });
 }
 
+function scheduleDeferredAnalytics() {
+  const run = () => {
+    if (typeof window.initDeferredAnalytics === "function") {
+      window.initDeferredAnalytics();
+    }
+  };
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(run, { timeout: 2500 });
+  } else {
+    setTimeout(run, 1500);
+  }
+}
+
 function finishSplash() {
   const view = document.getElementById("splashView");
+  scheduleDeferredAnalytics();
   if (!view || view.hidden || typeof LoadingScreen === "undefined") return;
   LoadingScreen.complete("#splashLoad");
   view.classList.add("exit");
@@ -90,7 +104,16 @@ function trackInitialSplashResources() {
   });
 }
 
+let _loginWired = false;
+function ensureLoginWired() {
+  if (_loginWired) return;
+  _loginWired = true;
+  wireLoginForm();
+  wireResetPasswordModal();
+}
+
 function showLogin() {
+  ensureLoginWired();
   const shell = document.getElementById("appShell");
   const nav = document.getElementById("bottomNav");
   hideAuthViews();
@@ -101,6 +124,8 @@ function showLogin() {
   view.hidden = false;
   restartCardAnimation(view.querySelector(".auth-card"));
   applyTheme("light");
+  refreshIcons();
+  scheduleDeferredAnalytics();
   const form = document.getElementById("loginForm");
   const errorBox = document.getElementById("loginError");
   const rememberMe = document.getElementById("rememberMe");
@@ -114,8 +139,9 @@ function showLogin() {
 function restartCardAnimation(card) {
   if (!card) return;
   card.style.animation = "none";
-  void card.offsetWidth;
-  card.style.animation = "";
+  requestAnimationFrame(() => {
+    card.style.animation = "";
+  });
 }
 
 function showApp(session) {
@@ -307,9 +333,11 @@ document.addEventListener("keydown", (e) => {
 });
 
 document.addEventListener("DOMContentLoaded", () => {
-  wireLoginForm();
-  wireResetPasswordModal();
-  refreshIcons();
+  if (typeof requestIdleCallback === "function") {
+    requestIdleCallback(ensureLoginWired, { timeout: 2000 });
+  } else {
+    setTimeout(ensureLoginWired, 50);
+  }
   showSplash();
   trackInitialSplashResources();
 
@@ -339,21 +367,9 @@ document.addEventListener("DOMContentLoaded", () => {
     setSplashProgress(72);
     if (user) {
       SessionStore.set(user.uid, true);
-      DataStore.initUser(user.uid, user.email).then(() => {
-        setSplashProgress(92);
-        showApp(SessionStore.get());
-      }).catch(() => {
-        const existing = SessionStore.get();
-        if (existing) {
-          setSplashProgress(88);
-          showApp(existing);
-        } else {
-          SessionStore.clear();
-          finishSplash();
-          showLogin();
-          Toast.error("Gagal memuat data. Periksa koneksi Anda.");
-        }
-      });
+      DataStore.initUser(user.uid, user.email).catch(() => {});
+      setSplashProgress(92);
+      showApp(SessionStore.get());
     } else {
       if (navigator.onLine) SessionStore.clear();
       finishSplash();

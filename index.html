@@ -16,20 +16,49 @@
 <link rel="apple-touch-startup-image" href="asset/logo/splash-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="asset/logo/splash-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="asset/logo/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<link rel="manifest" href="manifest.json?v=52">
+<link rel="manifest" href="manifest.json?v=58">
 <title>CashFlowZ</title>
+<meta name="description" content="CashFlowZ — aplikasi pencatatan keuangan pribadi untuk memantau pemasukan, pengeluaran, dompet, tabungan, dan evaluasi arus kas.">
+<link rel="preload" as="image" href="asset/logo/wordmark-564.webp" type="image/webp" fetchpriority="high">
+<script>
+(function () {
+  var h = (location.hash || '').replace(/^#\/?/, '').split('?')[0] || 'dashboard';
+  var map = {
+    dashboard: 'js/views/dashboard.js',
+    transaction: 'js/views/transaction.js',
+    insight: 'js/views/insight.js',
+    'insight-detail': 'js/views/insight-detail.js',
+    profile: 'js/views/profile.js'
+  };
+  var l = document.createElement('link');
+  l.rel = 'preload';
+  l.as = 'script';
+  l.href = (map[h] || map.dashboard) + '?v=58';
+  document.head.appendChild(l);
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,500;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=53">
-<link rel="stylesheet" href="css/layout.css?v=53">
-<link rel="stylesheet" href="css/views.css?v=53">
-<link rel="stylesheet" href="css/components.css?v=53">
-<link rel="stylesheet" href="css/responsive.css?v=53">
-<link rel="stylesheet" href="css/dashboard-doodle.css?v=53">
-<link rel="stylesheet" href="css/doodle-unify.css?v=53">
-<link rel="stylesheet" href="css/mobile-redesign.css?v=53">
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,arrow_forward,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,edit,expand_more,grid_view,ios_share,light_mode,logout,picture_as_pdf,pie_chart,search,sell,storefront,swap_horiz&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/base.css?v=58">
+<link rel="stylesheet" href="css/layout.css?v=58" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/views.css?v=58" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/components.css?v=58" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/responsive.css?v=58" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/dashboard-doodle.css?v=58" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/doodle-unify.css?v=58" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/mobile-redesign.css?v=67">
+<noscript>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,arrow_forward,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,edit,expand_more,grid_view,ios_share,light_mode,logout,pie_chart,search,sell,storefront,swap_horiz&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/layout.css?v=54">
+  <link rel="stylesheet" href="css/views.css?v=54">
+  <link rel="stylesheet" href="css/components.css?v=54">
+  <link rel="stylesheet" href="css/responsive.css?v=54">
+  <link rel="stylesheet" href="css/dashboard-doodle.css?v=54">
+  <link rel="stylesheet" href="css/doodle-unify.css?v=54">
+</noscript>
 </head>
 <body>
 
@@ -37,7 +66,7 @@
 <div class="splash-screen" id="splashView">
   <div class="splash-content">
     <div class="mini-load" id="splashLoad" data-loading-screen data-progress="0">
-      <img class="mini-load-logo" src="asset/logo/wordmark.png" alt="CashFlowZ" width="1000" height="228" loading="eager" decoding="async">
+      <img class="mini-load-logo" src="asset/logo/wordmark-564.webp" alt="CashFlowZ" width="564" height="129" loading="eager" decoding="async" fetchpriority="high">
       <div class="mini-load-top">
         <span class="mini-load-dot" aria-hidden="true"></span>
         <span class="mini-load-percent" data-mini-percent aria-live="polite">0%</span>
@@ -55,7 +84,7 @@
 <!-- ==================== LOADING OVERLAY ==================== -->
 <div class="loading-overlay" id="loadingOverlay">
   <div class="mini-load" data-loading-screen data-progress="0">
-    <img class="mini-load-logo" src="asset/logo/wordmark.png" alt="CashFlowZ" width="1000" height="228" loading="eager" decoding="async">
+    <img class="mini-load-logo" src="asset/logo/wordmark-564.webp" alt="CashFlowZ" width="564" height="129" loading="eager" decoding="async" fetchpriority="high">
     <div class="mini-load-top">
       <span class="mini-load-dot" aria-hidden="true"></span>
       <span class="mini-load-percent" data-mini-percent aria-live="polite">0%</span>
@@ -153,39 +182,32 @@
 <!-- ==================== TOAST ==================== -->
 <div class="toast-stack" id="toastStack"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/lucide@0.379.0/dist/umd/lucide.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.379.0/dist/umd/lucide.min.js" async onload="if(window.lucide)window.lucide.createIcons()"></script>
 <!-- Firebase (Modular SDK v9+, ES modules). These run after the classic
      scripts below but before DOMContentLoaded, so window.FBAuth /
      window.FBStore are ready by the time auth.js needs them. -->
-<script type="module" src="firebase/firebase-config.js?v=53"></script>
-<script type="module" src="firebase/auth.js?v=53"></script>
-<script type="module" src="firebase/firestore.js?v=53"></script>
+<script type="module" src="firebase/firebase-config.js?v=58"></script>
+<script type="module" src="firebase/auth.js?v=58"></script>
+<script type="module" src="firebase/firestore.js?v=58"></script>
 <!-- Core: data -->
-<script src="js/storage.js?v=53"></script>
-<script src="js/utils.js?v=53"></script>
-<script src="js/charts.js?v=53"></script>
+<script src="js/storage.js?v=58"></script>
+<script src="js/utils.js?v=67"></script></script></script>
+<script src="js/charts.js?v=58"></script>
 <!-- UI components -->
-<script src="js/components/loading-screen.js?v=53"></script>
-<script src="js/components/toast.js?v=53"></script>
-<script src="js/components/modal.js?v=53"></script>
-<script src="js/components/period-filter.js?v=53"></script>
-<script src="js/components/sort-filter.js?v=53"></script>
-<!-- Views: dimuat statis agar tersedia sebelum router.js menjalankan
-     renderRoute() -- mencegah "XxxView is not defined". -->
-<script src="js/views/dashboard.js?v=53"></script>
-<script src="js/views/transaction.js?v=53"></script>
-<script src="js/views/insight.js?v=53"></script>
-<script src="js/views/insight-detail.js?v=53"></script>
-<script src="js/views/profile.js?v=53"></script>
+<script src="js/components/loading-screen.js?v=58"></script>
+<script src="js/components/toast.js?v=58"></script>
+<script src="js/components/modal.js?v=58"></script>
+<script src="js/components/period-filter.js?v=58"></script>
+<script src="js/components/sort-filter.js?v=58"></script>
+<!-- Views dimuat dinamis per route oleh router.js -->
 <!-- Shell & routing -->
-<script src="js/layout.js?v=53"></script>
-<script src="js/router.js?v=53"></script>
+<script src="js/layout.js?v=59"></script></script>
+<script src="js/router.js?v=60"></script></script>
 <!-- App bootstrap -->
-<script src="js/auth.js?v=53"></script>
+<script src="js/auth.js?v=58"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=83').then((reg) => {
+  navigator.serviceWorker.register('/sw.js?v=97').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       newWorker.addEventListener('statechange', () => {

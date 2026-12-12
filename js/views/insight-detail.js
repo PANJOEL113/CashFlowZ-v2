@@ -13,6 +13,10 @@ const InsightDetailView = (function () {
       .then(([tx, accounts, categories, merchants]) => {
         cache = { tx, accounts, categories, username, merchants };
         const catMap = flattenCategories(categories);
+        if (window.innerWidth <= 900) {
+          renderMobile(root, username, kind, id, catMap);
+          return;
+        }
         let title, icon;
         if (kind === "account") {
           const acc = accounts.find((a) => a.id === id);
@@ -77,6 +81,215 @@ const InsightDetailView = (function () {
         console.error("[InsightDetail] load error:", err);
         Toast.error("Gagal memuat data detail.");
       });
+  }
+
+  function renderMobile(root, username, kind, id, catMap) {
+    const accounts = cache.accounts || [];
+    const merchants = cache.merchants || [];
+    let title = "Rincian";
+    let eyebrow = "RINCIAN";
+    let entityHtml = `<span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">pie_chart</span>`;
+
+    if (kind === "account") {
+      const acc = accounts.find((a) => a.id === id);
+      title = acc ? acc.name : "Akun";
+      eyebrow = "RINCIAN AKUN";
+      entityHtml = acc ? accountLogoMarkup(acc, 24) : `<span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">account_balance_wallet</span>`;
+    } else if (kind === "merchant") {
+      const idKey = String(id || "").trim().toLowerCase();
+      const mer = merchants.find((m) => m.id === id || String(m.name || "").trim().toLowerCase() === idKey);
+      const txMatch = (cache.tx || []).find((t) => t.merchantId === id || resolveMerchantName(t, merchants).toLowerCase() === idKey);
+      title = mer ? mer.name : (txMatch ? resolveMerchantName(txMatch, merchants) : (id || "Merchant"));
+      eyebrow = "RINCIAN MERCHANT";
+      entityHtml = mer && mer.logo
+        ? `<img src="${escapeHtml(mer.logo)}" alt="${escapeHtml(title)}">`
+        : `<span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">storefront</span>`;
+    } else {
+      const cat = catMap[id];
+      title = cat ? cat.name : "Kategori";
+      eyebrow = "RINCIAN KATEGORI";
+      entityHtml = `<span>${escapeHtml((cat && cat.emoji) || "🏷️")}</span>`;
+    }
+
+    const periodOptsHtml = PERIOD_OPTS.map(([k, l]) => `<option value="${k}" ${state.range === k ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
+    const sortOptsHtml = TX_SORT_OPTIONS.map(([k, l]) => `<option value="${k}" ${sort === k ? "selected" : ""}>${escapeHtml(l)}</option>`).join("");
+
+    root.innerHTML = `
+      <div class="cfm-page" style="gap:16px;">
+        <a href="#/insight" class="cfm-detail-back">
+          <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">chevron_left</span>
+          <span>Kembali ke Evaluasi</span>
+        </a>
+
+        <div class="cfm-detail-hero">
+          <div style="min-width:0;">
+            <span class="cfm-mono-label">${eyebrow}</span>
+            <h1 class="cfm-greeting" style="font-size:26px;line-height:32px;margin-top:2px;">${escapeHtml(title)}.</h1>
+          </div>
+          <div class="cfm-detail-entity">${entityHtml}</div>
+        </div>
+
+        <section class="cfm-tx-controls">
+          <div class="cfm-search-wrap">
+            <span class="material-symbols-outlined cfm-search-ico" aria-hidden="true">search</span>
+            <input type="text" class="cfm-search-input" id="detailSearch" placeholder="Cari catatan atau kategori..." value="${escapeHtml(search)}">
+          </div>
+          <div class="cfm-filter-grid">
+            <select class="cfm-select" id="detailPeriodSel" aria-label="Filter periode">${periodOptsHtml}</select>
+            <select class="cfm-select" id="detailSortSel" aria-label="Urutkan transaksi">${sortOptsHtml}</select>
+          </div>
+          <div id="detailCustomRow" style="display:${state.range === "custom" ? "grid" : "none"};grid-template-columns:1fr 1fr;gap:8px;">
+            <input type="date" id="detailCustomStart" class="cfm-search-input" style="padding:8px 10px;font-size:12px;" value="${escapeHtml(state.customStart || "")}">
+            <input type="date" id="detailCustomEnd" class="cfm-search-input" style="padding:8px 10px;font-size:12px;" value="${escapeHtml(state.customEnd || "")}">
+          </div>
+        </section>
+
+        <div id="cfmDetailContent" style="display:flex;flex-direction:column;gap:14px;"></div>
+      </div>`;
+
+    const periodSel = document.getElementById("detailPeriodSel");
+    const sortSel = document.getElementById("detailSortSel");
+    const customRow = document.getElementById("detailCustomRow");
+    const customStart = document.getElementById("detailCustomStart");
+    const customEnd = document.getElementById("detailCustomEnd");
+    const searchInput = document.getElementById("detailSearch");
+
+    if (typeof CFSelect !== "undefined") {
+      CFSelect.enhance(periodSel);
+      CFSelect.enhance(sortSel);
+    }
+
+    periodSel.addEventListener("change", () => {
+      state.range = periodSel.value;
+      if (customRow) customRow.style.display = state.range === "custom" ? "grid" : "none";
+      renderMobileContent(kind, id, catMap);
+    });
+    if (customStart) customStart.addEventListener("change", () => { state.customStart = customStart.value; renderMobileContent(kind, id, catMap); });
+    if (customEnd) customEnd.addEventListener("change", () => { state.customEnd = customEnd.value; renderMobileContent(kind, id, catMap); });
+    sortSel.addEventListener("change", () => { sort = sortSel.value; renderMobileContent(kind, id, catMap); });
+    searchInput.addEventListener("input", () => { search = searchInput.value.trim().toLowerCase(); renderMobileContent(kind, id, catMap); });
+
+    renderMobileContent(kind, id, catMap);
+  }
+
+  function renderMobileContent(kind, id, catMap) {
+    const contentEl = document.getElementById("cfmDetailContent");
+    if (!contentEl) return;
+    const accountsById = {};
+    (cache.accounts || []).forEach((a) => { accountsById[a.id] = a; });
+    const base = baseFilteredList(kind, id, catMap);
+    const list = sortDetailTxs(base, catMap);
+
+    if (list.length === 0) {
+      contentEl.innerHTML = `<div class="cfm-inz-card"><p class="cfm-subbox-note" style="text-align:center;margin:8px 0;">Tidak ada transaksi yang cocok dengan filter ini.</p></div>`;
+      return;
+    }
+
+    const total = list.reduce((s, t) => s + t.amount, 0);
+    const inc = list.filter((t) => t.type === "income").reduce((s, t) => s + t.amount, 0);
+    const exp = list.filter((t) => t.type === "expense").reduce((s, t) => s + t.amount, 0);
+
+    const buildTxCards = (txs) => txs.map((t) => {
+      const cat = t.type === "transfer" ? { name: getTxTitle(t, catMap) || "Transfer" } : resolveCategory(t, catMap);
+      const acc = accountsById[t.accountId];
+      const sign = t.type === "income" ? "+" : (t.type === "transfer" ? "" : "-");
+      const color = t.type === "income" ? "var(--cf-sage-ink)" : (t.type === "transfer" ? "var(--cf-ink)" : "var(--cf-accent-ink)");
+      return `
+        <button type="button" class="cfm-acc-row cfm-detail-tx" data-tx-id="${escapeHtml(t.id)}" style="width:100%;text-align:left;">
+          <div style="min-width:0;flex:1;">
+            <span style="font-size:13.5px;font-weight:600;color:var(--cf-ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cat.name)}${t.subcategoryName ? ` · ${escapeHtml(t.subcategoryName)}` : ""}</span>
+            <span style="font-size:11px;color:var(--cf-muted);display:block;margin-top:2px;">${formatDateID(t.date)}${acc ? ` · ${escapeHtml(acc.name)}` : ""}${t.note ? ` · ${escapeHtml(t.note)}` : ""}</span>
+          </div>
+          <span style="font-family:var(--cf-font-display);font-size:15px;font-weight:600;color:${color};font-variant-numeric:tabular-nums;white-space:nowrap;">${sign}${formatRupiah(t.amount)}</span>
+        </button>`;
+    }).join("");
+
+    const wireMobileTxClicks = (wrap) => {
+      wrap.querySelectorAll(".cfm-detail-tx").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const tx = list.find((x) => x.id === btn.dataset.txId);
+          if (!tx) return;
+          if (typeof TxDetailModal !== "undefined" && typeof TxDetailModal.open === "function") {
+            TxDetailModal.open(tx, cache.username, cache.accounts, cache.categories);
+          } else if (typeof TxModal !== "undefined" && typeof TxModal.open === "function") {
+            TxModal.open(cache.username, { editTx: tx });
+          }
+        });
+      });
+    };
+
+    if (kind === "category") {
+      const groups = {};
+      list.forEach((t) => {
+        const key = t.subcategoryName || "Tanpa Subkategori";
+        if (!groups[key]) groups[key] = { name: key, count: 0, total: 0, txs: [] };
+        groups[key].count += 1;
+        groups[key].total += t.amount;
+        groups[key].txs.push(t);
+      });
+      const arr = Object.values(groups).sort((a, b) => b.total - a.total);
+      contentEl.innerHTML = `
+        <section class="cfm-inz-card">
+          <span class="cfm-mono-label">RINGKASAN KATEGORI</span>
+          <p class="cfm-inz-big-val" style="margin:4px 0 2px;">${formatRupiah(total)}</p>
+          <span class="cfm-subbox-note">${list.length} transaksi · ${arr.length} subkategori</span>
+        </section>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${arr.map((g, idx) => `
+            <div class="cfm-detail-acc ${idx === 0 ? "is-open" : ""}">
+              <button type="button" class="cfm-detail-acc-head">
+                <div style="min-width:0;">
+                  <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(g.name)}</span>
+                  <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">${g.count} transaksi · ${formatRupiah(g.total)}</span>
+                </div>
+                <span class="material-symbols-outlined cfm-detail-chev" style="font-size:20px;" aria-hidden="true">expand_more</span>
+              </button>
+              <div class="cfm-detail-acc-body">
+                <div class="cfm-acc-box" style="margin-top:8px;">${buildTxCards(g.txs)}</div>
+              </div>
+            </div>`).join("")}
+        </div>`;
+      contentEl.querySelectorAll(".cfm-detail-acc-head").forEach((hd) => {
+        hd.addEventListener("click", () => {
+          hd.closest(".cfm-detail-acc").classList.toggle("is-open");
+        });
+      });
+      wireMobileTxClicks(contentEl);
+      return;
+    }
+
+    const maxTx = list.reduce((m, t) => (t.amount > m ? t.amount : m), 0);
+    const avgTx = Math.round(total / list.length);
+    contentEl.innerHTML = `
+      <section class="cfm-inz-card">
+        <div class="cfm-detail-stats">
+          <div class="cfm-detail-stat">
+            <span class="cfm-mono-label">PEMASUKAN</span>
+            <span class="cfm-detail-stat-val" style="color:var(--cf-sage-ink);">+${formatRupiah(inc)}</span>
+          </div>
+          <div class="cfm-detail-stat">
+            <span class="cfm-mono-label">PENGELUARAN</span>
+            <span class="cfm-detail-stat-val" style="color:var(--cf-accent-ink);">-${formatRupiah(exp)}</span>
+          </div>
+          ${kind === "merchant" ? `
+          <div class="cfm-detail-stat">
+            <span class="cfm-mono-label">TERTINGGI</span>
+            <span class="cfm-detail-stat-val">${formatRupiah(maxTx)}</span>
+          </div>
+          <div class="cfm-detail-stat">
+            <span class="cfm-mono-label">RATA-RATA</span>
+            <span class="cfm-detail-stat-val">${formatRupiah(avgTx)}</span>
+          </div>` : ""}
+        </div>
+      </section>
+      <section class="cfm-inz-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+          <span class="cfm-mono-label">DAFTAR TRANSAKSI</span>
+          <span class="cfm-mono-label">${list.length} item</span>
+        </div>
+        <div class="cfm-acc-box">${buildTxCards(list)}</div>
+      </section>`;
+    wireMobileTxClicks(contentEl);
   }
 
   // Period filter + entity filter (account/category) + search are applied

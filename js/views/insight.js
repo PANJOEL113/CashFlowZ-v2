@@ -126,9 +126,12 @@ const InsightView = (function () {
     document.getElementById("insightEmptyState").innerHTML = "";
     const data = filteredTx();
     const catMap = flattenCategories(cache.categories);
-    renderDonutChart(data, catMap);
-    renderTrendChart(data);
-    renderComparisonChart(data);
+    ensureChartJs().then(() => {
+      if (!document.getElementById("insightContent")) return;
+      renderDonutChart(data, catMap);
+      renderTrendChart(data);
+      renderComparisonChart(data);
+    }).catch((err) => console.error("[Insight] Chart.js load error:", err));
     renderCategoryBreakdown(data, catMap);
     renderAccountBreakdown(data);
     renderMerchantBreakdown(data);
@@ -606,8 +609,15 @@ const InsightView = (function () {
       });
     });
 
-    const sheetOverlay = document.getElementById("cfmInzSheetOverlay");
-    const sheetClose = document.getElementById("cfmInzSheetClose");
+    const existingOverlay = document.getElementById("cfmInzSheetOverlay");
+    if (existingOverlay && !root.contains(existingOverlay)) {
+      existingOverlay.remove();
+    }
+    const sheetOverlay = root.querySelector("#cfmInzSheetOverlay");
+    const sheetClose = root.querySelector("#cfmInzSheetClose");
+    if (sheetOverlay && sheetOverlay.parentNode !== document.body) {
+      document.body.appendChild(sheetOverlay);
+    }
     function closeSheet() {
       if (!sheetOverlay) return;
       sheetOverlay.style.display = "none";
@@ -617,7 +627,16 @@ const InsightView = (function () {
     if (sheetClose) sheetClose.addEventListener("click", closeSheet);
     if (sheetOverlay) {
       sheetOverlay.addEventListener("click", (e) => {
-        if (e.target === sheetOverlay) closeSheet();
+        if (e.target === sheetOverlay || e.target.closest('a[href^="#/"]')) closeSheet();
+      });
+    }
+    if (!window.__cfmInzHashCleanup) {
+      window.__cfmInzHashCleanup = true;
+      window.addEventListener("hashchange", () => {
+        const ov = document.getElementById("cfmInzSheetOverlay");
+        if (ov && !location.hash.startsWith("#/insight")) {
+          ov.remove();
+        }
       });
     }
     if (!window.__cfmInzEscWired) {

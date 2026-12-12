@@ -124,152 +124,864 @@ const SettingView = (function () {
         DataStore.getCategories(username),
         DataStore.getProfile(username),
       ]);
-      const accounts = [...accs];
-      const categories = [...(cats.income || []), ...(cats.expense || [])];
-          Modal.open(`
-            <div class="modal-head"><h3>Ekspor Data</h3><button class="modal-close" id="exportClose"><i data-lucide="x"></i></button></div>
-            <div class="modal-body">
-              <div class="form-group"><label>Rentang Tanggal</label><div class="form-row"><div><input type="date" class="form-control" id="exportStart"></div><div><input type="date" class="form-control" id="exportEnd"></div></div></div>
-              <div class="form-row">
-                <div class="form-group"><label>Dompet</label><select class="form-control" id="exportAccount"><option value="all">Semua Dompet</option>${accounts.map((a) => `<option value="${a.id}">${escapeHtml(a.name)}</option>`).join("")}</select></div>
-                <div class="form-group"><label>Kategori</label><select class="form-control" id="exportCategory"><option value="all">Semua Kategori</option>${categories.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join("")}</select></div>
-              </div>
-              <div class="form-group"><label>Jenis Transaksi</label><select class="form-control" id="exportType"><option value="all">Semua</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option><option value="transfer">Transfer</option></select></div>
-            </div>
-            <div class="modal-foot" style="flex-wrap:wrap;gap:6px;">
-              <button class="btn btn-outline" id="exportCancel" type="button">Batal</button>
-              <button class="btn btn-outline" id="exportBackupBtn" type="button"><i data-lucide="download"></i> Backup JSON</button>
-              <button class="btn btn-outline" id="exportImportBtn" type="button"><i data-lucide="upload"></i> Impor</button>
-              <button class="btn btn-outline" id="exportPdfBtn" type="button"><i data-lucide="file-text"></i> Ekspor PDF</button>
-              <button class="btn btn-primary" id="exportCsv" type="button">Ekspor CSV</button>
-            </div>`, { small: true });
-          refreshIcons();
-          document.getElementById("exportClose").onclick = Modal.close;
-          document.getElementById("exportCancel").onclick = Modal.close;
-
-          document.getElementById("exportBackupBtn").onclick = () => {
-            DataStore.getAll(username).then((data) => {
-              const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-              const link = document.createElement("a");
-              link.href = URL.createObjectURL(blob);
-              link.download = `cashflow-backup-${todayISO()}.json`;
-              link.click();
-              URL.revokeObjectURL(link.href);
-              Toast.success("Backup JSON berhasil diunduh.");
-            }).catch((err) => {
-              console.error("[Setting] backup error:", err);
-              Toast.error("Gagal mengambil data backup.");
-            });
-          };
-
-          document.getElementById("exportImportBtn").onclick = () => {
-            const input = document.createElement("input");
-            input.type = "file"; input.accept = ".json"; input.style.display = "none";
-            input.onchange = () => {
-              const file = input.files[0];
-              if (!file) return;
-              const reader = new FileReader();
-              reader.onload = () => {
-                try {
-                  const data = JSON.parse(reader.result);
-                  if (!Array.isArray(data.transactions) || !data.categories) { Toast.error("Format backup tidak valid."); return; }
-                  const curEmail = String((currentProfile && currentProfile.email) || "").trim().toLowerCase();
-                  const bakEmail = String((data.profile && data.profile.email) || "").trim().toLowerCase();
-                  if (curEmail && bakEmail && curEmail !== bakEmail) {
-                    if (!confirm("Email di file backup (" + bakEmail + ") tidak cocok dengan akun saat ini (" + curEmail + "). Tetap pulihkan?")) return;
-                  }
-                  const importBtn = document.getElementById("exportImportBtn");
-                  if (importBtn) { importBtn.disabled = true; importBtn.textContent = "Memulihkan..."; }
-                  Toast.info(`Memulihkan ${data.transactions.length} transaksi dari backup...`);
-                  DataStore.restoreAll(username, data).then(() => {
-                    Toast.success("Backup berhasil dipulihkan! Memuat ulang...");
-                    Modal.close();
-                    setTimeout(() => location.reload(), 800);
-                  }).catch((err) => {
-                    console.error("[Setting] restoreAll error:", err);
-                    if (importBtn) { importBtn.disabled = false; importBtn.textContent = "Impor"; }
-                    Toast.error("Gagal memulihkan backup: " + ((err && err.message) || "Periksa koneksi internet Anda."));
-                  });
-                } catch { Toast.error("File backup tidak valid atau rusak."); }
-              };
-              reader.readAsText(file);
-              try { document.body.removeChild(input); } catch (e) {}
-            };
-            document.body.appendChild(input);
-            input.click();
-          };
-
-          document.getElementById("exportCsv").onclick = () => {
-            const start = document.getElementById("exportStart").value;
-            const end = document.getElementById("exportEnd").value;
-            const account = document.getElementById("exportAccount").value;
-            const category = document.getElementById("exportCategory").value;
-            const type = document.getElementById("exportType").value;
-            const filtered = txs.filter((t) => {
-              if (start && t.date < start) return false;
-              if (end && t.date > end) return false;
-              if (type !== "all" && t.type !== type) return false;
-              if (account !== "all" && !(t.accountId === account || t.fromAccountId === account || t.toAccountId === account)) return false;
-              if (category !== "all" && t.categoryId !== category) return false;
-              return true;
-            });
-            const accMap = {};
-            accounts.forEach((a) => { accMap[a.id] = a.name; });
-            const rows = ["date,type,category,subcategory,merchant,account,amount,note"];
-            function escapeCSV(str) {
-              if (str == null) return '';
-              const s = String(str).replace(/"/g, '""');
-              return /[,"\n\r]/.test(s) ? `"${s}"` : s;
-            }
-            filtered.forEach((t) => {
-              let accLabel = "";
-              if (t.type === "transfer") {
-                const fromLbl = t.fromSavingsId ? (t.fromSavingsName || "Tabungan") : (accMap[t.fromAccountId] || t.fromAccountId || "-");
-                const toLbl = t.toSavingsId ? (t.toSavingsName || "Tabungan") : (accMap[t.toAccountId] || t.toAccountId || "-");
-                accLabel = `${fromLbl} -> ${toLbl}`;
-              } else {
-                accLabel = accMap[t.accountId] || t.accountId || "";
-              }
-              rows.push([
-                escapeCSV(t.date),
-                escapeCSV(t.type),
-                escapeCSV(t.categoryName || (t.type === "transfer" ? getTxTitle(t, {}) : "")),
-                escapeCSV(t.subcategoryName),
-                escapeCSV(t.merchantName),
-                escapeCSV(accLabel),
-                t.amount,
-                escapeCSV(t.note),
-              ].join(","));
-            });
-            const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
-            const link = document.createElement("a");
-            link.href = URL.createObjectURL(blob);
-            link.download = "rekap-keuangan.csv";
-            link.click();
-            URL.revokeObjectURL(link.href);
-            Toast.success("File CSV siap diunduh.");
-            Modal.close();
-          };
-
-          document.getElementById("exportPdfBtn").onclick = () => {
-            const w = window.open("", "_blank");
-            if (!w) { Toast.error("Izinkan pop-up untuk melihat pratinjau laporan."); return; }
-            Toast.info("Menyiapkan laporan...");
-            const displayUser = (currentProfile && (currentProfile.name || currentProfile.email)) || username;
-            DataStore.getSavingsTargets(username).then((savingsTargets) => {
-              exportPDF(w, displayUser, txs, accounts, categories, savingsTargets || []);
-            }).catch(() => {
-              exportPDF(w, displayUser, txs, accounts, categories, []);
-            }).catch((err) => {
-              console.error("[Export] PDF error:", err);
-              Toast.error("Gagal membuat PDF. Coba lagi.");
-              if (w && !w.closed) w.close();
-            });
-          };
+      await openPdfExportSheet(username, {
+        txs,
+        accounts: [...accs],
+        cats,
+        currentProfile,
+      });
     } catch (err) {
       console.error("[Setting] load export data error:", err);
       Toast.error("Gagal memuat data ekspor.");
     }
+  }
+
+  function buildPdfDonutSvg(items, total, palette, emptyColor) {
+    const C = 2 * Math.PI * 22; // 138.23
+    if (!items.length || total <= 0) {
+      return `<svg viewBox="0 0 64 64" style="width:44px;height:44px;flex-shrink:0;" role="img" aria-label="Belum ada data">
+        <circle cx="32" cy="32" r="22" fill="none" stroke="${emptyColor || "#E5DFD3"}" stroke-width="8"></circle>
+      </svg>`;
+    }
+    let offset = 0;
+    const segs = items.map((it, idx) => {
+      const len = Math.max(2, (it.total / total) * C);
+      const gap = items.length > 1 ? 2 : 0;
+      const dash = Math.max(1, len - gap);
+      const seg = `<circle cx="32" cy="32" r="22" fill="none" stroke="${palette[idx % palette.length]}" stroke-width="8" stroke-dasharray="${dash.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"></circle>`;
+      offset += len;
+      return seg;
+    }).join("");
+    return `<svg viewBox="0 0 64 64" style="width:44px;height:44px;flex-shrink:0;" role="img" aria-label="Grafik donat">
+      <g transform="rotate(-90 32 32)">
+        <circle cx="32" cy="32" r="22" fill="none" stroke="#E5DFD3" stroke-width="8"></circle>
+        ${segs}
+      </g>
+    </svg>`;
+  }
+
+  function buildPdfSparklineSvg(txList, start, end, gradId) {
+    const byDay = {};
+    txList.filter((t) => t.type === "income" || t.type === "expense").forEach((t) => {
+      if (!t.date) return;
+      byDay[t.date] = (byDay[t.date] || 0) + (t.type === "income" ? t.amount : -t.amount);
+    });
+    const dates = Object.keys(byDay).sort();
+    let pts = [];
+    if (dates.length >= 2) {
+      let run = 0;
+      pts = dates.map((d) => { run += byDay[d]; return { date: d, val: run }; });
+    } else if (dates.length === 1) {
+      pts = [{ date: dates[0], val: 0 }, { date: dates[0], val: byDay[dates[0]] }];
+    } else {
+      const fallback = end || start || todayISO();
+      pts = [{ date: fallback, val: 0 }, { date: fallback, val: 0 }];
+    }
+    const vals = pts.map((p) => p.val);
+    const minV = Math.min(...vals);
+    const maxV = Math.max(...vals);
+    const span = maxV - minV || 1;
+    const coords = pts.map((p, i) => {
+      const x = pts.length === 1 ? 120 : 2 + (i / (pts.length - 1)) * 236;
+      const y = 30 - ((p.val - minV) / span) * 23;
+      return [Number(x.toFixed(1)), Number(y.toFixed(1))];
+    });
+    const lineD = coords.map((c, i) => (i === 0 ? "M" : "L") + c[0] + "," + c[1]).join(" ");
+    const areaD = `${lineD} L${coords[coords.length - 1][0]},32 L${coords[0][0]},32 Z`;
+    const last = coords[coords.length - 1];
+    return `<svg viewBox="0 0 240 36" style="width:100%;height:36px;overflow:visible;" role="img" aria-label="Grafik arus kas harian">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#E07A50" stop-opacity="0.22"></stop>
+          <stop offset="100%" stop-color="#E07A50" stop-opacity="0"></stop>
+        </linearGradient>
+      </defs>
+      <line x1="0" y1="10" x2="240" y2="10" stroke="#E5DFD3" stroke-dasharray="2 2" stroke-width="0.6"></line>
+      <line x1="0" y1="21" x2="240" y2="21" stroke="#E5DFD3" stroke-dasharray="2 2" stroke-width="0.6"></line>
+      <line x1="0" y1="32" x2="240" y2="32" stroke="#E5DFD3" stroke-width="0.8"></line>
+      <path d="${areaD}" fill="url(#${gradId})"></path>
+      <path d="${lineD}" fill="none" stroke="#E07A50" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+      <circle cx="${last[0]}" cy="${last[1]}" r="2.3" fill="#B84A24"></circle>
+    </svg>`;
+  }
+
+  async function openPdfExportSheet(username, ctx) {
+    const old = document.getElementById("cfPdfExportOverlay");
+    if (old) old.remove();
+
+    const txs = ctx.txs || [];
+    const accounts = ctx.accounts || [];
+    const cats = ctx.cats || { income: [], expense: [] };
+    const currentProfile = ctx.currentProfile || null;
+    const displayUser = (currentProfile && (currentProfile.name || currentProfile.email)) || username;
+    let savingsTargets = [];
+    try {
+      savingsTargets = (await DataStore.getSavingsTargets(username)) || [];
+    } catch (e) {
+      savingsTargets = [];
+    }
+
+    const catMap = {};
+    [...(cats.income || []), ...(cats.expense || [])].forEach((c) => { catMap[c.id] = c; });
+    const accMap = {};
+    accounts.forEach((a) => { accMap[a.id] = a; });
+    const savMap = {};
+    savingsTargets.forEach((s) => { savMap[s.id] = s.name; });
+
+    const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const MONTHS_FULL = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+    const MONTHS_UP = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+    const fmtRpSpaced = (v) => "Rp " + Math.abs(Math.round(Number(v) || 0)).toLocaleString("id-ID");
+    const fmtDateShort = (iso) => {
+      if (!iso || iso.length < 10) return iso || "-";
+      const [y, m, d] = iso.split("-");
+      return `${d} ${MONTHS_SHORT[Number(m) - 1] || m} ${y}`;
+    };
+    const fmtDayMon = (iso) => {
+      if (!iso || iso.length < 10) return "";
+      const [, m, d] = iso.split("-");
+      return `${d} ${MONTHS_SHORT[Number(m) - 1] || m}`;
+    };
+
+    const nowIso = todayISO();
+    const nowDt = _parseLocalDate(nowIso);
+    const monthStartIso = localDateISO(new Date(nowDt.getFullYear(), nowDt.getMonth(), 1));
+    const threeMonthsStartIso = localDateISO(new Date(nowDt.getFullYear(), nowDt.getMonth() - 2, 1));
+    const earliestTxDate = txs.length
+      ? txs.reduce((min, t) => (t.date && t.date < min ? t.date : min), txs[0].date || nowIso)
+      : monthStartIso;
+
+    let activePeriod = (ctx.initialStart || ctx.initialEnd) ? "custom" : "month";
+    const initStart = ctx.initialStart || monthStartIso;
+    const initEnd = ctx.initialEnd || nowIso;
+
+    const overlay = document.createElement("div");
+    overlay.id = "cfPdfExportOverlay";
+    overlay.className = "cf-pdf-overlay";
+    overlay.setAttribute("role", "dialog");
+    overlay.setAttribute("aria-modal", "true");
+    overlay.setAttribute("aria-labelledby", "cfPdfHeading");
+    overlay.innerHTML = `
+      <div class="cf-pdf-shell">
+        <header class="cf-pdf-header">
+          <div>
+            <span class="cf-pdf-eyebrow">EKSPOR LAPORAN</span>
+            <h1 id="cfPdfHeading" class="cf-pdf-title">Ekspor <em>PDF.</em></h1>
+          </div>
+          <button type="button" id="cfPdfCloseBtn" class="cf-pdf-close" aria-label="Tutup halaman ekspor">
+            <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <main class="cf-pdf-main">
+          <section class="cf-pdf-card" aria-label="Opsi ekspor laporan">
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <span class="cf-pdf-sec-label">PERIODE LAPORAN</span>
+              <div class="cf-pdf-pills" role="tablist" aria-label="Pilih periode laporan">
+                <button type="button" role="tab" aria-selected="${activePeriod === "month"}" data-pdf-period="month" class="cf-pdf-pill ${activePeriod === "month" ? "is-active" : ""}">Bulan Ini</button>
+                <button type="button" role="tab" aria-selected="${activePeriod === "3months"}" data-pdf-period="3months" class="cf-pdf-pill ${activePeriod === "3months" ? "is-active" : ""}">3 Bulan</button>
+                <button type="button" role="tab" aria-selected="${activePeriod === "all"}" data-pdf-period="all" class="cf-pdf-pill ${activePeriod === "all" ? "is-active" : ""}">Semua</button>
+                <button type="button" role="tab" aria-selected="${activePeriod === "custom"}" data-pdf-period="custom" class="cf-pdf-pill ${activePeriod === "custom" ? "is-active" : ""}">Pilih Tanggal</button>
+              </div>
+            </div>
+
+            <div class="cf-pdf-date-row">
+              <div class="cf-pdf-date-left">
+                <span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);flex-shrink:0;" aria-hidden="true">calendar_today</span>
+                <span id="cfPdfDateRange" class="cf-pdf-date-text"></span>
+              </div>
+              <span id="cfPdfPeriodBadge" class="cf-pdf-sec-label" style="flex-shrink:0;"></span>
+            </div>
+
+            <div id="cfPdfCustomDates" class="cf-pdf-custom-grid ${activePeriod === "custom" ? "" : "is-hidden"}">
+              <label class="cf-pdf-custom-field">
+                <span>Dari</span>
+                <input type="date" id="cfPdfStart" value="${escapeHtml(initStart)}">
+              </label>
+              <label class="cf-pdf-custom-field">
+                <span>Sampai</span>
+                <input type="date" id="cfPdfEnd" value="${escapeHtml(initEnd)}">
+              </label>
+            </div>
+
+            <div class="cf-pdf-divider"></div>
+
+            <div class="cf-pdf-toggle-list">
+              <label for="cfPdfToggleTx" class="cf-pdf-toggle-row">
+                <div style="min-width:0;">
+                  <span class="cf-pdf-toggle-title">Sertakan daftar transaksi</span>
+                  <span class="cf-pdf-toggle-sub">Tampilkan rincian setiap transaksi di halaman berikutnya</span>
+                </div>
+                <div class="cf-pdf-switch">
+                  <input type="checkbox" id="cfPdfToggleTx" checked>
+                  <div class="cf-pdf-track"><span class="cf-pdf-thumb"></span></div>
+                </div>
+              </label>
+
+              <label for="cfPdfToggleSav" class="cf-pdf-toggle-row">
+                <div style="min-width:0;">
+                  <span class="cf-pdf-toggle-title">Sertakan progres tabungan</span>
+                  <span class="cf-pdf-toggle-sub">Ringkasan target &amp; dana darurat di lembar utama</span>
+                </div>
+                <div class="cf-pdf-switch">
+                  <input type="checkbox" id="cfPdfToggleSav" checked>
+                  <div class="cf-pdf-track"><span class="cf-pdf-thumb"></span></div>
+                </div>
+              </label>
+            </div>
+          </section>
+
+          <section style="display:flex;flex-direction:column;gap:8px;" aria-label="Pratinjau dokumen A4">
+            <div class="cf-pdf-preview-head">
+              <span class="cf-pdf-sec-label">PRATINJAU A4 · HALAMAN 1</span>
+              <span id="cfPdfPageCount" class="cf-pdf-sec-label" style="text-transform:none;letter-spacing:0;"></span>
+            </div>
+            <div class="cf-pdf-tray">
+              <article id="cfPdfA4Preview" class="cf-pdf-a4"></article>
+            </div>
+          </section>
+
+          <section class="cf-pdf-backup-card" aria-label="Cadangan data JSON">
+            <div style="min-width:0;">
+              <span class="cf-pdf-sec-label">CADANGAN DATA (JSON)</span>
+              <span style="font-size:11px;color:var(--cf-muted);display:block;margin-top:2px;">Simpan atau pulihkan seluruh data akun</span>
+            </div>
+            <div class="cf-pdf-backup-actions">
+              <button type="button" id="cfPdfBackupBtn" class="cf-pdf-btn-mini">Backup</button>
+              <button type="button" id="cfPdfImportBtn" class="cf-pdf-btn-mini">Impor</button>
+            </div>
+          </section>
+        </main>
+
+        <footer class="cf-pdf-sticky-bar">
+          <div class="cf-pdf-actions">
+            <button type="button" id="cfPdfDownloadBtn" class="cf-pdf-btn-primary">
+              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">picture_as_pdf</span>
+              <span>Unduh Laporan PDF</span>
+            </button>
+            <button type="button" id="cfPdfCsvBtn" class="cf-pdf-btn-secondary">Ekspor CSV</button>
+          </div>
+          <p id="cfPdfFeedback" class="cf-pdf-feedback" hidden role="status" aria-live="polite"></p>
+        </footer>
+      </div>
+    `;
+    document.body.appendChild(overlay);
+
+    const closePdf = () => {
+      document.removeEventListener("keydown", onEsc);
+      overlay.remove();
+    };
+    const onEsc = (e) => { if (e.key === "Escape") closePdf(); };
+    document.addEventListener("keydown", onEsc);
+    overlay.querySelector("#cfPdfCloseBtn").addEventListener("click", closePdf);
+
+    const startEl = overlay.querySelector("#cfPdfStart");
+    const endEl = overlay.querySelector("#cfPdfEnd");
+    const customPanel = overlay.querySelector("#cfPdfCustomDates");
+    const toggleTxEl = overlay.querySelector("#cfPdfToggleTx");
+    const toggleSavEl = overlay.querySelector("#cfPdfToggleSav");
+    const feedbackEl = overlay.querySelector("#cfPdfFeedback");
+
+    function getActiveRange() {
+      if (activePeriod === "month") {
+        return {
+          start: monthStartIso,
+          end: nowIso,
+          badge: `${MONTHS_UP[nowDt.getMonth()]} ${nowDt.getFullYear()}`,
+          subtitle: `Laporan Arus Kas · ${MONTHS_FULL[nowDt.getMonth()]} ${nowDt.getFullYear()}`,
+        };
+      }
+      if (activePeriod === "3months") {
+        const sDt = _parseLocalDate(threeMonthsStartIso);
+        return {
+          start: threeMonthsStartIso,
+          end: nowIso,
+          badge: `${MONTHS_UP[sDt.getMonth()]}–${MONTHS_UP[nowDt.getMonth()]} ${nowDt.getFullYear()}`,
+          subtitle: "Laporan Arus Kas · 3 Bulan Terakhir",
+        };
+      }
+      if (activePeriod === "all") {
+        return {
+          start: "",
+          end: "",
+          badge: "SEMUA WAKTU",
+          subtitle: "Laporan Arus Kas · Semua Waktu",
+        };
+      }
+      const s = startEl.value || "";
+      const e = endEl.value || "";
+      return {
+        start: s,
+        end: e,
+        badge: "KUSTOM",
+        subtitle: "Laporan Arus Kas · Rentang Pilihan",
+      };
+    }
+
+    function computeReportData() {
+      const range = getActiveRange();
+      const filtered = txs.filter((t) => {
+        if (range.start && t.date < range.start) return false;
+        if (range.end && t.date > range.end) return false;
+        return true;
+      }).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+      const expCatMap = {};
+      const incCatMap = {};
+
+      filtered.forEach((t) => {
+        if (t.type === "income") {
+          totalIncome += t.amount;
+          const c = catMap[t.categoryId] || { name: t.categoryName || "Lainnya" };
+          incCatMap[c.name] = (incCatMap[c.name] || 0) + t.amount;
+        } else if (t.type === "expense") {
+          totalExpense += t.amount;
+          const c = catMap[t.categoryId] || { name: t.categoryName || "Lainnya" };
+          expCatMap[c.name] = (expCatMap[c.name] || 0) + t.amount;
+        }
+      });
+
+      const net = totalIncome - totalExpense;
+      const expCats = Object.entries(expCatMap).map(([name, total]) => ({ name, total })).sort((a, b) => b.total - a.total);
+      const incCats = Object.entries(incCatMap).map(([name, total]) => ({ name, total })).sort((a, b) => b.total - a.total);
+
+      // Compare vs previous period
+      let cmpBadge = "";
+      if (range.start && range.end && range.end >= range.start) {
+        const s0 = _parseLocalDate(range.start);
+        const e0 = _parseLocalDate(range.end);
+        const days = Math.max(0, Math.round((e0 - s0) / 86400000));
+        const pEnd = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate() - 1);
+        const pStart = new Date(pEnd.getFullYear(), pEnd.getMonth(), pEnd.getDate() - days);
+        const ps = localDateISO(pStart), pe = localDateISO(pEnd);
+        let prevExp = 0;
+        txs.forEach((t) => {
+          if (t.type === "expense" && t.date >= ps && t.date <= pe) prevExp += t.amount;
+        });
+        if (prevExp > 0 && totalExpense > 0) {
+          const diffPct = Math.round(((totalExpense - prevExp) / prevExp) * 100);
+          cmpBadge = `${diffPct >= 0 ? "+" : ""}${diffPct}% vs prd lalu`;
+        }
+      }
+
+      const walletBalances = accounts.map((a) => ({
+        name: a.name,
+        balance: DataStore.computeAccountBalance(txs, a),
+      }));
+
+      const savList = savingsTargets.map((s) => {
+        const saved = Math.max(0, DataStore.computeSavingsBalance(txs, s));
+        const target = Number(s.targetAmount) || 0;
+        const pct = target > 0 ? Math.min(100, Math.round((saved / target) * 100)) : 100;
+        return { name: s.name, saved, target, pct, hasTarget: target > 0 };
+      }).filter((s) => s.saved > 0 || s.hasTarget);
+
+      const dispStart = range.start || earliestTxDate;
+      const dispEnd = range.end || nowIso;
+
+      return {
+        range,
+        dispStart,
+        dispEnd,
+        filtered,
+        totalIncome,
+        totalExpense,
+        net,
+        expCats,
+        incCats,
+        cmpBadge,
+        walletBalances,
+        savList,
+      };
+    }
+
+    function renderPreview() {
+      const r = computeReportData();
+      const includeTx = toggleTxEl.checked;
+      const includeSav = toggleSavEl.checked;
+
+      overlay.querySelector("#cfPdfDateRange").textContent = `${fmtDateShort(r.dispStart)} — ${fmtDateShort(r.dispEnd)}`;
+      overlay.querySelector("#cfPdfPeriodBadge").textContent = r.range.badge;
+      const estTxPages = includeTx && r.filtered.length > 0 ? Math.max(1, Math.ceil(r.filtered.length / 26)) : 0;
+      const totalPages = 1 + estTxPages;
+      overlay.querySelector("#cfPdfPageCount").textContent = `${totalPages} halaman`;
+
+      const expPalette = ["#E07A50", "#B84A24", "#D99B26", "#9A9284"];
+      const incPalette = ["#4E6E46", "#769A6C", "#A7C29E", "#C8DBC2"];
+
+      const topExp = r.expCats.slice(0, 4);
+      const topInc = r.incCats.slice(0, 3);
+      const expLegendHtml = topExp.length
+        ? topExp.map((c, i) => {
+            const pct = r.totalExpense > 0 ? Math.round((c.total / r.totalExpense) * 100) : 0;
+            return `<li><span class="cf-pdf-legend-dot" style="background:${expPalette[i % expPalette.length]};"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1F201D;font-weight:600;">${escapeHtml(c.name)} ${pct}%</span></li>`;
+          }).join("")
+        : `<li style="color:#666158;">Belum ada pengeluaran</li>`;
+
+      const incLegendHtml = topInc.length
+        ? topInc.map((c, i) => {
+            const pct = r.totalIncome > 0 ? Math.round((c.total / r.totalIncome) * 100) : 0;
+            return `<li><span class="cf-pdf-legend-dot" style="background:${incPalette[i % incPalette.length]};"></span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1F201D;font-weight:600;">${escapeHtml(c.name)} ${pct}%</span></li>`;
+          }).join("")
+        : `<li style="color:#666158;">Belum ada pemasukan</li>`;
+
+      const ledgerSource = r.expCats.length ? r.expCats : r.incCats;
+      const isExpenseLedger = r.expCats.length > 0;
+      const ledgerHtml = ledgerSource.length
+        ? ledgerSource.slice(0, 5).map((c) => {
+            const denom = isExpenseLedger ? r.totalExpense : r.totalIncome;
+            const pct = denom > 0 ? Math.round((c.total / denom) * 100) : 0;
+            return `<div class="cf-pdf-ledger-row">
+              <span style="font-weight:600;color:#1F201D;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.name)} <span style="color:#666158;font-weight:400;">(${pct}%)</span></span>
+              <span style="font-weight:600;color:${isExpenseLedger ? "#B84A24" : "#4E6E46"};font-variant-numeric:tabular-nums;white-space:nowrap;">${isExpenseLedger ? "-" : "+"}${fmtRpSpaced(c.total)}</span>
+            </div>`;
+          }).join("")
+        : `<div class="cf-pdf-ledger-row"><span style="color:#666158;">Belum ada transaksi pada periode ini</span><span>-</span></div>`;
+
+      const savHtml = (includeSav && r.savList.length)
+        ? r.savList.slice(0, 2).map((s) => `
+          <div class="cf-pdf-sav-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:9px;">
+              <span style="font-weight:600;color:#4E6E46;">Progres Tabungan · ${escapeHtml(s.name)}</span>
+              <span style="font-family:var(--cf-font-mono);font-size:8.5px;font-weight:600;color:#4E6E46;font-variant-numeric:tabular-nums;">${s.hasTarget ? `${s.pct}%` : fmtRpSpaced(s.saved)}</span>
+            </div>
+            <div class="cf-pdf-sav-bar"><div class="cf-pdf-sav-fill" style="width:${s.pct}%;"></div></div>
+          </div>`).join("")
+        : "";
+
+      const midMs = Math.round((_parseLocalDate(r.dispStart).getTime() + _parseLocalDate(r.dispEnd).getTime()) / 2);
+      const midIso = localDateISO(new Date(midMs));
+
+      overlay.querySelector("#cfPdfA4Preview").innerHTML = `
+        <div class="cf-pdf-a4-top">
+          <div style="min-width:0;">
+            <div class="cf-pdf-brand">
+              <span class="cf-pdf-brand-mark" aria-hidden="true"><i></i></span>
+              <span style="font-family:var(--cf-font-display);font-weight:700;font-size:14px;letter-spacing:-0.01em;color:#1F201D;">CashFlowZ</span>
+            </div>
+            <p style="font-size:10px;font-weight:600;color:#666158;margin:4px 0 0;">${escapeHtml(r.range.subtitle)}</p>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <span style="font-size:10px;font-weight:700;color:#1F201D;display:block;">${escapeHtml(displayUser)}</span>
+            <span style="font-family:var(--cf-font-mono);font-size:8.5px;color:#666158;font-variant-numeric:tabular-nums;display:block;margin-top:2px;">Cetak: ${fmtDateShort(nowIso)}</span>
+          </div>
+        </div>
+
+        <div class="cf-pdf-sum-grid">
+          <div class="cf-pdf-sum-box is-inc">
+            <span class="cf-pdf-sum-lbl">Pemasukan</span>
+            <span class="cf-pdf-sum-val">+${fmtRpSpaced(r.totalIncome)}</span>
+          </div>
+          <div class="cf-pdf-sum-box is-exp">
+            <span class="cf-pdf-sum-lbl">Pengeluaran</span>
+            <span class="cf-pdf-sum-val">-${fmtRpSpaced(r.totalExpense)}</span>
+          </div>
+          <div class="cf-pdf-sum-box is-net">
+            <span class="cf-pdf-sum-lbl" style="color:#666158;">Selisih Bersih</span>
+            <span class="cf-pdf-sum-val" style="font-weight:700;">${r.net >= 0 ? "+" : "-"}${fmtRpSpaced(r.net)}</span>
+          </div>
+        </div>
+
+        <div class="cf-pdf-donut-grid">
+          <div class="cf-pdf-mini-card">
+            <span style="font-family:var(--cf-font-mono);font-size:8px;text-transform:uppercase;letter-spacing:0.06em;color:#B84A24;">Porsi Pengeluaran</span>
+            <div class="cf-pdf-mini-row">
+              ${buildPdfDonutSvg(topExp, r.totalExpense, expPalette)}
+              <ul class="cf-pdf-legend-ul">${expLegendHtml}</ul>
+            </div>
+          </div>
+          <div class="cf-pdf-mini-card">
+            <span style="font-family:var(--cf-font-mono);font-size:8px;text-transform:uppercase;letter-spacing:0.06em;color:#4E6E46;">Porsi Pemasukan</span>
+            <div class="cf-pdf-mini-row">
+              ${buildPdfDonutSvg(topInc, r.totalIncome, incPalette)}
+              <ul class="cf-pdf-legend-ul">${incLegendHtml}</ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="cf-pdf-mini-card" style="gap:4px;">
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+            <span style="font-family:var(--cf-font-mono);font-size:8px;text-transform:uppercase;letter-spacing:0.06em;color:#666158;">Arus Kas Harian</span>
+            ${r.cmpBadge ? `<span style="font-family:var(--cf-font-mono);font-size:8px;color:#4E6E46;font-weight:600;">${escapeHtml(r.cmpBadge)}</span>` : ""}
+          </div>
+          ${buildPdfSparklineSvg(r.filtered, r.dispStart, r.dispEnd, "cfPdfSparkPrev")}
+          <div style="display:flex;align-items:center;justify-content:space-between;font-family:var(--cf-font-mono);font-size:7.5px;color:#666158;font-variant-numeric:tabular-nums;">
+            <span>${fmtDayMon(r.dispStart)}</span>
+            <span>${fmtDayMon(midIso)}</span>
+            <span>${fmtDayMon(r.dispEnd)}</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <span style="font-family:var(--cf-font-mono);font-size:8.5px;text-transform:uppercase;letter-spacing:0.06em;color:#666158;">Saldo Dompet</span>
+          <div class="cf-pdf-wallets-grid">
+            ${r.walletBalances.map((w) => `
+              <div class="cf-pdf-wallet-item">
+                <span style="color:#666158;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(w.name)}</span>
+                <span style="font-weight:600;color:${w.balance < 0 ? "#B84A24" : "#1F201D"};font-variant-numeric:tabular-nums;white-space:nowrap;">${w.balance < 0 ? "-" : ""}${fmtRpSpaced(w.balance)}</span>
+              </div>`).join("")}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:4px;border-bottom:1px solid rgba(31,32,29,0.15);">
+            <span style="font-family:var(--cf-font-mono);font-size:8.5px;text-transform:uppercase;letter-spacing:0.06em;color:#666158;">Ringkasan Kategori</span>
+            <span style="font-family:var(--cf-font-mono);font-size:8.5px;text-transform:uppercase;letter-spacing:0.06em;color:#666158;">Nominal</span>
+          </div>
+          <div style="display:flex;flex-direction:column;">${ledgerHtml}</div>
+        </div>
+
+        ${savHtml}
+
+        <div class="cf-pdf-a4-foot">
+          <span>${includeTx ? `Lampiran: ${r.filtered.length} transaksi di Hal. 2` : "Ringkasan saja (tanpa lampiran)"}</span>
+          <span>Hal. 1 / ${totalPages}</span>
+        </div>
+      `;
+    }
+
+    function showFeedback(msg) {
+      feedbackEl.textContent = msg;
+      feedbackEl.hidden = false;
+      clearTimeout(feedbackEl._t);
+      feedbackEl._t = setTimeout(() => { feedbackEl.hidden = true; }, 3500);
+    }
+
+    overlay.querySelectorAll("[data-pdf-period]").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        activePeriod = pill.getAttribute("data-pdf-period");
+        overlay.querySelectorAll("[data-pdf-period]").forEach((p) => {
+          const on = p === pill;
+          p.classList.toggle("is-active", on);
+          p.setAttribute("aria-selected", String(on));
+        });
+        customPanel.classList.toggle("is-hidden", activePeriod !== "custom");
+        renderPreview();
+      });
+    });
+
+    startEl.addEventListener("change", renderPreview);
+    endEl.addEventListener("change", renderPreview);
+    toggleTxEl.addEventListener("change", renderPreview);
+    toggleSavEl.addEventListener("change", renderPreview);
+
+    overlay.querySelector("#cfPdfBackupBtn").addEventListener("click", () => {
+      DataStore.getAll(username).then((data) => {
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = `cashflow-backup-${todayISO()}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showFeedback("Backup JSON berhasil diunduh.");
+        Toast.success("Backup JSON berhasil diunduh.");
+      }).catch((err) => {
+        console.error("[Setting] backup error:", err);
+        Toast.error("Gagal mengambil data backup.");
+      });
+    });
+
+    overlay.querySelector("#cfPdfImportBtn").addEventListener("click", () => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json";
+      input.style.display = "none";
+      input.onchange = () => {
+        const file = input.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const data = JSON.parse(reader.result);
+            if (!Array.isArray(data.transactions) || !data.categories) {
+              Toast.error("Format backup tidak valid.");
+              return;
+            }
+            const curEmail = String((currentProfile && currentProfile.email) || "").trim().toLowerCase();
+            const bakEmail = String((data.profile && data.profile.email) || "").trim().toLowerCase();
+            if (curEmail && bakEmail && curEmail !== bakEmail) {
+              if (!confirm("Email di file backup (" + bakEmail + ") tidak cocok dengan akun saat ini (" + curEmail + "). Tetap pulihkan?")) return;
+            }
+            const importBtn = overlay.querySelector("#cfPdfImportBtn");
+            if (importBtn) { importBtn.disabled = true; importBtn.textContent = "Memulihkan..."; }
+            Toast.info(`Memulihkan ${data.transactions.length} transaksi dari backup...`);
+            DataStore.restoreAll(username, data).then(() => {
+              Toast.success("Backup berhasil dipulihkan! Memuat ulang...");
+              closePdf();
+              setTimeout(() => location.reload(), 800);
+            }).catch((err) => {
+              console.error("[Setting] restoreAll error:", err);
+              if (importBtn) { importBtn.disabled = false; importBtn.textContent = "Impor"; }
+              Toast.error("Gagal memulihkan backup: " + ((err && err.message) || "Periksa koneksi internet Anda."));
+            });
+          } catch {
+            Toast.error("File backup tidak valid atau rusak.");
+          }
+        };
+        reader.readAsText(file);
+        try { document.body.removeChild(input); } catch (e) {}
+      };
+      document.body.appendChild(input);
+      input.click();
+    });
+
+    overlay.querySelector("#cfPdfCsvBtn").addEventListener("click", () => {
+      const r = computeReportData();
+      const rows = ["date,type,category,subcategory,merchant,account,amount,note"];
+      const escCsv = (str) => {
+        if (str == null) return "";
+        const s = String(str).replace(/"/g, '""');
+        return /[,"\n\r]/.test(s) ? `"${s}"` : s;
+      };
+      r.filtered.forEach((t) => {
+        let accLabel = "";
+        if (t.type === "transfer") {
+          const fromLbl = t.fromSavingsId ? (savMap[t.fromSavingsId] || t.fromSavingsName || "Tabungan") : ((accMap[t.fromAccountId] && accMap[t.fromAccountId].name) || t.fromAccountId || "-");
+          const toLbl = t.toSavingsId ? (savMap[t.toSavingsId] || t.toSavingsName || "Tabungan") : ((accMap[t.toAccountId] && accMap[t.toAccountId].name) || t.toAccountId || "-");
+          accLabel = `${fromLbl} -> ${toLbl}`;
+        } else {
+          accLabel = (accMap[t.accountId] && accMap[t.accountId].name) || t.accountId || "";
+        }
+        rows.push([
+          escCsv(t.date),
+          escCsv(t.type),
+          escCsv(t.categoryName || (t.type === "transfer" ? getTxTitle(t, {}) : "")),
+          escCsv(t.subcategoryName),
+          escCsv(t.merchantName),
+          escCsv(accLabel),
+          t.amount,
+          escCsv(t.note),
+        ].join(","));
+      });
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `CashFlowZ_Laporan_${r.range.badge.replace(/\s+/g, "_")}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      showFeedback(`${a.download} berhasil diunduh.`);
+      Toast.success("File CSV siap diunduh.");
+    });
+
+    overlay.querySelector("#cfPdfDownloadBtn").addEventListener("click", () => {
+      const r = computeReportData();
+      const includeTx = toggleTxEl.checked;
+      const includeSav = toggleSavEl.checked;
+      showFeedback(`Menyiapkan dokumen PDF (${r.range.badge})...`);
+
+      const expPalette = ["#E07A50", "#B84A24", "#D99B26", "#9A9284", "#666158"];
+      const incPalette = ["#4E6E46", "#769A6C", "#A7C29E", "#C8DBC2"];
+      const topExp = r.expCats.slice(0, 5);
+      const topInc = r.incCats.slice(0, 4);
+      const midMs = Math.round((_parseLocalDate(r.dispStart).getTime() + _parseLocalDate(r.dispEnd).getTime()) / 2);
+      const midIso = localDateISO(new Date(midMs));
+
+      const txTableRows = r.filtered.map((t) => {
+        const isInc = t.type === "income";
+        const isTrf = t.type === "transfer";
+        const catObj = catMap[t.categoryId];
+        const label = isTrf
+          ? (getTxTitle(t, {}) || "Transfer")
+          : ((catObj && catObj.name) || t.categoryName || "Lainnya");
+        const subObj = !isTrf && catObj && Array.isArray(catObj.subcategories) && t.subcategoryId
+          ? catObj.subcategories.find((s) => s.id === t.subcategoryId)
+          : null;
+        const subLabel = !isTrf ? (t.subcategoryName || (subObj && subObj.name) || "") : "";
+        const accLabel = isTrf
+          ? `${t.fromSavingsId ? (savMap[t.fromSavingsId] || t.fromSavingsName || "Tabungan") : ((accMap[t.fromAccountId] && accMap[t.fromAccountId].name) || "-")} → ${t.toSavingsId ? (savMap[t.toSavingsId] || t.toSavingsName || "Tabungan") : ((accMap[t.toAccountId] && accMap[t.toAccountId].name) || "-")}`
+          : ((accMap[t.accountId] && accMap[t.accountId].name) || "-");
+        const debetCell = isInc
+          ? `<span class="amt-deb">+${fmtRpSpaced(t.amount)}</span>`
+          : (isTrf ? `<span class="amt-trf">${fmtRpSpaced(t.amount)}</span>` : `<span class="amt-dash">—</span>`);
+        const kreditCell = (!isInc && !isTrf)
+          ? `<span class="amt-kre">-${fmtRpSpaced(t.amount)}</span>`
+          : (isTrf ? `<span class="amt-trf" style="font-size:8.5px;">Transfer</span>` : `<span class="amt-dash">—</span>`);
+        return `<tr>
+          <td class="col-date">${fmtDateShort(t.date)}</td>
+          <td class="col-desc"><strong>${escapeHtml(label)}</strong>${subLabel ? ` <span style="color:#666158;font-weight:500;">› ${escapeHtml(subLabel)}</span>` : ""}${t.note ? ` <span class="tx-note">(${escapeHtml(t.note)})</span>` : ""}</td>
+          <td class="col-acc">${escapeHtml(accLabel)}</td>
+          <td class="col-num">${debetCell}</td>
+          <td class="col-num">${kreditCell}</td>
+        </tr>`;
+      }).join("");
+
+      const printHtml = `<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">
+        <title>CashFlowZ Laporan ${escapeHtml(r.range.badge)}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fira+Code:wght@500&display=swap" rel="stylesheet">
+        <style>
+          @page { size: A4; margin: 12mm; }
+          * { box-sizing: border-box; }
+          body { margin: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; color: #1F201D; background: #fff; font-size: 10.5px; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+          .page-summary { display: block; }
+          .page-appendix { display: block; break-before: page; page-break-before: always; }
+          .hd { display: flex; justify-content: space-between; align-items: flex-start; padding-bottom: 10px; border-bottom: 1.5px solid #E5DFD3; margin-bottom: 11px; }
+          .brand { font-family: "Newsreader", Georgia, serif; font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+          .mark { width: 17px; height: 17px; border-radius: 5px; background: #E07A50; border: 1.2px solid #1F201D; display: inline-flex; align-items: center; justify-content: center; }
+          .mark i { width: 6px; height: 6px; border-radius: 9999px; background: #FCF7EC; display: block; }
+          .sub { color: #666158; font-size: 10.5px; font-weight: 600; margin-top: 2px; }
+          .meta { text-align: right; font-size: 10.5px; }
+          .mono { font-family: "Fira Code", monospace; font-size: 9px; color: #666158; }
+          .sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 11px; }
+          .sbox { border-radius: 9px; padding: 8px 10px; }
+          .sbox.inc { background: #EBF2E7; border: 1px solid rgba(78,110,70,0.2); color: #4E6E46; }
+          .sbox.exp { background: #FBECE4; border: 1px solid rgba(184,74,36,0.2); color: #B84A24; }
+          .sbox.net { background: #FCF7EC; border: 1px solid #E5DFD3; color: #1F201D; }
+          .sval { font-family: "Newsreader", Georgia, serif; font-size: 15px; font-weight: 700; margin-top: 3px; display: block; font-variant-numeric: tabular-nums; }
+          .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+          .card { border-radius: 10px; background: #FCF7EC; border: 1px solid #E5DFD3; padding: 10px 12px; margin-bottom: 10px; break-inside: avoid; page-break-inside: avoid; }
+          .lbl { font-family: "Fira Code", monospace; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #666158; display: block; margin-bottom: 5px; }
+          .drow { display: flex; align-items: center; gap: 10px; }
+          ul { list-style: none; margin: 0; padding: 0; font-size: 10px; display: flex; flex-direction: column; gap: 3px; }
+          li { display: flex; align-items: center; gap: 5px; }
+          .dot { width: 7px; height: 7px; border-radius: 9999px; display: inline-block; flex-shrink: 0; }
+          .wgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 20px; }
+          .witem { display: flex; justify-content: space-between; font-size: 10.5px; }
+          table { width: 100%; border-collapse: collapse; font-size: 10px; }
+          thead { display: table-header-group; }
+          tr { break-inside: avoid; page-break-inside: avoid; }
+          th { text-align: left; font-family: "Fira Code", monospace; font-size: 8.5px; text-transform: uppercase; letter-spacing: 0.05em; color: #666158; padding: 7px 6px; border-bottom: 1.5px solid #1F201D; background: #FCF7EC; }
+          th.col-num { text-align: right; }
+          td { padding: 6px; border-bottom: 1px dashed #E5DFD3; vertical-align: top; }
+          tbody tr:nth-child(even) { background: #FDFBF7; }
+          .col-date { white-space: nowrap; color: #666158; font-family: "Fira Code", monospace; font-size: 9px; width: 74px; }
+          .col-acc { white-space: nowrap; color: #666158; width: 96px; }
+          .col-num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; width: 98px; }
+          .tx-note { color: #666158; }
+          .amt-deb { font-weight: 700; color: #4E6E46; }
+          .amt-kre { font-weight: 700; color: #B84A24; }
+          .amt-trf { font-weight: 600; color: #666158; }
+          .amt-dash { color: #B8B2A6; }
+          .dk-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+          .dk-box { border-radius: 9px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; }
+          .dk-box.deb { background: #EBF2E7; border: 1px solid rgba(78,110,70,0.22); color: #4E6E46; }
+          .dk-box.kre { background: #FBECE4; border: 1px solid rgba(184,74,36,0.22); color: #B84A24; }
+          .dk-val { font-family: "Newsreader", Georgia, serif; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+          tfoot td { border-top: 1.5px solid #1F201D; border-bottom: none; background: #FCF7EC; font-weight: 700; padding: 8px 6px; }
+          .sav { border-radius: 8px; background: #EBF2E7; border: 1px solid rgba(78,110,70,0.2); padding: 7px 10px; margin-top: 6px; }
+          .bar { height: 5px; background: #fff; border-radius: 9999px; overflow: hidden; margin-top: 4px; border: 1px solid rgba(78,110,70,0.2); }
+          .fill { height: 100%; background: #4E6E46; }
+        </style></head><body>
+        <section class="page-summary">
+          <div class="hd">
+            <div>
+              <div class="brand"><span class="mark"><i></i></span> CashFlowZ</div>
+              <div class="sub">${escapeHtml(r.range.subtitle)} · ${fmtDateShort(r.dispStart)} — ${fmtDateShort(r.dispEnd)}</div>
+            </div>
+            <div class="meta">
+              <strong>${escapeHtml(displayUser)}</strong><br>
+              <span class="mono">Cetak: ${fmtDateShort(nowIso)}</span>
+            </div>
+          </div>
+          <div class="sum">
+            <div class="sbox inc"><span class="mono" style="color:#4E6E46;">PEMASUKAN</span><span class="sval">+${fmtRpSpaced(r.totalIncome)}</span></div>
+            <div class="sbox exp"><span class="mono" style="color:#B84A24;">PENGELUARAN</span><span class="sval">-${fmtRpSpaced(r.totalExpense)}</span></div>
+            <div class="sbox net"><span class="mono">SELISIH BERSIH</span><span class="sval">${r.net >= 0 ? "+" : "-"}${fmtRpSpaced(r.net)}</span></div>
+          </div>
+          <div class="row2">
+            <div class="card" style="margin:0;">
+              <span class="lbl" style="color:#B84A24;">Porsi Pengeluaran</span>
+              <div class="drow">
+                ${buildPdfDonutSvg(topExp, r.totalExpense, expPalette)}
+                <ul>${topExp.map((c, i) => `<li><span class="dot" style="background:${expPalette[i % expPalette.length]}"></span><span>${escapeHtml(c.name)} (${r.totalExpense > 0 ? Math.round((c.total / r.totalExpense) * 100) : 0}%)</span></li>`).join("") || "<li>Belum ada pengeluaran</li>"}</ul>
+              </div>
+            </div>
+            <div class="card" style="margin:0;">
+              <span class="lbl" style="color:#4E6E46;">Porsi Pemasukan</span>
+              <div class="drow">
+                ${buildPdfDonutSvg(topInc, r.totalIncome, incPalette)}
+                <ul>${topInc.map((c, i) => `<li><span class="dot" style="background:${incPalette[i % incPalette.length]}"></span><span>${escapeHtml(c.name)} (${r.totalIncome > 0 ? Math.round((c.total / r.totalIncome) * 100) : 0}%)</span></li>`).join("") || "<li>Belum ada pemasukan</li>"}</ul>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:baseline;">
+              <span class="lbl">Arus Kas Harian</span>
+              ${r.cmpBadge ? `<span class="mono" style="color:#4E6E46;font-weight:600;">${escapeHtml(r.cmpBadge)}</span>` : ""}
+            </div>
+            ${buildPdfSparklineSvg(r.filtered, r.dispStart, r.dispEnd, "cfPdfSparkPrint")}
+            <div style="display:flex;justify-content:space-between;margin-top:4px;" class="mono">
+              <span>${fmtDayMon(r.dispStart)}</span><span>${fmtDayMon(midIso)}</span><span>${fmtDayMon(r.dispEnd)}</span>
+            </div>
+          </div>
+          <div class="card">
+            <span class="lbl">Saldo Dompet</span>
+            <div class="wgrid">${r.walletBalances.map((w) => `<div class="witem"><span style="color:#666158;">${escapeHtml(w.name)}</span><strong style="color:${w.balance < 0 ? "#B84A24" : "#1F201D"};">${w.balance < 0 ? "-" : ""}${fmtRpSpaced(w.balance)}</strong></div>`).join("")}</div>
+          </div>
+          <div class="card">
+            <span class="lbl">Ringkasan Kategori</span>
+            <table><thead><tr><th>Kategori</th><th class="col-num">Nominal</th></tr></thead><tbody>
+              ${(r.expCats.length ? r.expCats : r.incCats).slice(0, 8).map((c) => {
+                const isExp = r.expCats.length > 0;
+                const denom = isExp ? r.totalExpense : r.totalIncome;
+                const pct = denom > 0 ? Math.round((c.total / denom) * 100) : 0;
+                return `<tr><td><strong>${escapeHtml(c.name)}</strong> <span style="color:#666158;">(${pct}%)</span></td><td class="col-num" style="font-weight:600;color:${isExp ? "#B84A24" : "#4E6E46"};">${isExp ? "-" : "+"}${fmtRpSpaced(c.total)}</td></tr>`;
+              }).join("") || `<tr><td colspan="2" style="color:#666158;">Belum ada data kategori.</td></tr>`}
+            </tbody></table>
+          </div>
+          ${(includeSav && r.savList.length) ? `<div class="card"><span class="lbl" style="color:#4E6E46;">Progres Tabungan</span>${r.savList.slice(0, 3).map((s) => `<div class="sav"><div style="display:flex;justify-content:space-between;font-size:10px;"><strong>${escapeHtml(s.name)}</strong><span>${fmtRpSpaced(s.saved)}${s.hasTarget ? ` / ${fmtRpSpaced(s.target)} (${s.pct}%)` : ""}</span></div><div class="bar"><div class="fill" style="width:${s.pct}%;"></div></div></div>`).join("")}</div>` : ""}
+        </section>
+        ${(includeTx && r.filtered.length) ? `<section class="page-appendix">
+          <div class="hd">
+            <div>
+              <div class="brand">Lampiran Transaksi</div>
+              <div class="sub">${r.filtered.length} transaksi · ${fmtDateShort(r.dispStart)} — ${fmtDateShort(r.dispEnd)}</div>
+            </div>
+            <div class="meta"><span class="mono">${escapeHtml(displayUser)}</span></div>
+          </div>
+          <div class="dk-strip">
+            <div class="dk-box deb"><span class="mono" style="color:#4E6E46;">TOTAL DEBET (MASUK)</span><span class="dk-val">+${fmtRpSpaced(r.totalIncome)}</span></div>
+            <div class="dk-box kre"><span class="mono" style="color:#B84A24;">TOTAL KREDIT (KELUAR)</span><span class="dk-val">-${fmtRpSpaced(r.totalExpense)}</span></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Kategori &amp; Catatan</th>
+                <th>Dompet</th>
+                <th class="col-num" style="color:#4E6E46;">Debet</th>
+                <th class="col-num" style="color:#B84A24;">Kredit</th>
+              </tr>
+            </thead>
+            <tbody>${txTableRows}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">Total Periode</td>
+                <td class="col-num" style="color:#4E6E46;">+${fmtRpSpaced(r.totalIncome)}</td>
+                <td class="col-num" style="color:#B84A24;">-${fmtRpSpaced(r.totalExpense)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </section>` : ""}
+      </body></html>`;
+
+      const oldFrame = document.getElementById("cfPdfPrintFrame");
+      if (oldFrame) oldFrame.remove();
+      const iframe = document.createElement("iframe");
+      iframe.id = "cfPdfPrintFrame";
+      iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden;";
+      document.body.appendChild(iframe);
+      const doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(printHtml);
+      doc.close();
+      setTimeout(() => {
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (err) {
+          console.error("[Export] Print error:", err);
+          Toast.error("Gagal membuka dialog cetak PDF.");
+        }
+        setTimeout(() => { try { iframe.remove(); } catch (e) {} }, 60000);
+      }, 350);
+    });
+
+    renderPreview();
   }
 
   // ================= Account management modal =================
@@ -954,7 +1666,7 @@ const SettingView = (function () {
     render();
   }
 
-  function exportPDF(w, username, txs, accounts, categories, savingsTargets) {
+  async function exportPDF(w, username, txs, accounts, categories, savingsTargets) {
     const startEl = document.getElementById("exportStart");
     const endEl = document.getElementById("exportEnd");
     const accEl = document.getElementById("exportAccount");
@@ -1056,6 +1768,7 @@ const SettingView = (function () {
     const chartDates = Object.keys(byDate).sort((a, b) => new Date(a) - new Date(b));
 
     // Build chart in hidden canvas, get base64
+    await ensureChartJs();
     const chartWrap = document.createElement("div");
     chartWrap.style.cssText = "position:fixed;left:-9999px;top:0;z-index:-1;";
     chartWrap.innerHTML = '<canvas id="_pdfChart" width="800" height="300"></canvas>';

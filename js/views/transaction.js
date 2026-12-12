@@ -188,7 +188,7 @@ const TransactionView = (function () {
         </section>
 
         <section class="cfm-section" style="gap:16px;">
-          <div id="txListContainer" class="cfm-tx-groups"></div>
+          <div id="txListContainer" class="cfm-tx-groups">${renderSkeletonRows()}</div>
         </section>
       </div>`;
 
@@ -198,18 +198,6 @@ const TransactionView = (function () {
         if (window.ProfileDrawer) window.ProfileDrawer.open();
       });
     }
-
-    DataStore.getProfile(username).then((profile) => {
-      const name = (profile && profile.name) || "User";
-      const avatarEl = document.getElementById("cfmTxAvatarCircle");
-      if (avatarEl) {
-        if (profile && profile.photo) {
-          avatarEl.innerHTML = `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(name)}">`;
-        } else {
-          avatarEl.textContent = name.charAt(0).toUpperCase();
-        }
-      }
-    }).catch(() => {});
 
     const searchInput = document.getElementById("searchInput");
     if (searchInput) searchInput.addEventListener("input", (e) => { filters.search = e.target.value.trim().toLowerCase(); currentPage = 1; renderList(); });
@@ -234,21 +222,38 @@ const TransactionView = (function () {
     if (categorySel) categorySel.addEventListener("change", (e) => { filters.category = e.target.value; currentPage = 1; renderList(); });
 
     if (window.CFSelect) CFSelect.enhanceAll(root);
-    loadAndRender(username);
+
+    DataStore.getProfile(username).then((profile) => {
+      const name = (profile && profile.name) || "User";
+      const avatarEl = document.getElementById("cfmTxAvatarCircle");
+      if (avatarEl) {
+        if (profile && profile.photo) {
+          avatarEl.innerHTML = `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(name)}">`;
+        } else {
+          avatarEl.textContent = name.charAt(0).toUpperCase();
+        }
+      }
+    }).catch(() => {});
+
+    refreshList(username, true);
+  }
+
+  function renderSkeletonRows() {
+    return Array.from({ length: 5 }, () => `
+      <div class="skeleton-row">
+        <div class="skeleton skeleton-circle"></div>
+        <div class="skeleton-lines">
+          <div class="skeleton skeleton-line w80"></div>
+          <div class="skeleton skeleton-line w50"></div>
+        </div>
+        <div class="skeleton skeleton-amount"></div>
+      </div>`).join("");
   }
 
   function refreshList(username, skipSkeleton) {
     const container = document.getElementById("txListContainer");
     if (!skipSkeleton && container) {
-      container.innerHTML = Array.from({ length: 5 }, () => `
-        <div class="skeleton-row">
-          <div class="skeleton skeleton-circle"></div>
-          <div class="skeleton-lines">
-            <div class="skeleton skeleton-line w80"></div>
-            <div class="skeleton skeleton-line w50"></div>
-          </div>
-          <div class="skeleton skeleton-amount"></div>
-        </div>`).join("");
+      container.innerHTML = renderSkeletonRows();
     }
     Promise.all([DataStore.getTransactions(username), DataStore.getAccounts(username), DataStore.getCategories(username)])
       .then(([tx, accounts, categories]) => {
@@ -490,7 +495,7 @@ const TransactionView = (function () {
       }
     }
     if (container) container.innerHTML = html;
-    refreshIcons();
+    if (!isMobileLayout()) refreshIcons();
     if (container) wireTxRowActions(container, cache.username, cache.accounts, cache.categories);
     if (showPagination && container) {
       const prev = document.getElementById("pgPrev");

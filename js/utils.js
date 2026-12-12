@@ -4,7 +4,7 @@ function loadScript(src) {
   _loadedScripts.add(src);
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src + (src.includes("?") ? "&" : "?") + "v=67";
+    s.src = src + (src.includes("?") ? "&" : "?") + "v=68";
     s.onload = resolve;
     s.onerror = () => { _loadedScripts.delete(src); reject(new Error("Gagal load " + src)); };
     document.body.appendChild(s);

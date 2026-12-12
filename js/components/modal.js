@@ -1,4 +1,6 @@
 const Modal = (function () {
+  let _swapIn = false;
+
   function open(innerHtml, opts) {
     opts = opts || {};
     const ov = document.getElementById("modalOverlay");
@@ -6,14 +8,38 @@ const Modal = (function () {
     const box = document.getElementById("modalBox");
     if (!box) return;
     ov.classList.toggle("modal-sm", !!opts.small);
+    ov.classList.remove("closing", "swapping");
+    box.classList.remove("is-swap-in");
+    if (_swapIn) {
+      ov.classList.add("is-swapped");
+    } else {
+      ov.classList.remove("is-swapped");
+    }
     box.innerHTML = innerHtml;
     box.scrollTop = 0;
     ov.classList.add("open");
+    if (_swapIn) {
+      _swapIn = false;
+      void box.offsetWidth;
+      box.classList.add("is-swap-in");
+    }
     refreshIcons();
     if (window.CFSelect && window.innerWidth <= 900) {
       CFSelect.enhanceAll(box);
     }
     document.body.style.overflow = "hidden";
+  }
+  function swap(nextFn) {
+    const ov = document.getElementById("modalOverlay");
+    if (!ov || !ov.classList.contains("open")) {
+      if (typeof nextFn === "function") nextFn();
+      return;
+    }
+    ov.classList.add("swapping");
+    setTimeout(() => {
+      _swapIn = true;
+      if (typeof nextFn === "function") nextFn();
+    }, 170);
   }
   function close(cb) {
     const ov = document.getElementById("modalOverlay");
@@ -23,7 +49,7 @@ const Modal = (function () {
       callback && callback();
       return;
     }
-    ov.classList.remove("open");
+    ov.classList.remove("open", "is-swapped");
     ov.classList.add("closing");
     setTimeout(() => {
       ov.classList.remove("closing");
@@ -51,6 +77,6 @@ const Modal = (function () {
     if (e.target.id === "modalOverlay") close();
   });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-  return { open, close, confirmDialog };
+  return { open, close, swap, confirmDialog };
 })();
 

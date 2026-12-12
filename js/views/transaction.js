@@ -120,15 +120,14 @@ const TransactionView = (function () {
             <table class="cft-table">
               <thead>
                 <tr>
-                  <th>Tanggal</th>
+                  <th>Waktu</th>
                   <th>Kategori</th>
-                  <th>Catatan</th>
                   <th>Akun</th>
                   <th>Nominal</th>
                 </tr>
               </thead>
               <tbody id="txListContainer" class="cft-tbody">
-                <tr><td colspan="5" style="padding:32px;text-align:center;color:var(--cf-muted);font-size:13px;">Memuat transaksi...</td></tr>
+                <tr><td colspan="4" style="padding:32px;text-align:center;color:var(--cf-muted);font-size:13px;">Memuat transaksi...</td></tr>
               </tbody>
             </table>
             <div id="cftPagination"></div>
@@ -322,7 +321,7 @@ const TransactionView = (function () {
     if (!skipSkeleton && container) {
       container.innerHTML = isMobileLayout()
         ? renderSkeletonRows()
-        : `<tr><td colspan="5" style="padding:28px;text-align:center;color:var(--cf-muted);font-size:13px;">Memuat transaksi...</td></tr>`;
+        : `<tr><td colspan="4" style="padding:28px;text-align:center;color:var(--cf-muted);font-size:13px;">Memuat transaksi...</td></tr>`;
     }
     Promise.all([DataStore.getTransactions(username), DataStore.getAccounts(username), DataStore.getCategories(username)])
       .then(([tx, accounts, categories]) => {
@@ -427,7 +426,7 @@ const TransactionView = (function () {
               <p style="margin:0;font-family:var(--cf-font-display);font-size:20px;font-weight:600;color:var(--cf-ink);">Belum ada transaksi.</p>
               <p class="cfm-subbox-note">Tambahkan transaksi pertamamu menggunakan tombol + di bawah.</p>
             </div>`
-          : `<tr><td colspan="5" style="padding:40px 20px;text-align:center;">
+          : `<tr><td colspan="4" style="padding:40px 20px;text-align:center;">
               <p style="margin:0 0 6px;font-family:var(--cf-font-display);font-size:20px;font-weight:600;color:var(--cf-ink);">Belum ada transaksi.</p>
               <p style="margin:0;font-size:13px;color:var(--cf-muted);">Klik Catat Baru di sidebar untuk menambahkan transaksi pertamamu.</p>
             </td></tr>`;
@@ -452,7 +451,7 @@ const TransactionView = (function () {
           }
         } else {
           container.innerHTML = `
-            <tr><td colspan="5" style="padding:40px 20px;text-align:center;">
+            <tr><td colspan="4" style="padding:40px 20px;text-align:center;">
               <p style="margin:0 0 6px;font-family:var(--cf-font-display);font-size:20px;font-weight:600;color:var(--cf-ink);">Tidak ditemukan.</p>
               <p style="margin:0 0 14px;font-size:13px;color:var(--cf-muted);">Coba ubah kata kunci pencarian atau filter yang digunakan.</p>
               <button type="button" id="cftResetTxFilters" class="cfm-pg-btn" style="background:var(--cf-accent);border-color:var(--cf-ink);color:#1F201D;padding:8px 16px;">Reset Filter</button>
@@ -563,30 +562,37 @@ const TransactionView = (function () {
           const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
           const acc = accountsById[t.accountId] || accountsById[t.fromAccountId];
           const accName = acc ? acc.name : "Akun";
-          const timeStr = formatTxTime(t.createdAt);
-          const dateLabel = formatShortDateUpper(t.date);
-          const dateCell = `${dateLabel.charAt(0) + dateLabel.slice(1).toLowerCase()}${timeStr ? " · " + timeStr : ""}`;
-          const noteStr = formatTxSubNote(t) || "—";
+          const timeStr = formatTxTime(t.createdAt) || "—";
+          const noteStr = formatTxSubNote(t);
           const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
           const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
           const selectedCls = t.id === selectedTxId ? " is-selected" : "";
+          const tlPos = g.items.length > 1
+            ? (idx === 0 ? "is-top" : (idx === g.items.length - 1 ? "is-bot" : "is-mid"))
+            : "";
+          const tlLine = tlPos ? `<span aria-hidden="true" class="cft-tl-line ${tlPos}"></span>` : "";
           return `
             <tr data-id="${escapeHtml(t.id)}" class="cft-tx-row${selectedCls}">
-              <td class="cft-cell-date">${escapeHtml(dateCell)}</td>
+              <td class="cft-cell-date">
+                ${tlLine}
+                <div class="cft-tl-wrap">
+                  <span class="cft-tl-dot ${amtClass}"></span>
+                  <span>${escapeHtml(timeStr)}</span>
+                </div>
+              </td>
               <td>
                 <div class="cft-cell-cat">
                   <span class="cfd-circle-icon ${tints[idx % tints.length]}"><span aria-hidden="true">${escapeHtml(cat.emoji || "💳")}</span></span>
-                  <span class="cft-cell-cat-name">${escapeHtml(cat.name)}</span>
+                  <span class="cft-cell-cat-name">${escapeHtml(cat.name)}${noteStr ? ` <span class="cft-cell-cat-sub">· ${escapeHtml(noteStr)}</span>` : ""}</span>
                 </div>
               </td>
-              <td class="cft-cell-note">${escapeHtml(noteStr)}</td>
               <td><span class="cft-acc-pill">${escapeHtml(accName)}</span></td>
               <td class="cft-cell-amt ${amtClass}">${sign}${formatRupiahSpaced(t.amount)}</td>
             </tr>`;
         }).join("");
         return `
           <tr class="cft-group-hdr">
-            <td colspan="4">${formatShortDateUpper(g.date)} ${escapeHtml(yearStr)} · ${g.items.length} CATATAN</td>
+            <td colspan="3">${formatShortDateUpper(g.date)} ${escapeHtml(yearStr)} · ${g.items.length} TRANSAKSI</td>
             <td class="cft-group-net ${netClass}">${netSign}${formatRupiahSpaced(g.net)}</td>
           </tr>
           ${rowsHtml}`;
@@ -703,6 +709,12 @@ const TransactionView = (function () {
 
     const noteText = formatTxSubNote(t) || "—";
     const isPending = Boolean(t.pendingSync);
+    const photoUrl = t.strukUrl || t.attachment || "";
+    const photoHtml = photoUrl ? `
+      <div class="cft-det-photo-wrap">
+        <span class="cfd-mono-xs" style="display:block;margin-bottom:6px;">FOTO STRUK</span>
+        <img src="${escapeHtml(photoUrl)}" alt="Foto struk transaksi" class="cft-det-photo-thumb tx-attachment-link" loading="lazy" data-src="${escapeHtml(photoUrl)}" data-name="Foto Struk">
+      </div>` : "";
 
     panel.innerHTML = `
       <div class="cft-det-head">
@@ -756,6 +768,8 @@ const TransactionView = (function () {
       </div>
 
       <p class="cft-det-audit">Dibuat: ${escapeHtml(createdStr)} · ${escapeHtml(updatedStr)}</p>
+
+      ${photoHtml}
 
       <div class="cft-det-actions">
         <button type="button" id="cftEditTxBtn" class="cft-det-btn is-edit">

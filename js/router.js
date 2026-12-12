@@ -158,3 +158,28 @@ window.openAddTransaction = async function (defaultType, extraOpts) {
     Toast.error("Gagal memuat data akun.");
   }
 };
+
+window.openAddWithAI = async function () {
+  const session = currentSession || SessionStore.get();
+  if (!session) return;
+  if (typeof AITxModal === "undefined") {
+    try {
+      await loadScript("js/modals/ai-transaction.js");
+    } catch (e) {
+      console.error("[Router] Gagal load modal AI:", e);
+      Toast.error("Gagal membuka fitur AI.");
+      return;
+    }
+  }
+  try {
+    const accounts = await DataStore.getAccounts(session.username);
+    if (accounts.length === 0) {
+      Toast.error("Tambahkan akun terlebih dahulu di Manajemen Akun (buka lewat menu profil).");
+      return;
+    }
+    AITxModal.open(session.username);
+  } catch (err) {
+    console.error("[Router] getAccounts error:", err);
+    Toast.error("Gagal memuat data akun.");
+  }
+};

@@ -10,7 +10,7 @@
    Exposed globally as window.FBAuth so classic (non-module) scripts —
    js/auth.js in particular — can call it.
    ========================================================================== */
-import { auth } from "./firebase-config.js?v=58";
+import { auth } from "./firebase-config.js?v=88";
 import {
   signInWithEmailAndPassword,
   signOut,
@@ -20,7 +20,7 @@ import {
   browserSessionPersistence,
   sendPasswordResetEmail,
   updateProfile,
-} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
 // Signs in with email+password. The account must already exist in Firebase
 // Authentication (create it in Firebase Console -> Authentication -> Users

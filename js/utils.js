@@ -4,7 +4,7 @@ function loadScript(src) {
   _loadedScripts.add(src);
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src + (src.includes("?") ? "&" : "?") + "v=68";
+    s.src = src + (src.includes("?") ? "&" : "?") + "v=95";
     s.onload = resolve;
     s.onerror = () => { _loadedScripts.delete(src); reject(new Error("Gagal load " + src)); };
     document.body.appendChild(s);
@@ -304,6 +304,92 @@ function txRowHtml(t, catMap, accountsById) {
     </div>`;
 }
 
+const CLOUDINARY_UPLOAD_URL = "https://api.cloudinary.com/v1_1/lta3np2m/image/upload";
+const CLOUDINARY_UPLOAD_PRESET = "struk_unsigned";
+
+function compressImageFile(file, maxSide, quality) {
+  maxSide = maxSide || 1600;
+  quality = quality || 0.8;
+  return new Promise((resolve, reject) => {
+    if (!file || !file.type || !file.type.startsWith("image/")) {
+      reject(new Error("Hanya file gambar yang diperbolehkan."));
+      return;
+    }
+    const drawAndExport = (imgSource, width, height, cleanup) => {
+      try {
+        const maxDim = Math.max(width, height);
+        const scale = maxDim > maxSide ? maxSide / maxDim : 1;
+        const targetW = Math.max(1, Math.round(width * scale));
+        const targetH = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(imgSource, 0, 0, targetW, targetH);
+        if (cleanup) cleanup();
+        canvas.toBlob((blob) => {
+          if (!blob || blob.size >= file.size) {
+            resolve(file);
+            return;
+          }
+          const base = (file.name || "struk").replace(/\.[^.]+$/, "");
+          try {
+            resolve(new File([blob], base + ".jpg", { type: "image/jpeg" }));
+          } catch (e) {
+            blob.name = base + ".jpg";
+            resolve(blob);
+          }
+        }, "image/jpeg", quality);
+      } catch (err) {
+        if (cleanup) cleanup();
+        reject(err);
+      }
+    };
+
+    if (typeof createImageBitmap === "function") {
+      createImageBitmap(file).then((bitmap) => {
+        drawAndExport(bitmap, bitmap.width, bitmap.height, () => bitmap.close());
+      }).catch(() => fallbackLoad());
+    } else {
+      fallbackLoad();
+    }
+
+    function fallbackLoad() {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => drawAndExport(img, img.naturalWidth || img.width, img.naturalHeight || img.height, () => URL.revokeObjectURL(url));
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Gagal membaca file gambar.")); };
+      img.src = url;
+    }
+  });
+}
+
+async function uploadStrukToCloudinary(file) {
+  const fd = new FormData();
+  fd.append("file", file, file.name || "struk.jpg");
+  fd.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+  const res = await fetch(CLOUDINARY_UPLOAD_URL, { method: "POST", body: fd });
+  if (!res.ok) throw new Error("Upload gagal (" + res.status + ")");
+  const data = await res.json();
+  if (!data || !data.secure_url) throw new Error("Respon upload tidak valid.");
+  return data.secure_url;
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || "");
+      const idx = res.indexOf(",");
+      resolve(idx !== -1 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(new Error("Gagal membaca file."));
+    reader.readAsDataURL(blob);
+  });
+}
+
 function openPhotoViewer(dataUrl, fileName) {
   const overlay = document.createElement("div");
   overlay.className = "photo-viewer";
@@ -410,11 +496,12 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
         <p class="tx-ledger-note-text">${escapeHtml(t.note)}</p>
       </div>` : "";
 
-    const photoHtml = t.attachment ? `
+    const photoUrl = t.strukUrl || t.attachment || "";
+    const photoHtml = photoUrl ? `
       <div class="tx-ledger-attach">
-        <div class="tx-ledger-attach-head"><span class="tx-ledger-attach-title"><i data-lucide="camera"></i> Lampiran</span><span class="tx-ledger-attach-name">${escapeHtml(t.attachmentName || "lampiran.jpg")}</span></div>
+        <div class="tx-ledger-attach-head"><span class="tx-ledger-attach-title"><i data-lucide="camera"></i> Lampiran</span><span class="tx-ledger-attach-name">${escapeHtml(t.attachmentName || "Foto Struk")}</span></div>
         <div class="tx-ledger-attach-frame">
-          <img src="${t.attachment}" alt="${escapeHtml(t.attachmentName || "Foto")}" class="tx-ledger-attach-img tx-attachment-link" loading="lazy" data-src="${t.attachment}" data-name="${escapeHtml(t.attachmentName || "Foto")}">
+          <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(t.attachmentName || "Foto")}" class="tx-ledger-attach-img tx-attachment-link" loading="lazy" data-src="${escapeHtml(photoUrl)}" data-name="${escapeHtml(t.attachmentName || "Foto Struk")}">
         </div>
       </div>` : "";
 
@@ -445,9 +532,9 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
       dlRows += `<div class="cfm-receipt-dl-row"><dt>Sinkronisasi</dt><dd>${syncBadge}</dd></div>`;
       dlRows += `<div class="cfm-receipt-dl-row"><dt>Diubah</dt><dd style="font-family:var(--cf-font-mono);font-size:10.5px;font-weight:500;color:var(--cf-muted);">${escapeHtml(updatedStr)}</dd></div>`;
 
-      const attachMobile = t.attachment ? `
+      const attachMobile = photoUrl ? `
         <div class="tx-ledger-attach-frame" style="border-radius:12px;overflow:hidden;border:1px solid var(--cf-border);">
-          <img src="${t.attachment}" alt="${escapeHtml(t.attachmentName || "Foto")}" class="tx-attachment-link" loading="lazy" data-src="${t.attachment}" data-name="${escapeHtml(t.attachmentName || "Foto")}" style="width:100%;max-height:160px;object-fit:cover;display:block;cursor:pointer;">
+          <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(t.attachmentName || "Foto Struk")}" class="tx-attachment-link" loading="lazy" data-src="${escapeHtml(photoUrl)}" data-name="${escapeHtml(t.attachmentName || "Foto Struk")}" style="width:100%;max-height:160px;object-fit:cover;display:block;cursor:pointer;">
         </div>` : "";
 
       html = `
@@ -573,14 +660,14 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
       Modal.close(() => {
         if (typeof TxModal === "undefined") {
           loadScript("js/modals/transaction.js").then(() => {
-            TxModal.confirmDelete(username, t, onChanged);
+            TxModal.confirmDelete(username, t, onChanged, { skipConfirm: isMobile });
           }).catch((e) => {
             console.error("[TxDetail] load modal error:", e);
             Toast.error("Gagal memuat form transaksi.");
           });
           return;
         }
-        TxModal.confirmDelete(username, t, onChanged);
+        TxModal.confirmDelete(username, t, onChanged, { skipConfirm: isMobile });
       });
     };
   }).catch((err) => {

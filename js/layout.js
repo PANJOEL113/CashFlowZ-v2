@@ -201,12 +201,8 @@ const Layout = (function () {
           </span>
           <p class="cf-catat-prompt">Ada transaksi <em>baru?</em></p>
 
-          <button id="catat-btn" type="button" class="cf-catat-btn">
-            <span class="cf-catat-plus-wrap">
-              <span class="cf-catat-plus material-symbols-outlined" aria-hidden="true">add</span>
-            </span>
+          <button id="catat-btn" type="button" class="cf-catat-btn" style="justify-content:center;">
             <span>Catat Baru</span>
-            <span class="cf-catat-kbd">N</span>
           </button>
         </div>
 
@@ -1264,8 +1260,23 @@ const QuickPickSheet = (function () {
           </button>
         </div>
 
-        <div class="cfd-qp-foot">
-          <span class="cfd-qp-esc cfd-only-desktop"><kbd>Esc</kbd><span>untuk menutup</span></span>
+        <button type="button" id="cfQuickPickAI" class="cf-qp-ai-card">
+          <div class="cf-qp-ai-left">
+            <span class="cf-qp-ai-icon">
+              <span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">auto_awesome</span>
+            </span>
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;text-align:left;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="font-family:var(--cf-font-display);font-weight:600;font-size:18px;line-height:22px;color:var(--cf-ink);">Tambah dengan AI</span>
+                <span class="cf-qp-ai-badge">AI</span>
+              </div>
+              <span style="font-family:var(--cf-font-body);font-size:12px;line-height:16px;color:var(--cf-muted);">ketik bebas atau tempel struk, otomatis tercatat</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined cf-qp-ai-arrow" style="font-size:18px;" aria-hidden="true">arrow_forward</span>
+        </button>
+
+        <div class="cfd-qp-foot" style="justify-content:flex-end;">
           <button type="button" id="cfQuickPickCancel" class="cfm-qp-cancel">Batal</button>
         </div>
       </section>`;
@@ -1287,6 +1298,16 @@ const QuickPickSheet = (function () {
         }
       });
     });
+
+    const aiPickBtn = document.getElementById("cfQuickPickAI");
+    if (aiPickBtn) {
+      aiPickBtn.addEventListener("click", () => {
+        close();
+        if (typeof window.openAddWithAI === "function") {
+          window.openAddWithAI();
+        }
+      });
+    }
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && _open) close();

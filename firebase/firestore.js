@@ -1,8 +1,8 @@
-import { db } from "./firebase-config.js?v=58";
+import { db } from "./firebase-config.js?v=88";
 import {
   doc, getDoc, setDoc, updateDoc, onSnapshot,
   collection, query, orderBy, getDocs, deleteDoc, writeBatch,
-} from "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
 function userDocRef(username) { return doc(db, "users", username); }
 function txCollRef(username) { return collection(db, "users", username, "transactions"); }

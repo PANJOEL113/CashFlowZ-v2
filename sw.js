@@ -1,6 +1,6 @@
-const CACHE_NAME = "cashflowz-v101";
+const CACHE_NAME = "cashflowz-v133";
 const DYNAMIC_CACHE = "cashflowz-dynamic-v2";
-const ASSET_VER = "68";
+const ASSET_VER = "95";
 
 const JS_ASSETS = [
   `/js/storage.js?v=58`,
@@ -8,7 +8,7 @@ const JS_ASSETS = [
   `/js/charts.js?v=58`,
   `/js/components/loading-screen.js?v=58`,
   `/js/components/toast.js?v=58`,
-  `/js/components/modal.js?v=58`,
+  `/js/components/modal.js?v=${ASSET_VER}`,
   `/js/components/period-filter.js?v=58`,
   `/js/components/sort-filter.js?v=58`,
   `/js/views/dashboard.js?v=${ASSET_VER}`,
@@ -18,8 +18,9 @@ const JS_ASSETS = [
   `/js/views/profile.js?v=${ASSET_VER}`,
   `/js/views/setting.js?v=${ASSET_VER}`,
   `/js/modals/transaction.js?v=${ASSET_VER}`,
-  `/js/layout.js?v=${ASSET_VER}`,
-  `/js/router.js?v=60`,
+  `/js/modals/ai-transaction.js?v=${ASSET_VER}`,
+  `/js/layout.js?v=89`,
+  `/js/router.js?v=89`,
   `/js/auth.js?v=58`,
 ];
 
@@ -42,11 +43,12 @@ const STATIC_ASSETS = [
   `/css/responsive.css?v=${ASSET_VER}`,
   `/css/dashboard-doodle.css?v=${ASSET_VER}`,
   `/css/doodle-unify.css?v=${ASSET_VER}`,
-  `/css/mobile-redesign.css?v=68`,
-  `/css/desktop-redesign.css?v=3`,
-  `/firebase/firebase-config.js?v=${ASSET_VER}`,
-  `/firebase/auth.js?v=${ASSET_VER}`,
-  `/firebase/firestore.js?v=${ASSET_VER}`,
+  `/css/mobile-redesign.css?v=90`,
+  `/css/desktop-redesign.css?v=13`,
+  `/firebase/firebase-config.js?v=88`,
+  `/firebase/auth.js?v=88`,
+  `/firebase/firestore.js?v=88`,
+  `/firebase/ai.js?v=88`,
   "/asset/logo/mark.png",
   "/asset/logo/wordmark.png",
   "/asset/logo/wordmark-564.webp",
@@ -63,10 +65,12 @@ const STATIC_ASSETS = [
 const EXTERNAL_PRECACHE = [
   "https://cdn.jsdelivr.net/npm/lucide@0.379.0/dist/umd/lucide.min.js",
   "https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js",
-  "https://www.gstatic.com/firebasejs/10.13.2/firebase-app.js",
-  "https://www.gstatic.com/firebasejs/10.13.2/firebase-auth.js",
-  "https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore.js",
-  "https://www.gstatic.com/firebasejs/10.13.2/firebase-analytics.js",
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js",
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js",
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js",
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js",
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js",
+  "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js",
 ];
 
 const CDN_ORIGINS = [

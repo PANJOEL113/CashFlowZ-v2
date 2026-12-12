@@ -24,6 +24,27 @@ const TxModal = (function () {
   let activeDraft = null;
   let batchOnSaved = null;
   let batchSeq = 0;
+  let isSaving = false;
+
+  function emptyPhotoState(existingUrl) {
+    const url = existingUrl ? String(existingUrl) : "";
+    return { file: null, previewUrl: url, strukUrl: url, error: "" };
+  }
+
+  function revokePhotoPreview(p) {
+    if (p && p.previewUrl && p.previewUrl.startsWith("blob:")) {
+      try { URL.revokeObjectURL(p.previewUrl); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function getActivePhoto() {
+    if (batch && batch.rows[batch.active]) {
+      if (!batch.rows[batch.active].photo) batch.rows[batch.active].photo = emptyPhotoState();
+      return batch.rows[batch.active].photo;
+    }
+    if (!state.photo) state.photo = emptyPhotoState();
+    return state.photo;
+  }
 
   function open(username, opts) {
     opts = opts || {};
@@ -36,6 +57,9 @@ const TxModal = (function () {
     quickSubcatOpen = false;
     batch = null;
     activeDraft = null;
+    isSaving = false;
+    revokePhotoPreview(state.photo);
+    state.photo = emptyPhotoState(state.editTx && state.editTx.strukUrl);
     batchOnSaved = opts.onSaved || null;
 
     Promise.all([
@@ -94,9 +118,12 @@ const TxModal = (function () {
               <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
               <h2 class="cfm-txm-title">${isEdit ? "Edit" : "Tambah"} <em>Transaksi.</em></h2>
             </div>
-            <button class="cf-icon-circle-btn" id="txModalClose" type="button" aria-label="Tutup popup">
-              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
-            </button>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              ${isEdit ? "" : `<button type="button" id="txSwitchToAI" class="cf-ai-manual-btn" style="padding:6px 10px;border-radius:9999px;" title="Pindah ke Tambah dengan AI"><span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">auto_awesome</span><span>AI</span></button>`}
+              <button class="cf-icon-circle-btn" id="txModalClose" type="button" aria-label="Tutup popup">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+              </button>
+            </div>
           </header>
           ${formFieldsHtml(tx)}
           ${isEdit ? "" : `<button type="button" class="cfm-txm-batch-btn" id="batchAddMore"><span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span><span>Tambah Transaksi Lagi</span></button>`}
@@ -129,6 +156,7 @@ const TxModal = (function () {
                 </button>
               </div>
 
+              ${isEdit ? "" : `<button type="button" id="txSwitchToAI" class="cf-ai-manual-btn" title="Pindah ke Tambah dengan AI"><span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">auto_awesome</span><span>Pakai AI</span></button>`}
               <button class="cfd-qp-close" id="txModalClose" type="button" aria-label="Tutup Catat Baru">
                 <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
               </button>
@@ -197,7 +225,9 @@ const TxModal = (function () {
         <section class="cfm-txm-field">
           <label for="fNote" class="cfm-mono-xs">CATATAN</label>
           <textarea class="cfm-txm-textarea" id="fNote" rows="2" placeholder="Opsional">${tx && tx.note ? escapeHtml(tx.note) : ""}</textarea>
-        </section>`;
+        </section>
+
+        <section class="cfm-txm-field" id="photoFieldWrap"></section>`;
     }
     return `
       <div class="cfd-txm-grid">
@@ -237,8 +267,12 @@ const TxModal = (function () {
         </div>
 
         <div class="cfd-txm-col">
-          <div id="categoryFieldWrap" style="display:flex;flex-direction:column;gap:12px;"></div>
-          <div id="merchantFieldWrap" style="display:flex;flex-direction:column;gap:6px;"></div>
+          <div id="categoryFieldWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
+          <div class="cfd-sub-mer-row">
+            <div id="subcategoryFieldWrap"></div>
+            <div id="merchantFieldWrap"></div>
+          </div>
+          <div id="photoFieldWrap" style="display:flex;flex-direction:column;gap:6px;"></div>
         </div>
       </div>`;
   }
@@ -249,10 +283,19 @@ const TxModal = (function () {
 
   function wireFormFields() {
     renderDynamicFields();
+    renderPhotoField();
 
     document.getElementById("txModalClose").onclick = Modal.close;
     const cancelBtn = document.getElementById("txCancelBtn");
     if (cancelBtn) cancelBtn.onclick = Modal.close;
+    const aiSwitchBtn = document.getElementById("txSwitchToAI");
+    if (aiSwitchBtn) {
+      aiSwitchBtn.onclick = () => {
+        Modal.swap(() => {
+          if (typeof window.openAddWithAI === "function") window.openAddWithAI();
+        });
+      };
+    }
     document.querySelectorAll("#typeSwitch button").forEach((btn) => {
       btn.onclick = () => {
         state.type = btn.dataset.type;
@@ -397,7 +440,7 @@ const TxModal = (function () {
 
   function clearMerchantField() {
     const wrap = document.getElementById("merchantFieldWrap");
-    if (wrap) wrap.innerHTML = "";
+    if (wrap) { wrap.innerHTML = ""; wrap.hidden = true; }
   }
 
   function buildMerchantSuggestions() {
@@ -425,34 +468,90 @@ const TxModal = (function () {
   function renderMerchantField(selectedOverride) {
     const wrap = document.getElementById("merchantFieldWrap");
     if (!wrap) return;
+    wrap.hidden = false;
     const tx = state.editTx || activeDraft;
     const initialName = selectedOverride != null
       ? selectedOverride
       : (tx ? (tx.merchantName != null ? tx.merchantName : resolveMerchantName(tx, state.merchants)) : "");
     const suggestions = buildMerchantSuggestions();
+    const inputCls = isMobileLayout() ? "cfm-txm-input" : "cfd-txm-input";
 
-    if (isMobileLayout()) {
-      const hasInitial = initialName && !suggestions.some((s) => s.toLowerCase() === initialName.toLowerCase());
-      const allOpts = hasInitial ? [initialName, ...suggestions] : suggestions;
-      wrap.innerHTML = `
+    wrap.innerHTML = `
+      <div class="cfd-mer-card">
         <label for="fMerchant" class="cfm-mono-xs">MERCHANT / TOKO (OPSIONAL)</label>
-        <div class="cfm-select-wrap">
-          <select class="cfm-txm-select" id="fMerchant" style="padding-right:32px;appearance:none;-webkit-appearance:none;">
-            <option value="">Tidak ada / Umum</option>
-            ${allOpts.map((name) => `<option value="${escapeHtml(name)}" ${initialName.toLowerCase() === name.toLowerCase() ? "selected" : ""}>${escapeHtml(name)}</option>`).join("")}
-          </select>
-          <span class="material-symbols-outlined cfm-select-chev" aria-hidden="true">expand_more</span>
-        </div>`;
-    } else {
-      wrap.innerHTML = `
-        <div class="cfd-txm-cat-card" style="padding:10px 14px;gap:6px;">
-          <label for="fMerchant" class="cfm-mono-xs">MERCHANT / TOKO (OPSIONAL)</label>
-          <input type="text" class="cfd-txm-input" id="fMerchant" list="merchantSuggestionsList" placeholder="Ketik nama toko atau pilih dari riwayat..." value="${escapeHtml(initialName)}" autocomplete="off">
-          <datalist id="merchantSuggestionsList">
-            ${suggestions.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("")}
-          </datalist>
-        </div>`;
+        <div class="cfm-subcat-wrap" id="merchant-dropdown">
+          <div class="cf-combo-box">
+            <input type="text" class="${inputCls} cf-combo-input" id="fMerchant" placeholder="Ketik atau pilih toko..." value="${escapeHtml(initialName)}" autocomplete="off">
+            <button type="button" id="merchant-toggle" class="cf-combo-toggle" aria-label="Tampilkan daftar merchant" aria-expanded="false">
+              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+          <div id="merchant-menu" role="listbox" aria-label="Pilihan merchant" class="cfm-subcat-menu">
+            <div id="merchant-options" class="cfm-subcat-opts"></div>
+          </div>
+        </div>
+      </div>`;
+
+    const merDropdown = document.getElementById("merchant-dropdown");
+    const merInput = document.getElementById("fMerchant");
+    const merToggle = document.getElementById("merchant-toggle");
+    const merMenu = document.getElementById("merchant-menu");
+    const merOpts = document.getElementById("merchant-options");
+
+    function renderMerOptions(filterText) {
+      if (!merOpts) return;
+      const q = (filterText || "").trim().toLowerCase();
+      const list = q ? suggestions.filter((s) => s.toLowerCase().includes(q)) : suggestions;
+      const curVal = (merInput ? merInput.value : "").trim().toLowerCase();
+      const clearOpt = `<button type="button" role="option" data-value="" class="cfm-subcat-opt ${!curVal ? "is-selected" : ""}"><span>Tidak ada / Umum</span></button>`;
+      const itemsHtml = list.map((name) => {
+        const active = curVal === name.toLowerCase();
+        return `<button type="button" role="option" data-value="${escapeHtml(name)}" class="cfm-subcat-opt ${active ? "is-selected" : ""}">
+          <span>${escapeHtml(name)}</span>
+          ${active ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
+        </button>`;
+      }).join("");
+      merOpts.innerHTML = clearOpt + (itemsHtml || (q ? `<div style="padding:8px 12px;font-size:12px;color:var(--cf-muted);">Tekan Simpan untuk pakai "${escapeHtml(merInput.value.trim())}"</div>` : ""));
     }
+
+    function setMerOpen(open) {
+      if (!merMenu || !merToggle) return;
+      if (open) renderMerOptions("");
+      merMenu.classList.toggle("is-open", open);
+      merToggle.setAttribute("aria-expanded", String(open));
+      const chev = merToggle.querySelector(".material-symbols-outlined");
+      if (chev) chev.style.transform = open ? "rotate(180deg)" : "";
+    }
+
+    if (merToggle) {
+      merToggle.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setMerOpen(!merMenu.classList.contains("is-open"));
+      });
+    }
+    if (merInput) {
+      merInput.addEventListener("focus", () => {
+        if (suggestions.length > 0 && !merMenu.classList.contains("is-open")) {
+          renderMerOptions("");
+          setMerOpen(true);
+        }
+      });
+      merInput.addEventListener("input", () => {
+        renderMerOptions(merInput.value);
+        if (!merMenu.classList.contains("is-open")) setMerOpen(true);
+      });
+    }
+    if (merOpts) {
+      merOpts.addEventListener("click", (e) => {
+        const opt = e.target.closest(".cfm-subcat-opt");
+        if (!opt || !merInput) return;
+        merInput.value = opt.getAttribute("data-value") || "";
+        setMerOpen(false);
+      });
+    }
+    document.addEventListener("click", (e) => {
+      if (merDropdown && document.body.contains(merDropdown) && !merDropdown.contains(e.target)) setMerOpen(false);
+    });
   }
 
   function renderTransferDestinationOptions() {
@@ -648,7 +747,6 @@ const TxModal = (function () {
             </button>
           </div>
           <input type="hidden" id="fCategory" value="${escapeHtml(selectedId || "")}">
-          <div id="subcategoryFieldWrap" style="padding-top:8px;border-top:1px solid var(--cf-border);"></div>
         </div>`;
     }
     refreshIcons();
@@ -667,185 +765,134 @@ const TxModal = (function () {
   }
 
   function renderSubcategoryField(catWrap, selectedOverride) {
-    const wrap = catWrap.querySelector("#subcategoryFieldWrap");
+    const wrap = document.getElementById("subcategoryFieldWrap") || (catWrap && catWrap.querySelector("#subcategoryFieldWrap"));
     if (!wrap) return;
     const selectedCategoryId = document.getElementById("fCategory")?.value;
     const tx = state.editTx || activeDraft;
     if (!selectedCategoryId || state.type === "transfer") {
       wrap.innerHTML = "";
+      wrap.hidden = true;
       return;
     }
+    wrap.hidden = false;
     const subcats = state.subcategories[selectedCategoryId] || [];
     const currentValue = selectedOverride || (tx ? (tx.subcategoryId || tx.subcategoryName || "") : "");
-    if (quickSubcatOpen) {
-      wrap.innerHTML = `
-        <label>Subkategori (Opsional)</label>
-        <input type="text" class="form-control mb" id="quickSubcatName" placeholder="Contoh: Valorant">
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn btn-outline btn-sm" id="quickSubcatCancel" style="flex:1;">Batal</button>
-          <button type="button" class="btn btn-primary btn-sm" id="quickSubcatSave" style="flex:1;">Simpan</button>
-        </div>`;
-      document.getElementById("quickSubcatCancel").onclick = () => { quickSubcatOpen = false; renderSubcategoryField(catWrap); };
-      document.getElementById("quickSubcatSave").onclick = () => {
-        const name = document.getElementById("quickSubcatName").value.trim();
-        if (!name) return Toast.error("Nama subkategori wajib diisi.");
-        const newSubcat = { id: generateId("subcat"), name };
-        DataStore.addSubcategory(state.username, selectedCategoryId, newSubcat).then(() => {
-          state.subcategories[selectedCategoryId] = state.subcategories[selectedCategoryId] || [];
-          state.subcategories[selectedCategoryId].push(newSubcat);
-          quickSubcatOpen = false;
-          renderSubcategoryField(catWrap, newSubcat.id);
-          Toast.success("Subkategori ditambahkan.");
-        }).catch((err) => {
-          console.error(err); Toast.error("Gagal menyimpan subkategori. Coba lagi.");
-        });
-      };
-      return;
-    }
-    if (isMobileLayout()) {
-      const selectedObj = subcats.find((s) => s.id === currentValue || s.name === currentValue);
-      const selectedVal = selectedObj ? selectedObj.id : "";
-      const selectedLabel = selectedObj ? selectedObj.name : "Tidak pakai";
-      wrap.innerHTML = `
-        <label for="subcat-trigger" class="cfm-mono-xs">SUBKATEGORI (OPSIONAL)</label>
-        <div class="cfm-subcat-wrap" id="subcat-dropdown">
-          <button type="button" id="subcat-trigger" aria-haspopup="listbox" aria-expanded="false" class="cfm-subcat-trigger">
-            <span id="subcat-label">${escapeHtml(selectedLabel)}</span>
-            <span id="subcat-chevron" class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);transition:transform 150ms;" aria-hidden="true">expand_more</span>
-          </button>
-          <input type="hidden" id="fSubcategory" value="${escapeHtml(selectedVal)}">
-          <div id="subcat-menu" role="listbox" aria-label="Pilihan subkategori" class="cfm-subcat-menu">
-            <div id="subcat-options" class="cfm-subcat-opts">
-              <button type="button" role="option" data-value="" data-label="Tidak pakai" class="cfm-subcat-opt ${!selectedVal ? "is-selected" : ""}">
-                <span>Tidak pakai</span>
-                ${!selectedVal ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
-              </button>
-              ${subcats.map((s) => {
-                const active = s.id === selectedVal;
-                return `
-                  <button type="button" role="option" data-value="${escapeHtml(s.id)}" data-label="${escapeHtml(s.name)}" class="cfm-subcat-opt ${active ? "is-selected" : ""}">
-                    <span>${escapeHtml(s.name)}</span>
-                    ${active ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
-                  </button>`;
-              }).join("")}
-            </div>
-            <div class="cfm-subcat-add-foot">
-              <button type="button" id="subcat-add-trigger" class="cfm-subcat-add-btn">
-                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span>
-                <span>Tambah subkategori baru</span>
-              </button>
-              <div id="subcat-add-form" class="cfm-subcat-add-form">
-                <input id="subcat-new-input" type="text" placeholder="Nama subkategori..." class="cfm-subcat-new-input">
-                <button type="button" id="subcat-save-new" class="cfm-subcat-save-btn">Tambah</button>
-              </div>
+    const selectedObj = subcats.find((s) => s.id === currentValue || s.name === currentValue);
+    const selectedVal = selectedObj ? selectedObj.id : "";
+    const selectedLabel = selectedObj ? selectedObj.name : "Tidak pakai";
+    const isMob = isMobileLayout();
+
+    const innerHtml = `
+      <label for="subcat-trigger" class="cfm-mono-xs">SUBKATEGORI (OPSIONAL)</label>
+      <div class="cfm-subcat-wrap" id="subcat-dropdown">
+        <button type="button" id="subcat-trigger" aria-haspopup="listbox" aria-expanded="false" class="cfm-subcat-trigger${isMob ? "" : " is-desktop"}">
+          <span id="subcat-label">${escapeHtml(selectedLabel)}</span>
+          <span id="subcat-chevron" class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);transition:transform 150ms;" aria-hidden="true">expand_more</span>
+        </button>
+        <input type="hidden" id="fSubcategory" value="${escapeHtml(selectedVal)}">
+        <div id="subcat-menu" role="listbox" aria-label="Pilihan subkategori" class="cfm-subcat-menu">
+          <div id="subcat-options" class="cfm-subcat-opts">
+            <button type="button" role="option" data-value="" data-label="Tidak pakai" class="cfm-subcat-opt ${!selectedVal ? "is-selected" : ""}">
+              <span>Tidak pakai</span>
+              ${!selectedVal ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
+            </button>
+            ${subcats.map((s) => {
+              const active = s.id === selectedVal;
+              return `
+                <button type="button" role="option" data-value="${escapeHtml(s.id)}" data-label="${escapeHtml(s.name)}" class="cfm-subcat-opt ${active ? "is-selected" : ""}">
+                  <span>${escapeHtml(s.name)}</span>
+                  ${active ? `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>` : ""}
+                </button>`;
+            }).join("")}
+            <button type="button" id="subcat-add-trigger" class="cfm-subcat-opt is-add">
+              <span>+ Tambah sub</span>
+            </button>
+            <div id="subcat-add-form" class="cfm-subcat-add-form">
+              <input id="subcat-new-input" type="text" placeholder="Nama sub..." class="cfm-subcat-new-input">
+              <button type="button" id="subcat-save-new" class="cfm-subcat-save-btn">Tambah</button>
             </div>
           </div>
-        </div>`;
-
-      const subDropdown = document.getElementById("subcat-dropdown");
-      const subTrigger = document.getElementById("subcat-trigger");
-      const subMenu = document.getElementById("subcat-menu");
-      const subLabelEl = document.getElementById("subcat-label");
-      const subChevron = document.getElementById("subcat-chevron");
-      const subHidden = document.getElementById("fSubcategory");
-      const subOptsWrap = document.getElementById("subcat-options");
-      const subAddTrigger = document.getElementById("subcat-add-trigger");
-      const subAddForm = document.getElementById("subcat-add-form");
-      const subNewInput = document.getElementById("subcat-new-input");
-      const subSaveNew = document.getElementById("subcat-save-new");
-
-      function setOpen(open) {
-        if (!subMenu || !subTrigger) return;
-        subMenu.classList.toggle("is-open", open);
-        subTrigger.setAttribute("aria-expanded", String(open));
-        if (subChevron) subChevron.style.transform = open ? "rotate(180deg)" : "";
-        if (!open && subAddForm && subAddTrigger) {
-          subAddForm.classList.remove("is-open");
-          subAddTrigger.style.display = "flex";
-        }
-      }
-
-      if (subTrigger) {
-        subTrigger.addEventListener("click", (e) => {
-          e.stopPropagation();
-          setOpen(!subMenu.classList.contains("is-open"));
-        });
-      }
-      if (subOptsWrap) {
-        subOptsWrap.addEventListener("click", (e) => {
-          const opt = e.target.closest(".cfm-subcat-opt");
-          if (!opt) return;
-          if (subHidden) subHidden.value = opt.getAttribute("data-value") || "";
-          if (subLabelEl) subLabelEl.textContent = opt.getAttribute("data-label") || "Tidak pakai";
-          subOptsWrap.querySelectorAll(".cfm-subcat-opt").forEach((o) => {
-            const isSel = o === opt;
-            o.classList.toggle("is-selected", isSel);
-            const chk = o.querySelector(".material-symbols-outlined");
-            if (isSel && !chk) {
-              o.insertAdjacentHTML("beforeend", `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>`);
-            } else if (!isSel && chk) {
-              chk.remove();
-            }
-          });
-          setOpen(false);
-        });
-      }
-      if (subAddTrigger) {
-        subAddTrigger.addEventListener("click", (e) => {
-          e.stopPropagation();
-          subAddTrigger.style.display = "none";
-          subAddForm.classList.add("is-open");
-          if (subNewInput) subNewInput.focus();
-        });
-      }
-      function saveNewSubcat() {
-        const name = (subNewInput && subNewInput.value || "").trim();
-        if (!name) return Toast.error("Nama subkategori wajib diisi.");
-        const newSubcat = { id: generateId("subcat"), name };
-        DataStore.addSubcategory(state.username, selectedCategoryId, newSubcat).then(() => {
-          state.subcategories[selectedCategoryId] = state.subcategories[selectedCategoryId] || [];
-          state.subcategories[selectedCategoryId].push(newSubcat);
-          Toast.success("Subkategori ditambahkan.");
-          renderSubcategoryField(catWrap, newSubcat.id);
-        }).catch((err) => {
-          console.error(err);
-          Toast.error("Gagal menyimpan subkategori. Coba lagi.");
-        });
-      }
-      if (subSaveNew) subSaveNew.addEventListener("click", (e) => { e.stopPropagation(); saveNewSubcat(); });
-      if (subNewInput) subNewInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveNewSubcat(); } });
-      document.addEventListener("click", (e) => {
-        if (subDropdown && document.body.contains(subDropdown) && !subDropdown.contains(e.target)) setOpen(false);
-      });
-      return;
-    }
-
-    const subSelCls = "cfd-txm-select";
-    const subLblCls = ' class="cfm-mono-xs" style="display:block;margin-bottom:4px;"';
-    const subAddBtnStyle = "flex-shrink:0;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;";
-
-    if (subcats.length === 0) {
-      wrap.innerHTML = `
-        <label${subLblCls}>SUBKATEGORI (OPSIONAL)</label>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <select class="${subSelCls}" id="fSubcategory" style="flex:1;" disabled>
-            <option value="">Tidak pakai</option>
-          </select>
-          <button type="button" class="cfd-qp-close" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">add</span></button>
-        </div>`;
-      document.getElementById("quickSubcatOpen").onclick = () => { quickSubcatOpen = true; renderSubcategoryField(catWrap); };
-      return;
-    }
-    wrap.innerHTML = `
-      <label${subLblCls}>SUBKATEGORI (OPSIONAL)</label>
-      <div style="display:flex;gap:8px;align-items:center;">
-        <select class="${subSelCls}" id="fSubcategory" style="flex:1;">
-          <option value="">Tidak pakai</option>
-          ${subcats.map((s) => `<option value="${s.id}" ${currentValue === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
-        </select>
-        <button type="button" class="cfd-qp-close" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">add</span></button>
+        </div>
       </div>`;
-    document.getElementById("quickSubcatOpen").onclick = () => { quickSubcatOpen = true; renderSubcategoryField(catWrap); };
+
+    wrap.innerHTML = isMob ? innerHtml : `<div class="cfd-mer-card">${innerHtml}</div>`;
+
+    const subDropdown = document.getElementById("subcat-dropdown");
+    const subTrigger = document.getElementById("subcat-trigger");
+    const subMenu = document.getElementById("subcat-menu");
+    const subLabelEl = document.getElementById("subcat-label");
+    const subChevron = document.getElementById("subcat-chevron");
+    const subHidden = document.getElementById("fSubcategory");
+    const subOptsWrap = document.getElementById("subcat-options");
+    const subAddTrigger = document.getElementById("subcat-add-trigger");
+    const subAddForm = document.getElementById("subcat-add-form");
+    const subNewInput = document.getElementById("subcat-new-input");
+    const subSaveNew = document.getElementById("subcat-save-new");
+
+    function setOpen(open) {
+      if (!subMenu || !subTrigger) return;
+      subMenu.classList.toggle("is-open", open);
+      subTrigger.setAttribute("aria-expanded", String(open));
+      if (subChevron) subChevron.style.transform = open ? "rotate(180deg)" : "";
+      if (!open && subAddForm && subAddTrigger) {
+        subAddForm.classList.remove("is-open");
+        subAddTrigger.style.display = "flex";
+      }
+    }
+
+    if (subTrigger) {
+      subTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setOpen(!subMenu.classList.contains("is-open"));
+      });
+    }
+    if (subOptsWrap) {
+      subOptsWrap.addEventListener("click", (e) => {
+        const opt = e.target.closest(".cfm-subcat-opt:not(.is-add)");
+        if (!opt) return;
+        if (subHidden) subHidden.value = opt.getAttribute("data-value") || "";
+        if (subLabelEl) subLabelEl.textContent = opt.getAttribute("data-label") || "Tidak pakai";
+        subOptsWrap.querySelectorAll(".cfm-subcat-opt").forEach((o) => {
+          const isSel = o === opt;
+          o.classList.toggle("is-selected", isSel);
+          const chk = o.querySelector(".material-symbols-outlined");
+          if (isSel && !chk) {
+            o.insertAdjacentHTML("beforeend", `<span class="material-symbols-outlined" style="font-size:16px;color:var(--cf-accent-ink);" aria-hidden="true">check</span>`);
+          } else if (!isSel && chk) {
+            chk.remove();
+          }
+        });
+        setOpen(false);
+      });
+    }
+    if (subAddTrigger) {
+      subAddTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        subAddTrigger.style.display = "none";
+        subAddForm.classList.add("is-open");
+        if (subOptsWrap) subOptsWrap.scrollTop = subOptsWrap.scrollHeight;
+        if (subNewInput) subNewInput.focus();
+      });
+    }
+    function saveNewSubcat() {
+      const name = (subNewInput && subNewInput.value || "").trim();
+      if (!name) return Toast.error("Nama subkategori wajib diisi.");
+      const newSubcat = { id: generateId("subcat"), name };
+      DataStore.addSubcategory(state.username, selectedCategoryId, newSubcat).then(() => {
+        state.subcategories[selectedCategoryId] = state.subcategories[selectedCategoryId] || [];
+        state.subcategories[selectedCategoryId].push(newSubcat);
+        Toast.success("Subkategori ditambahkan.");
+        renderSubcategoryField(catWrap, newSubcat.id);
+      }).catch((err) => {
+        console.error(err);
+        Toast.error("Gagal menyimpan subkategori. Coba lagi.");
+      });
+    }
+    if (subSaveNew) subSaveNew.addEventListener("click", (e) => { e.stopPropagation(); saveNewSubcat(); });
+    if (subNewInput) subNewInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveNewSubcat(); } });
+    document.addEventListener("click", (e) => {
+      if (subDropdown && document.body.contains(subDropdown) && !subDropdown.contains(e.target)) setOpen(false);
+    });
   }
 
   function accountOptions(selectedId) {
@@ -979,6 +1026,7 @@ const TxModal = (function () {
         categoryId: "", subcategoryId: "",
         merchantName: "",
       },
+      photo: emptyPhotoState(),
       error: null, saved: false,
     };
   }
@@ -1009,11 +1057,12 @@ const TxModal = (function () {
     const f = readFormFields();
     batch = {
       rows: [
-        { key: ++batchSeq, type: state.type, transferDestination: state.transferDestination, fields: f, error: null, saved: false },
+        { key: ++batchSeq, type: state.type, transferDestination: state.transferDestination, fields: f, photo: state.photo || emptyPhotoState(), error: null, saved: false },
         blankRow(),
       ],
       active: 1,
     };
+    state.photo = emptyPhotoState();
     renderBatchShell();
     const box = document.getElementById("modalBox");
     if (box) box.scrollTop = box.scrollHeight;
@@ -1064,7 +1113,8 @@ const TxModal = (function () {
     if (!batch || !batchNavGuard()) return;
     if (!isMobileLayout() && batch.rows.length <= 1) return;
     captureActive();
-    batch.rows.splice(i, 1);
+    const removed = batch.rows.splice(i, 1)[0];
+    revokePhotoPreview(removed && removed.photo);
     if (isMobileLayout() && batch.rows.length <= 1) {
       // Sisa 1 baris di mobile → kembali ke mode single biasa.
       const last = batch.rows[0];
@@ -1072,6 +1122,7 @@ const TxModal = (function () {
       activeDraft = last.fields;
       state.type = last.type;
       state.transferDestination = last.transferDestination;
+      state.photo = last.photo || emptyPhotoState();
       renderSingle();
       return;
     }
@@ -1098,9 +1149,15 @@ const TxModal = (function () {
               <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ CATAT BANYAK · <span id="batchCount">${batch.rows.length}</span></p>
               <h2 class="cfm-txm-title">Tambah <em>Transaksi.</em></h2>
             </div>
-            <button class="cf-icon-circle-btn" id="txModalClose" type="button" aria-label="Tutup popup">
-              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
-            </button>
+            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+              <button type="button" id="txSwitchToAI" class="cf-ai-manual-btn" style="padding:6px 10px;border-radius:9999px;" title="Pindah ke Tambah dengan AI">
+                <span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">auto_awesome</span>
+                <span>AI</span>
+              </button>
+              <button class="cf-icon-circle-btn" id="txModalClose" type="button" aria-label="Tutup popup">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+              </button>
+            </div>
           </header>
           <div class="batch-rows" id="batchRows" style="display:flex;flex-direction:column;gap:12px;"></div>
           <button type="button" class="cfm-txm-batch-btn" id="batchAddMore"><span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span><span>Tambah Transaksi Lagi</span></button>
@@ -1149,6 +1206,10 @@ const TxModal = (function () {
                   </button>
                 </div>
 
+                <button type="button" id="txSwitchToAI" class="cf-ai-manual-btn" title="Pindah ke Tambah dengan AI">
+                  <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">auto_awesome</span>
+                  <span>Pakai AI</span>
+                </button>
                 <button class="cfd-qp-close" id="txModalClose" type="button" aria-label="Tutup Catat Baru">
                   <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
                 </button>
@@ -1173,6 +1234,14 @@ const TxModal = (function () {
     if (isOpening) triggerDesktopModalEntrance();
     document.getElementById("txModalClose").onclick = Modal.close;
     document.getElementById("txBatchCancel").onclick = Modal.close;
+    const aiSwitchBtn = document.getElementById("txSwitchToAI");
+    if (aiSwitchBtn) {
+      aiSwitchBtn.onclick = () => {
+        Modal.swap(() => {
+          if (typeof window.openAddWithAI === "function") window.openAddWithAI();
+        });
+      };
+    }
     const addMoreBtn = document.getElementById("batchAddMore");
     if (addMoreBtn) addMoreBtn.onclick = addAnotherRow;
     const railAddBtn = document.getElementById("cfdRailAddBtn");
@@ -1365,8 +1434,167 @@ const TxModal = (function () {
     }
   }
 
-  function saveBatch() {
-    if (!batch || !batchNavGuard()) return;
+  function handleSelectedPhoto(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith("image/")) {
+      Toast.error("Hanya file gambar yang diperbolehkan.");
+      return;
+    }
+    compressImageFile(file).then((processed) => {
+      const p = getActivePhoto();
+      revokePhotoPreview(p);
+      p.file = processed;
+      p.previewUrl = URL.createObjectURL(processed);
+      p.error = "";
+      renderPhotoField();
+    }).catch((err) => {
+      console.error("[TxModal] photo error:", err);
+      Toast.error(err.message || "Gagal memproses gambar.");
+    });
+  }
+
+  function clearActivePhoto() {
+    const p = getActivePhoto();
+    revokePhotoPreview(p);
+    p.file = null;
+    p.previewUrl = "";
+    p.strukUrl = "";
+    p.error = "";
+    renderPhotoField();
+  }
+
+  function renderPhotoField() {
+    const wrap = document.getElementById("photoFieldWrap");
+    if (!wrap) return;
+    const p = getActivePhoto();
+    const isMob = isMobileLayout();
+
+    const errBanner = p.error ? `
+      <div class="cf-photo-err" role="alert">
+        <p class="cf-photo-err-msg">${escapeHtml(p.error)}</p>
+        <div class="cf-photo-err-actions">
+          <button type="button" class="cf-photo-btn is-retry" id="photoRetryBtn">Coba Lagi</button>
+          <button type="button" class="cf-photo-btn is-skip" id="photoSkipBtn">Simpan Tanpa Foto</button>
+        </div>
+      </div>` : "";
+
+    if (p.previewUrl) {
+      wrap.innerHTML = `
+        ${isMob ? `<span class="cfm-mono-xs">TAMBAH FOTO (OPSIONAL)</span>` : ""}
+        <div class="cf-photo-preview-card${isMob ? "" : " is-desktop"}">
+          ${isMob ? "" : `<span class="cfm-mono-xs" style="grid-column:1/-1;">TAMBAH FOTO (OPSIONAL)</span>`}
+          <button type="button" class="cf-photo-thumb-btn" id="photoPreviewZoom" title="Lihat ukuran penuh">
+            <img src="${escapeHtml(p.previewUrl)}" alt="Preview foto transaksi" class="cf-photo-preview-img">
+          </button>
+          <div class="cf-photo-preview-actions">
+            <button type="button" class="cf-photo-btn" id="photoChangeBtn">
+              <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">add_a_photo</span>
+              <span>Ganti</span>
+            </button>
+            <button type="button" class="cf-photo-btn is-del" id="photoRemoveBtn">
+              <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span>
+              <span>Hapus</span>
+            </button>
+          </div>
+          ${errBanner}
+        </div>
+        ${isMob
+          ? `<input type="file" id="fPhotoCam" accept="image/*" capture="environment" hidden><input type="file" id="fPhotoGal" accept="image/*" hidden>`
+          : `<input type="file" id="fPhotoFile" accept="image/*" hidden>`}`;
+    } else if (isMob) {
+      wrap.innerHTML = `
+        <span class="cfm-mono-xs">TAMBAH FOTO (OPSIONAL)</span>
+        <div class="cfm-photo-btns">
+          <button type="button" class="cfm-photo-pick-btn" id="photoCamBtn">
+            <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">photo_camera</span>
+            <span>Kamera</span>
+          </button>
+          <button type="button" class="cfm-photo-pick-btn" id="photoGalBtn">
+            <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">photo_library</span>
+            <span>Galeri</span>
+          </button>
+        </div>
+        ${errBanner}
+        <input type="file" id="fPhotoCam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fPhotoGal" accept="image/*" hidden>`;
+    } else {
+      wrap.innerHTML = `
+        <div class="cfd-txm-cat-card" style="padding:8px 12px;gap:6px;">
+          <span class="cfm-mono-xs">TAMBAH FOTO (OPSIONAL)</span>
+          <div class="cfd-photo-drop" id="photoDropzone" role="button" tabindex="0" aria-label="Pilih atau seret foto transaksi">
+            <span class="material-symbols-outlined cfd-photo-drop-icon" aria-hidden="true">add_a_photo</span>
+            <div style="text-align:left;min-width:0;">
+              <div class="cfd-photo-drop-title">Klik untuk pilih foto atau seret ke sini</div>
+              <div class="cfd-photo-drop-sub">JPG, PNG, WEBP · Otomatis dikompres</div>
+            </div>
+          </div>
+          ${errBanner}
+          <input type="file" id="fPhotoFile" accept="image/*" hidden>
+        </div>`;
+    }
+
+    const camIn = document.getElementById("fPhotoCam");
+    const galIn = document.getElementById("fPhotoGal");
+    const fileIn = document.getElementById("fPhotoFile");
+    if (camIn) camIn.onchange = (e) => handleSelectedPhoto(e.target.files && e.target.files[0]);
+    if (galIn) galIn.onchange = (e) => handleSelectedPhoto(e.target.files && e.target.files[0]);
+    if (fileIn) fileIn.onchange = (e) => handleSelectedPhoto(e.target.files && e.target.files[0]);
+
+    const camBtn = document.getElementById("photoCamBtn");
+    const galBtn = document.getElementById("photoGalBtn");
+    if (camBtn && camIn) camBtn.onclick = () => camIn.click();
+    if (galBtn && galIn) galBtn.onclick = () => galIn.click();
+
+    const drop = document.getElementById("photoDropzone");
+    if (drop && fileIn) {
+      drop.onclick = () => fileIn.click();
+      drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileIn.click(); } };
+      ["dragenter", "dragover"].forEach((ev) => {
+        drop.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.add("is-dragover"); });
+      });
+      ["dragleave", "drop"].forEach((ev) => {
+        drop.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); drop.classList.remove("is-dragover"); });
+      });
+      drop.addEventListener("drop", (e) => {
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleSelectedPhoto(f);
+      });
+    }
+
+    const zoomBtn = document.getElementById("photoPreviewZoom");
+    if (zoomBtn && p.previewUrl) {
+      zoomBtn.onclick = () => openPhotoViewer(p.previewUrl, "Preview Foto");
+    }
+    const changeBtn = document.getElementById("photoChangeBtn");
+    if (changeBtn) {
+      changeBtn.onclick = () => {
+        if (isMob && galIn) galIn.click();
+        else if (fileIn) fileIn.click();
+      };
+    }
+    const removeBtn = document.getElementById("photoRemoveBtn");
+    if (removeBtn) removeBtn.onclick = clearActivePhoto;
+
+    const retryBtn = document.getElementById("photoRetryBtn");
+    const skipBtn = document.getElementById("photoSkipBtn");
+    if (retryBtn) {
+      retryBtn.onclick = () => {
+        if (batch) saveBatch();
+        else save(batchOnSaved);
+      };
+    }
+    if (skipBtn) {
+      skipBtn.onclick = () => {
+        clearActivePhoto();
+        if (batch) saveBatch({ skipPhoto: true });
+        else save(batchOnSaved, { skipPhoto: true });
+      };
+    }
+  }
+
+  async function saveBatch(opts) {
+    opts = opts || {};
+    if (!batch || !batchNavGuard() || isSaving) return;
     captureActive();
     batch.rows.forEach((r) => { r.error = null; });
     const results = batch.rows.map((r) => validateFields(Object.assign({}, r.fields, { type: r.type, transferDestination: r.transferDestination })));
@@ -1400,14 +1628,50 @@ const TxModal = (function () {
       Toast.error(`Transaksi ${badIdx + 1}: ${results[badIdx].error}`);
       return;
     }
+    isSaving = true;
     const btn = document.getElementById("txBatchSave");
-    if (btn) { btn.disabled = true; }
+    if (btn) btn.disabled = true;
     const pending = results.map((res, i) => ({ res, i })).filter((x) => !batch.rows[x.i].saved);
+
+    for (let idx = 0; idx < pending.length; idx++) {
+      const cur = pending[idx];
+      const rowPhoto = batch.rows[cur.i].photo;
+      if (!opts.skipPhoto && rowPhoto && rowPhoto.file) {
+        if (btn) btn.innerHTML = `<span class="btn-spinner"></span> Mengunggah foto (${idx + 1}/${pending.length})...`;
+        try {
+          const url = await uploadStrukToCloudinary(rowPhoto.file);
+          revokePhotoPreview(rowPhoto);
+          rowPhoto.file = null;
+          rowPhoto.strukUrl = url;
+          rowPhoto.previewUrl = url;
+          rowPhoto.error = "";
+        } catch (err) {
+          console.error("[TxModal] batch photo upload error:", err);
+          isSaving = false;
+          rowPhoto.error = "Gagal mengunggah foto. Coba lagi atau simpan tanpa foto.";
+          batch.active = cur.i;
+          paintRows();
+          scrollRowIntoView(cur.i);
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = isMobileLayout()
+              ? `Simpan Semua (${batch.rows.length})`
+              : `<span class="cfd-txm-save-lbl">${batch.rows.length > 1 ? `Simpan Semua (${batch.rows.length})` : "Simpan"}</span><span aria-hidden="true">✓</span>`;
+          }
+          Toast.error("Gagal mengunggah foto.");
+          return;
+        }
+      }
+      if (rowPhoto && rowPhoto.strukUrl) {
+        cur.res.payload.strukUrl = rowPhoto.strukUrl;
+      }
+    }
+
     let done = 0;
     const failed = [];
     const step = () => {
-      if (!batch) return;
-      if (done >= pending.length) { finishBatch(failed); return; }
+      if (!batch) { isSaving = false; return; }
+      if (done >= pending.length) { isSaving = false; finishBatch(failed); return; }
       const cur = pending[done];
       if (btn) btn.innerHTML = `<span class="btn-spinner"></span> Menyimpan ${done + 1}/${pending.length}...`;
       DataStore.addTransaction(state.username, cur.res.payload).then(() => {
@@ -1453,14 +1717,51 @@ const TxModal = (function () {
     if (batchOnSaved) batchOnSaved();
   }
 
-  function save(onSaved) {
+  async function save(onSaved, opts) {
+    opts = opts || {};
+    if (isSaving) return;
     const saveBtn = document.getElementById("txSaveBtn");
     if (!document.getElementById("fDate") || !document.getElementById("fAmount") || !document.getElementById("fNote")) return Toast.error("Form belum siap.");
     const r = validateFields(readFormFields());
     if (!r.ok) return Toast.error(r.error);
     const payload = r.payload;
 
+    isSaving = true;
     saveBtn.disabled = true;
+    const restoreBtnLabel = () => {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = isMobileLayout()
+        ? `<span>${state.editTx ? "Simpan Perubahan" : "Simpan Transaksi"}</span><span aria-hidden="true">✓</span>`
+        : `<span>${state.editTx ? "Simpan Perubahan" : "Simpan"}</span><span aria-hidden="true">✓</span>`;
+    };
+
+    const photo = getActivePhoto();
+    if (!opts.skipPhoto && photo.file) {
+      saveBtn.innerHTML = '<span class="btn-spinner"></span> Mengunggah foto...';
+      try {
+        const url = await uploadStrukToCloudinary(photo.file);
+        revokePhotoPreview(photo);
+        photo.file = null;
+        photo.strukUrl = url;
+        photo.previewUrl = url;
+        photo.error = "";
+      } catch (err) {
+        console.error("[TransactionModal] photo upload error:", err);
+        isSaving = false;
+        restoreBtnLabel();
+        photo.error = "Gagal mengunggah foto. Coba lagi atau simpan tanpa foto.";
+        renderPhotoField();
+        Toast.error("Gagal mengunggah foto.");
+        return;
+      }
+    }
+
+    if (photo.strukUrl) {
+      payload.strukUrl = photo.strukUrl;
+    } else if (state.editTx && state.editTx.strukUrl) {
+      payload.strukUrl = "";
+    }
+
     saveBtn.innerHTML = '<span class="btn-spinner"></span> Menyimpan...';
 
     const action = state.editTx
@@ -1469,6 +1770,7 @@ const TxModal = (function () {
 
     action
       .then(() => {
+        isSaving = false;
         Toast.success(state.editTx ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
         Modal.close(() => {
           onSaved && onSaved();
@@ -1476,47 +1778,60 @@ const TxModal = (function () {
       })
       .catch((err) => {
         console.error("[TransactionModal] save error:", err);
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = state.editTx ? "Simpan Perubahan" : "Simpan Transaksi";
+        isSaving = false;
+        restoreBtnLabel();
         Toast.error("Gagal menyimpan transaksi. Coba lagi.");
       });
   }
 
-  function confirmDelete(username, tx, onDeleted) {
+  function confirmDelete(username, tx, onDeleted, opts) {
+    opts = opts || {};
     if (!tx) {
       Toast.error("Transaksi tidak ditemukan.");
       return Promise.resolve();
     }
-    const txId = tx.id;
-    return DataStore.deleteTransaction(username, txId).then(() => {
-      onDeleted && onDeleted();
-      const stack = document.getElementById("toastStack");
-      if (!stack) return;
-      const el = document.createElement("div");
-      el.className = "toast info";
-      el.style.display = "flex"; el.style.alignItems = "center";
-      el.innerHTML = `<div class="toast-icon"><i data-lucide="trash-2"></i></div><div class="toast-msg">Transaksi dihapus.</div><button class="toast-undo-btn">Batalkan</button>`;
-      stack.appendChild(el);
-      refreshIcons();
-      let undone = false;
-      el.querySelector(".toast-undo-btn").addEventListener("click", () => {
-        if (undone) return;
-        undone = true;
-        const restored = { ...tx };
-        DataStore.addTransaction(username, restored).then(() => {
-          el.classList.add("hide");
-          setTimeout(() => el.remove(), 240);
-          Toast.success("Penghapusan dibatalkan.");
-          onDeleted && onDeleted();
-        }).catch((err) => {
-          console.error(err); Toast.error("Gagal membatalkan penghapusan. Coba lagi.");
+    const doDelete = () => {
+      const txId = tx.id;
+      return DataStore.deleteTransaction(username, txId).then(() => {
+        onDeleted && onDeleted();
+        const stack = document.getElementById("toastStack");
+        if (!stack) return;
+        const el = document.createElement("div");
+        el.className = "toast info";
+        el.style.display = "flex"; el.style.alignItems = "center";
+        el.innerHTML = `<div class="toast-icon"><i data-lucide="trash-2"></i></div><div class="toast-msg">Transaksi dihapus.</div><button class="toast-undo-btn">Batalkan</button>`;
+        stack.appendChild(el);
+        refreshIcons();
+        let undone = false;
+        el.querySelector(".toast-undo-btn").addEventListener("click", () => {
+          if (undone) return;
+          undone = true;
+          const restored = { ...tx };
+          DataStore.addTransaction(username, restored).then(() => {
+            el.classList.add("hide");
+            setTimeout(() => el.remove(), 240);
+            Toast.success("Penghapusan dibatalkan.");
+            onDeleted && onDeleted();
+          }).catch((err) => {
+            console.error(err); Toast.error("Gagal membatalkan penghapusan. Coba lagi.");
+          });
         });
+        setTimeout(() => { if (!undone) { el.classList.add("hide"); setTimeout(() => el.remove(), 240); } }, 5000);
+      }).catch((err) => {
+        console.error("[TxModal] delete error:", err);
+        Toast.error("Gagal menghapus transaksi.");
       });
-      setTimeout(() => { if (!undone) { el.classList.add("hide"); setTimeout(() => el.remove(), 240); } }, 5000);
-    }).catch((err) => {
-      console.error("[TxModal] delete error:", err);
-      Toast.error("Gagal menghapus transaksi.");
+    };
+
+    if (opts.skipConfirm) return doDelete();
+
+    Modal.confirmDialog({
+      title: "Hapus transaksi ini?",
+      message: "Data transaksi yang dihapus masih bisa dikembalikan lewat tombol Batalkan.",
+      confirmLabel: "Ya, Hapus",
+      onConfirm: doDelete,
     });
+    return Promise.resolve();
   }
 
   return { open, confirmDelete };

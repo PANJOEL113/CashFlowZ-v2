@@ -33,7 +33,7 @@
   var l = document.createElement('link');
   l.rel = 'preload';
   l.as = 'script';
-  l.href = (map[h] || map.dashboard) + '?v=95';
+  l.href = (map[h] || map.dashboard) + '?v=96';
   document.head.appendChild(l);
 })();
 </script>
@@ -48,7 +48,7 @@
 <link rel="stylesheet" href="css/responsive.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/dashboard-doodle.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/doodle-unify.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/mobile-redesign.css?v=90">
+<link rel="stylesheet" href="css/mobile-redesign.css?v=96">
 <link rel="stylesheet" href="css/desktop-redesign.css?v=13">
 <noscript>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -193,7 +193,7 @@
 <script type="module" src="firebase/ai.js?v=88"></script>
 <!-- Core: data -->
 <script src="js/storage.js?v=58"></script>
-<script src="js/utils.js?v=95"></script>
+<script src="js/utils.js?v=96"></script>
 <script src="js/charts.js?v=58"></script>
 <!-- UI components -->
 <script src="js/components/loading-screen.js?v=58"></script>
@@ -209,7 +209,7 @@
 <script src="js/auth.js?v=58"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=133').then((reg) => {
+  navigator.serviceWorker.register('/sw.js?v=134').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       newWorker.addEventListener('statechange', () => {

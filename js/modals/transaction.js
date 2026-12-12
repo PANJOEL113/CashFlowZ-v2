@@ -71,7 +71,12 @@ const TxModal = (function () {
 
   function render(onSaved) {
     if (onSaved !== undefined) batchOnSaved = onSaved || null;
-    if (!state.editTx && batch && batch.rows.length > 1) { renderBatchShell(); return; }
+    if (!state.editTx && !isMobileLayout()) {
+      if (!batch) batch = { rows: [blankRow()], active: 0 };
+      renderBatchShell(true);
+      return;
+    }
+    if (!state.editTx && batch && batch.rows.length > 1) { renderBatchShell(true); return; }
     renderSingle();
   }
 
@@ -143,6 +148,7 @@ const TxModal = (function () {
         </div>`);
     }
     wireFormFields();
+    if (!isMobileLayout()) triggerDesktopModalEntrance();
     const addMore = document.getElementById("batchAddMore");
     if (addMore) addMore.onclick = startBatch;
     document.getElementById("txSaveBtn").onclick = () => save(batchOnSaved);
@@ -252,7 +258,17 @@ const TxModal = (function () {
         state.type = btn.dataset.type;
         quickAddOpen = false; quickSubcatOpen = false;
         // Di mode batch, ganti tipe = pilihan kategori ikut reset seperti mode single.
-        if (batch && activeDraft) { activeDraft.type = state.type; activeDraft.categoryId = ""; activeDraft.subcategoryId = ""; }
+        if (batch && activeDraft) {
+          activeDraft.type = state.type;
+          activeDraft.categoryId = "";
+          activeDraft.subcategoryId = "";
+          if (batch.rows[batch.active]) batch.rows[batch.active].type = state.type;
+          const activeRailBtn = document.querySelector(`#cfdTxmRailList .cfd-txm-rail-btn[data-idx="${batch.active}"]`);
+          if (activeRailBtn) {
+            activeRailBtn.classList.remove("is-expense", "is-income", "is-transfer");
+            activeRailBtn.classList.add(`is-${state.type}`);
+          }
+        }
         document.querySelectorAll("#typeSwitch button").forEach((b) => {
           b.classList.toggle("active", b === btn);
           b.setAttribute("aria-selected", String(b === btn));
@@ -1003,10 +1019,31 @@ const TxModal = (function () {
     if (box) box.scrollTop = box.scrollHeight;
   }
 
+  let batchNavDir = "none";
+  let batchAddedNew = false;
+
+  function triggerDesktopModalEntrance() {
+    if (isMobileLayout()) return;
+    const box = document.getElementById("modalBox");
+    const root = box ? box.querySelector(".cfd-txm") : null;
+    if (root) {
+      root.querySelectorAll(".cfd-txm-acc-pill").forEach((el, idx) => {
+        el.style.setProperty("--cf-stagger", `${Math.min(idx, 8) * 14}ms`);
+      });
+      root.querySelectorAll(".cfd-txm-cat-btn").forEach((el, idx) => {
+        el.style.setProperty("--cf-stagger", `${Math.min(idx, 12) * 12}ms`);
+      });
+      root.classList.add("is-entering");
+      setTimeout(() => root.classList.remove("is-entering"), 650);
+    }
+  }
+
   function addAnotherRow() {
     if (!batch || !batchNavGuard()) return;
     captureActive();
     batch.rows.push(blankRow());
+    batchNavDir = "next";
+    batchAddedNew = true;
     batch.active = batch.rows.length - 1;
     paintRows();
     const box = document.getElementById("modalBox");
@@ -1016,6 +1053,8 @@ const TxModal = (function () {
   function expandRow(i) {
     if (!batch || i === batch.active || !batchNavGuard()) return;
     captureActive();
+    batchNavDir = i > batch.active ? "next" : "prev";
+    batchAddedNew = false;
     batch.active = i;
     paintRows();
     scrollRowIntoView(i);
@@ -1023,10 +1062,11 @@ const TxModal = (function () {
 
   function deleteRow(i) {
     if (!batch || !batchNavGuard()) return;
+    if (!isMobileLayout() && batch.rows.length <= 1) return;
     captureActive();
     batch.rows.splice(i, 1);
-    if (batch.rows.length <= 1) {
-      // Sisa 1 baris → kembali ke mode single biasa.
+    if (isMobileLayout() && batch.rows.length <= 1) {
+      // Sisa 1 baris di mobile → kembali ke mode single biasa.
       const last = batch.rows[0];
       batch = null;
       activeDraft = last.fields;
@@ -1048,11 +1088,10 @@ const TxModal = (function () {
     }
   }
 
-  function renderBatchShell() {
-    const box = document.getElementById("modalBox");
-    if (!box || !batch) return;
+  function renderBatchShell(isOpening) {
+    if (!batch) return;
     if (isMobileLayout()) {
-      box.innerHTML = `
+      Modal.open(`
         <div class="cfm-txm batch-mode">
           <header class="cfm-txm-head">
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
@@ -1069,27 +1108,78 @@ const TxModal = (function () {
             <button class="cfm-txm-cancel" id="txBatchCancel" type="button">Batal</button>
             <button class="cfm-txm-save" id="txBatchSave" type="button">Simpan Semua (${batch.rows.length})</button>
           </div>
-        </div>`;
+        </div>`);
     } else {
-      box.innerHTML = `
-        <div class="txdz-modal batch-mode">
-        <div class="modal-head"><h3>Tambah Transaksi <span class="dz-chip batch-count" id="batchCount">${batch.rows.length}</span></h3><button class="modal-close" id="txModalClose"><i data-lucide="x"></i></button></div>
-        <div class="modal-body batch-body">
-          <div class="batch-rows" id="batchRows"></div>
-          ${addMoreBtnHtml()}
-        </div>
-        <div class="modal-foot">
-          <button class="btn btn-outline" id="txBatchCancel" type="button">Batal</button>
-          <button class="btn btn-primary" id="txBatchSave" type="button">Simpan Semua (${batch.rows.length})</button>
-        </div>
-        </div>`;
+      const modeTitles = { expense: "Berapa keluar?", income: "Berapa masuk?", transfer: "Transfer berapa?" };
+      const headTitle = modeTitles[state.type] || "Berapa keluar?";
+      const isMulti = batch.rows.length > 1;
+      Modal.open(`
+        <div class="cfd-txm cfd-txm-batch batch-mode">
+          <aside class="cfd-txm-rail" aria-label="Daftar transaksi">
+            <span class="cfm-mono-xs" style="font-size:9px;letter-spacing:0.08em;">NO</span>
+            <div id="cfdTxmRailList" class="cfd-txm-rail-list"></div>
+            <button type="button" id="cfdRailAddBtn" class="cfd-txm-rail-add" title="Tambah transaksi baru" aria-label="Tambah transaksi baru">
+              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span>
+            </button>
+          </aside>
+
+          <div class="cfd-txm-main">
+            <header class="cfd-txm-head">
+              <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                  <p id="cfdBatchSub" class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isMulti ? `+ CATAT BANYAK · TRANSAKSI <span id="batchActiveNum">${batch.active + 1}</span> DARI <span id="batchCount">${batch.rows.length}</span>` : "+ CATAT BARU"}</p>
+                  <button type="button" id="cfdBatchDelActive" class="cfd-txm-del-btn" title="Hapus transaksi ini dari daftar" ${isMulti ? "" : "hidden"}>
+                    <span class="material-symbols-outlined" style="font-size:14px;" aria-hidden="true">delete</span>
+                    <span>Hapus #${batch.active + 1}</span>
+                  </button>
+                </div>
+                <h1 id="cfdTxmTitle" class="cfd-txm-title">${headTitle}</h1>
+              </div>
+
+              <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+                <div class="cfd-txm-tabs" id="typeSwitch" role="tablist" aria-label="Jenis catatan">
+                  <button type="button" role="tab" aria-selected="${state.type === "expense"}" data-type="expense" class="cfd-txm-tab ${state.type === "expense" ? "active" : ""}">
+                    <span>−</span><span>Pengeluaran</span>
+                  </button>
+                  <button type="button" role="tab" aria-selected="${state.type === "income"}" data-type="income" class="cfd-txm-tab ${state.type === "income" ? "active" : ""}">
+                    <span>+</span><span>Pendapatan</span>
+                  </button>
+                  <button type="button" role="tab" aria-selected="${state.type === "transfer"}" data-type="transfer" class="cfd-txm-tab ${state.type === "transfer" ? "active" : ""}">
+                    <span>↔</span><span>Transfer</span>
+                  </button>
+                </div>
+
+                <button class="cfd-qp-close" id="txModalClose" type="button" aria-label="Tutup Catat Baru">
+                  <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="batch-rows" id="batchRows"></div>
+
+            <footer class="cfd-txm-foot">
+              <button class="cfd-txm-cancel" id="txBatchCancel" type="button">Batal</button>
+              <button class="cfd-txm-save" id="txBatchSave" type="button" style="grid-column:span 9 / span 9;">
+                <span class="cfd-txm-save-lbl">${isMulti ? `Simpan Semua (${batch.rows.length})` : "Simpan"}</span>
+                <span aria-hidden="true">✓</span>
+              </button>
+            </footer>
+          </div>
+        </div>`);
     }
-    box.scrollTop = 0;
+    const box = document.getElementById("modalBox");
+    if (box) box.scrollTop = 0;
     paintRows();
+    if (isOpening) triggerDesktopModalEntrance();
     document.getElementById("txModalClose").onclick = Modal.close;
     document.getElementById("txBatchCancel").onclick = Modal.close;
-    document.getElementById("batchAddMore").onclick = addAnotherRow;
+    const addMoreBtn = document.getElementById("batchAddMore");
+    if (addMoreBtn) addMoreBtn.onclick = addAnotherRow;
+    const railAddBtn = document.getElementById("cfdRailAddBtn");
+    if (railAddBtn) railAddBtn.onclick = addAnotherRow;
     document.getElementById("txBatchSave").onclick = saveBatch;
+    const delActiveBtn = document.getElementById("cfdBatchDelActive");
+    if (delActiveBtn) delActiveBtn.onclick = () => deleteRow(batch.active);
     refreshIcons();
     if (window.CFSelect && isMobileLayout()) {
       CFSelect.enhanceAll(document.getElementById("modalBox"));
@@ -1103,7 +1193,56 @@ const TxModal = (function () {
     activeDraft = act.fields;
     state.type = act.type;
     state.transferDestination = act.transferDestination;
-    host.innerHTML = batch.rows.map((r, i) => (i === batch.active ? expandedRowHtml(r, i) : collapsedRowHtml(r, i))).join("");
+
+    const railList = document.getElementById("cfdTxmRailList");
+    if (!isMobileLayout() && railList) {
+      railList.innerHTML = batch.rows.map((r, i) => {
+        const s = rowSummary(r);
+        const typeCls = `is-${r.type || "expense"}`;
+        const isNewCls = batchAddedNew && i === batch.rows.length - 1 ? "is-new" : "";
+        const cls = ["cfd-txm-rail-btn", typeCls, i === batch.active ? "is-active" : "", r.error ? "has-error" : "", isNewCls].filter(Boolean).join(" ");
+        return `<button type="button" class="${cls}" data-idx="${i}" title="Transaksi ${i + 1}: ${escapeHtml(s.title)} (${escapeHtml(s.amtTxt)})" aria-label="Transaksi ${i + 1}" aria-current="${i === batch.active ? "step" : "false"}">${i + 1}</button>`;
+      }).join("");
+      batchAddedNew = false;
+      railList.querySelectorAll(".cfd-txm-rail-btn").forEach((btn) => {
+        btn.addEventListener("click", () => expandRow(Number(btn.dataset.idx)));
+      });
+
+      document.querySelectorAll("#typeSwitch button").forEach((b) => {
+        const on = b.dataset.type === state.type;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      const titleEl = document.getElementById("cfdTxmTitle");
+      if (titleEl) {
+        const modeTitles = { expense: "Berapa keluar?", income: "Berapa masuk?", transfer: "Transfer berapa?" };
+        titleEl.textContent = modeTitles[state.type] || "Berapa keluar?";
+      }
+      const isMulti = batch.rows.length > 1;
+      const batchSubEl = document.getElementById("cfdBatchSub");
+      if (batchSubEl) {
+        batchSubEl.innerHTML = isMulti
+          ? `+ CATAT BANYAK · TRANSAKSI <span id="batchActiveNum">${batch.active + 1}</span> DARI <span id="batchCount">${batch.rows.length}</span>`
+          : "+ CATAT BARU";
+      }
+      const delActiveBtn = document.getElementById("cfdBatchDelActive");
+      if (delActiveBtn) {
+        delActiveBtn.hidden = !isMulti;
+        const span = delActiveBtn.querySelector("span:last-child");
+        if (span) span.textContent = `Hapus #${batch.active + 1}`;
+      }
+
+      const dir = batchNavDir || "none";
+      batchNavDir = "none";
+      host.innerHTML = `
+        <div class="batch-rowwrap expanded" data-idx="${batch.active}" data-dir="${dir}" style="display:flex;flex-direction:column;gap:12px;">
+          ${formFieldsHtml(act.fields)}
+          <div class="batch-err" ${act.error ? "" : "hidden"}>${act.error ? escapeHtml(act.error.message) : ""}</div>
+        </div>`;
+    } else {
+      host.innerHTML = batch.rows.map((r, i) => (i === batch.active ? expandedRowHtml(r, i) : collapsedRowHtml(r, i))).join("");
+    }
+
     wireFormFields();
     // Bersihkan tanda error baris aktif begitu user mulai memperbaiki.
     const expWrap = host.querySelector(".batch-rowwrap.expanded");
@@ -1142,6 +1281,8 @@ const TxModal = (function () {
     const err = host.querySelector(".batch-err");
     if (err) err.hidden = true;
     host.querySelectorAll(".batch-summary.has-error").forEach((el) => el.classList.remove("has-error"));
+    const railBtn = document.querySelector(`#cfdTxmRailList .cfd-txm-rail-btn[data-idx="${batch.active}"]`);
+    if (railBtn) railBtn.classList.remove("has-error");
   }
 
   function expandedRowHtml(r, i) {
@@ -1204,7 +1345,12 @@ const TxModal = (function () {
     const chip = document.getElementById("batchCount");
     if (chip) chip.textContent = n;
     const btn = document.getElementById("txBatchSave");
-    if (btn && !btn.disabled) btn.textContent = `Simpan Semua (${n})`;
+    if (btn && !btn.disabled) {
+      const label = n > 1 ? `Simpan Semua (${n})` : "Simpan";
+      const lbl = btn.querySelector(".cfd-txm-save-lbl");
+      if (lbl) lbl.textContent = label;
+      else btn.textContent = `Simpan Semua (${n})`;
+    }
   }
 
   /* Tandai field yang error di baris aktif (dipanggil setelah paint). */
@@ -1297,7 +1443,12 @@ const TxModal = (function () {
     batch.active = 0;
     paintRows();
     const btn = document.getElementById("txBatchSave");
-    if (btn) { btn.disabled = false; btn.textContent = `Simpan Semua (${batch.rows.length})`; }
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = isMobileLayout()
+        ? `Simpan Semua (${batch.rows.length})`
+        : `<span class="cfd-txm-save-lbl">${batch.rows.length > 1 ? `Simpan Semua (${batch.rows.length})` : "Simpan"}</span><span aria-hidden="true">✓</span>`;
+    }
     Toast.error(`Transaksi ${failed.join(", ")} gagal tersimpan. Yang berhasil sudah masuk daftar.`);
     if (batchOnSaved) batchOnSaved();
   }

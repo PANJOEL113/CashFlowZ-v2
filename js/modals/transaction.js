@@ -101,17 +101,45 @@ const TxModal = (function () {
           </div>
         </div>`);
     } else {
+      const modeTitles = { expense: "Berapa keluar?", income: "Berapa masuk?", transfer: "Transfer berapa?" };
+      const headTitle = isEdit ? "Edit Transaksi." : (modeTitles[state.type] || "Berapa keluar?");
       Modal.open(`
-        <div class="txdz-modal">
-        <div class="modal-head"><h3>${isEdit ? "Edit Transaksi" : "Tambah Transaksi"}</h3><button class="modal-close" id="txModalClose"><i data-lucide="x"></i></button></div>
-        <div class="modal-body">
+        <div class="cfd-txm">
+          <header class="cfd-txm-head">
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
+              <h1 id="cfdTxmTitle" class="cfd-txm-title">${headTitle}</h1>
+            </div>
+
+            <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+              <div class="cfd-txm-tabs" id="typeSwitch" role="tablist" aria-label="Jenis catatan">
+                <button type="button" role="tab" aria-selected="${state.type === "expense"}" data-type="expense" class="cfd-txm-tab ${state.type === "expense" ? "active" : ""}">
+                  <span>−</span><span>Pengeluaran</span>
+                </button>
+                <button type="button" role="tab" aria-selected="${state.type === "income"}" data-type="income" class="cfd-txm-tab ${state.type === "income" ? "active" : ""}">
+                  <span>+</span><span>Pendapatan</span>
+                </button>
+                <button type="button" role="tab" aria-selected="${state.type === "transfer"}" data-type="transfer" class="cfd-txm-tab ${state.type === "transfer" ? "active" : ""}">
+                  <span>↔</span><span>Transfer</span>
+                </button>
+              </div>
+
+              <button class="cfd-qp-close" id="txModalClose" type="button" aria-label="Tutup Catat Baru">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+              </button>
+            </div>
+          </header>
+
           ${formFieldsHtml(tx)}
-          ${isEdit ? "" : addMoreBtnHtml()}
-        </div>
-        <div class="modal-foot">
-          <button class="btn btn-outline" id="txCancelBtn" type="button">Batal</button>
-          <button class="btn btn-primary" id="txSaveBtn" type="button">${isEdit ? "Simpan Perubahan" : "Simpan Transaksi"}</button>
-        </div>
+
+          <footer class="cfd-txm-foot">
+            <button class="cfd-txm-cancel" id="txCancelBtn" type="button">Batal</button>
+            ${isEdit ? "" : `<button type="button" class="cfd-txm-batch" id="batchAddMore"><span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">add</span><span>Tambah Lagi</span></button>`}
+            <button class="cfd-txm-save" id="txSaveBtn" type="button" ${isEdit ? 'style="grid-column:span 9 / span 9;"' : ""}>
+              <span>${isEdit ? "Simpan Perubahan" : "Simpan"}</span>
+              <span aria-hidden="true">✓</span>
+            </button>
+          </footer>
         </div>`);
     }
     wireFormFields();
@@ -166,17 +194,47 @@ const TxModal = (function () {
         </section>`;
     }
     return `
-        <div class="type-switch" id="typeSwitch">
-          <button type="button" data-type="income" class="${state.type === "income" ? "active" : ""}">Pemasukan</button>
-          <button type="button" data-type="expense" class="${state.type === "expense" ? "active" : ""}">Pengeluaran</button>
-          <button type="button" data-type="transfer" class="${state.type === "transfer" ? "active" : ""}">Transfer</button>
+      <div class="cfd-txm-grid">
+        <div class="cfd-txm-col">
+          <div class="cfd-txm-hero">
+            <div class="cfd-txm-amount-row">
+              <span class="cfd-txm-rp">Rp</span>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;flex:1;">
+                <svg viewBox="0 0 140 8" style="width:144px;height:8px;" fill="none" aria-hidden="true"><path d="M2,4 Q20,1 38,4 T74,4 T110,4 T138,4" stroke="#E07A50" stroke-width="2" stroke-linecap="round"></path></svg>
+                <input id="fAmount" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Jumlah dalam Rupiah" class="cfd-txm-amount-input" value="${tx && tx.amount !== "" && tx.amount != null ? formatThousandID(tx.amount) : ""}">
+                <svg viewBox="0 0 140 8" style="width:144px;height:8px;" fill="none" aria-hidden="true"><path d="M2,4 Q20,7 38,4 T74,4 T110,4 T138,4" stroke="#E07A50" stroke-width="2" stroke-linecap="round"></path></svg>
+              </div>
+              <button type="button" id="cfmResetAmountBtn" aria-label="Reset nominal" class="cfd-txm-reset">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">backspace</span>
+              </button>
+            </div>
+            <div class="cfd-txm-chips">
+              <button type="button" data-add="10000" class="cfd-txm-chip">10rb</button>
+              <button type="button" data-add="25000" class="cfd-txm-chip">25rb</button>
+              <button type="button" data-add="50000" class="cfd-txm-chip">50rb</button>
+              <button type="button" data-add="100000" class="cfd-txm-chip">100rb</button>
+              <button type="button" data-mul="1000" class="cfd-txm-chip is-dashed">000</button>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <label for="fDate" class="cfm-mono-xs">TANGGAL</label>
+            <input type="date" class="cfd-txm-input" id="fDate" value="${tx ? tx.date : todayISO()}">
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <label for="fNote" class="cfm-mono-xs">CATATAN</label>
+            <textarea class="cfd-txm-textarea" id="fNote" rows="1" placeholder="Opsional">${tx && tx.note ? escapeHtml(tx.note) : ""}</textarea>
+          </div>
+
+          <div id="accountFieldWrap" style="display:flex;flex-direction:column;gap:10px;"></div>
         </div>
-        <div class="form-group"><label>Tanggal</label><input type="date" class="form-control" id="fDate" value="${tx ? tx.date : todayISO()}"></div>
-        <div class="form-group"><label>Jumlah (Rp)</label><input type="text" inputmode="numeric" autocomplete="off" class="form-control" id="fAmount" placeholder="0" value="${tx && tx.amount !== "" && tx.amount != null ? formatThousandID(tx.amount) : ""}"></div>
-        <div id="accountFieldWrap"></div>
-        <div id="categoryFieldWrap"></div>
-        <div class="form-group" id="merchantFieldWrap"></div>
-        <div class="form-group"><label>Catatan</label><textarea class="form-control" id="fNote" rows="2" placeholder="Opsional">${tx && tx.note ? escapeHtml(tx.note) : ""}</textarea></div>`;
+
+        <div class="cfd-txm-col">
+          <div id="categoryFieldWrap" style="display:flex;flex-direction:column;gap:12px;"></div>
+          <div id="merchantFieldWrap" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+      </div>`;
   }
 
   function addMoreBtnHtml() {
@@ -195,7 +253,15 @@ const TxModal = (function () {
         quickAddOpen = false; quickSubcatOpen = false;
         // Di mode batch, ganti tipe = pilihan kategori ikut reset seperti mode single.
         if (batch && activeDraft) { activeDraft.type = state.type; activeDraft.categoryId = ""; activeDraft.subcategoryId = ""; }
-        document.querySelectorAll("#typeSwitch button").forEach((b) => b.classList.toggle("active", b === btn));
+        document.querySelectorAll("#typeSwitch button").forEach((b) => {
+          b.classList.toggle("active", b === btn);
+          b.setAttribute("aria-selected", String(b === btn));
+        });
+        const titleEl = document.getElementById("cfdTxmTitle");
+        if (titleEl && !state.editTx) {
+          const modeTitles = { expense: "Berapa keluar?", income: "Berapa masuk?", transfer: "Transfer berapa?" };
+          titleEl.textContent = modeTitles[state.type] || "Berapa keluar?";
+        }
         renderDynamicFields();
       };
     });
@@ -218,7 +284,7 @@ const TxModal = (function () {
         amountInput.classList.remove("error");
       });
     }
-    document.querySelectorAll(".cfm-txm-chip").forEach((chip) => {
+    document.querySelectorAll(".cfm-txm-chip, .cfd-txm-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         if (!amountInput) return;
         let val = parseThousandID(amountInput.value) || 0;
@@ -243,18 +309,24 @@ const TxModal = (function () {
         accWrap.innerHTML = `
           <div class="cfm-txm-field"><label for="fTransferDestination" class="cfm-mono-xs">JENIS TRANSFER</label><select class="cfm-txm-select" id="fTransferDestination">${renderTransferDestinationOptions()}</select></div>
           <div id="transferDestinationWrap"></div>`;
+        catWrap.innerHTML = "";
       } else {
         accWrap.innerHTML = `
-          <div class="form-group"><label>Jenis Transfer</label><select class="form-control" id="fTransferDestination">${renderTransferDestinationOptions()}</select></div>
+          <div style="display:flex;flex-direction:column;gap:4px;"><label for="fTransferDestination" class="cfm-mono-xs">JENIS TRANSFER</label><select class="cfd-txm-select" id="fTransferDestination">${renderTransferDestinationOptions()}</select></div>
           <div id="transferDestinationWrap"></div>`;
+        catWrap.innerHTML = `
+          <div class="cfd-txm-cat-card" style="text-align:center;padding:28px 16px;">
+            <span class="cfm-mono-xs" style="color:var(--cf-accent-ink);">MODE TRANSFER</span>
+            <p style="margin:0;font-family:var(--cf-font-display);font-size:18px;font-weight:600;color:var(--cf-ink);">Pindah saldo antar dompet atau tabungan</p>
+            <p style="margin:0;font-size:12.5px;color:var(--cf-muted);">Pilih sumber dan tujuan transfer pada kolom sebelah kiri.</p>
+          </div>`;
       }
       renderTransferDestinationField();
-      catWrap.innerHTML = "";
       clearMerchantField();
     } else {
+      const selectedAccId = (tx && tx.accountId) || (state.accounts[0] ? state.accounts[0].id : "");
+      const isOdd = state.accounts.length % 2 === 1;
       if (isMobileLayout()) {
-        const selectedAccId = (tx && tx.accountId) || (state.accounts[0] ? state.accounts[0].id : "");
-        const isOdd = state.accounts.length % 2 === 1;
         accWrap.innerHTML = `
           <div class="cfm-txm-field">
             <span class="cfm-mono-xs">AKUN DOMPET</span>
@@ -276,7 +348,26 @@ const TxModal = (function () {
           });
         });
       } else {
-        accWrap.innerHTML = `<div class="form-group"><label>Akun</label><select class="form-control" id="fAccount">${accountOptions(tx ? tx.accountId : null)}</select></div>`;
+        accWrap.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <span class="cfm-mono-xs">SUMBER DANA</span>
+            <div class="cfd-txm-acc-grid" id="cfdAccGrid">
+              ${state.accounts.map((a, idx) => `
+                <button type="button" data-acc-id="${escapeHtml(a.id)}" class="cfd-txm-acc-pill ${a.id === selectedAccId ? "is-active" : ""} ${(isOdd && idx === state.accounts.length - 1) ? "is-span-2" : ""}">
+                  <span style="width:20px;height:20px;border-radius:5px;background:var(--cf-bg);display:flex;align-items:center;justify-content:center;flex-shrink:0;">${accountLogoMarkup(a, 15)}</span>
+                  <span>${escapeHtml(a.name)}</span>
+                </button>`).join("")}
+            </div>
+            <input type="hidden" id="fAccount" value="${escapeHtml(selectedAccId)}">
+          </div>`;
+        accWrap.querySelectorAll(".cfd-txm-acc-pill").forEach((pill) => {
+          pill.addEventListener("click", () => {
+            accWrap.querySelectorAll(".cfd-txm-acc-pill").forEach((p) => p.classList.remove("is-active"));
+            pill.classList.add("is-active");
+            const hiddenAcc = document.getElementById("fAccount");
+            if (hiddenAcc) hiddenAcc.value = pill.getAttribute("data-acc-id");
+          });
+        });
       }
       renderCategoryField(catWrap);
       if (state.type === "expense") renderMerchantField();
@@ -338,11 +429,13 @@ const TxModal = (function () {
         </div>`;
     } else {
       wrap.innerHTML = `
-        <label for="fMerchant">Merchant / Toko (Opsional)</label>
-        <input type="text" class="form-control" id="fMerchant" list="merchantSuggestionsList" placeholder="Ketik nama toko atau pilih dari riwayat..." value="${escapeHtml(initialName)}" autocomplete="off">
-        <datalist id="merchantSuggestionsList">
-          ${suggestions.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("")}
-        </datalist>`;
+        <div class="cfd-txm-cat-card" style="padding:10px 14px;gap:6px;">
+          <label for="fMerchant" class="cfm-mono-xs">MERCHANT / TOKO (OPSIONAL)</label>
+          <input type="text" class="cfd-txm-input" id="fMerchant" list="merchantSuggestionsList" placeholder="Ketik nama toko atau pilih dari riwayat..." value="${escapeHtml(initialName)}" autocomplete="off">
+          <datalist id="merchantSuggestionsList">
+            ${suggestions.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("")}
+          </datalist>
+        </div>`;
     }
   }
 
@@ -496,8 +589,8 @@ const TxModal = (function () {
       return;
     }
 
+    const catTints = ["var(--cf-sage-bg)", "var(--cf-blush)", "#F7E3A8", "var(--cf-sky)", "#F8D3BF", "var(--cf-lavender)", "var(--cf-butter)"];
     if (isMobileLayout()) {
-      const catTints = ["var(--cf-sage-bg)", "var(--cf-blush)", "#F7E3A8", "var(--cf-sky)", "#F8D3BF", "var(--cf-lavender)", "var(--cf-butter)"];
       catWrap.innerHTML = `
         <div class="cfm-txm-field" style="gap:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
@@ -520,15 +613,27 @@ const TxModal = (function () {
         <div class="cfm-txm-field" id="subcategoryFieldWrap"></div>`;
     } else {
       catWrap.innerHTML = `
-        <div class="form-group">
-          <label>Kategori</label>
-          <div class="select-tiles" id="categoryTiles">
-            ${cats.map((c) => `<button type="button" class="select-tile clickable ${c.id === selectedId ? "active" : ""}" data-cat="${c.id}"><span class="emo">${c.emoji}</span>${escapeHtml(c.name)}</button>`).join("")}
-            <button type="button" class="select-tile clickable" id="quickCatOpen"><i data-lucide="plus"></i>Baru</button>
+        <div class="cfd-txm-cat-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span class="cfm-mono-xs" style="font-size:11px;">UNTUK APA?</span>
+            <span class="cfm-mono-xs" style="font-variant-numeric:tabular-nums;">${cats.length} PILIHAN</span>
           </div>
-          <input type="hidden" id="fCategory" value="${selectedId || ""}">
-        </div>
-        <div class="form-group" id="subcategoryFieldWrap"></div>`;
+          <div class="cfd-txm-cat-grid" id="categoryTiles">
+            ${cats.map((c, idx) => `
+              <button type="button" class="cfd-txm-cat-btn ${c.id === selectedId ? "is-active" : ""}" data-cat="${escapeHtml(c.id)}">
+                <span class="cfd-txm-cat-circle" style="background:${catTints[idx % catTints.length]};">${escapeHtml(c.emoji || "🏷️")}</span>
+                <span class="cfd-txm-cat-name">${escapeHtml(c.name)}</span>
+              </button>`).join("")}
+            <button type="button" class="cfd-txm-cat-btn" id="quickCatOpen">
+              <span class="cfd-txm-cat-circle" style="background:var(--cf-bg);border:1px dashed var(--cf-accent-ink);color:var(--cf-accent-ink);">
+                <span class="material-symbols-outlined" style="font-size:20px;" aria-hidden="true">add</span>
+              </span>
+              <span class="cfd-txm-cat-name" style="color:var(--cf-accent-ink);font-weight:600;">Baru</span>
+            </button>
+          </div>
+          <input type="hidden" id="fCategory" value="${escapeHtml(selectedId || "")}">
+          <div id="subcategoryFieldWrap" style="padding-top:8px;border-top:1px solid var(--cf-border);"></div>
+        </div>`;
     }
     refreshIcons();
     document.querySelectorAll("#categoryTiles [data-cat]").forEach((tile) => {
@@ -536,7 +641,7 @@ const TxModal = (function () {
         document.querySelectorAll("#categoryTiles [data-cat]").forEach((t) => {
           t.classList.remove("active", "is-active");
         });
-        tile.classList.add(isMobileLayout() ? "is-active" : "active");
+        tile.classList.add("is-active");
         document.getElementById("fCategory").value = tile.dataset.cat;
         renderSubcategoryField(catWrap);
       };
@@ -699,9 +804,9 @@ const TxModal = (function () {
       return;
     }
 
-    const subSelCls = "form-control";
-    const subLblCls = "";
-    const subAddBtnStyle = "flex-shrink:0;width:36px;height:36px;display:flex;align-items:center;justify-content:center;";
+    const subSelCls = "cfd-txm-select";
+    const subLblCls = ' class="cfm-mono-xs" style="display:block;margin-bottom:4px;"';
+    const subAddBtnStyle = "flex-shrink:0;width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;";
 
     if (subcats.length === 0) {
       wrap.innerHTML = `
@@ -710,9 +815,8 @@ const TxModal = (function () {
           <select class="${subSelCls}" id="fSubcategory" style="flex:1;" disabled>
             <option value="">Tidak pakai</option>
           </select>
-          <button type="button" class="${isMobileLayout() ? "" : "btn btn-outline btn-sm"}" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><i data-lucide="plus" style="width:16px;height:16px;"></i></button>
+          <button type="button" class="cfd-qp-close" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">add</span></button>
         </div>`;
-      refreshIcons();
       document.getElementById("quickSubcatOpen").onclick = () => { quickSubcatOpen = true; renderSubcategoryField(catWrap); };
       return;
     }
@@ -723,9 +827,8 @@ const TxModal = (function () {
           <option value="">Tidak pakai</option>
           ${subcats.map((s) => `<option value="${s.id}" ${currentValue === s.id ? "selected" : ""}>${escapeHtml(s.name)}</option>`).join("")}
         </select>
-        <button type="button" class="${isMobileLayout() ? "" : "btn btn-outline btn-sm"}" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><i data-lucide="plus" style="width:16px;height:16px;"></i></button>
+        <button type="button" class="cfd-qp-close" id="quickSubcatOpen" style="${subAddBtnStyle}" title="Tambah subkategori"><span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">add</span></button>
       </div>`;
-    refreshIcons();
     document.getElementById("quickSubcatOpen").onclick = () => { quickSubcatOpen = true; renderSubcategoryField(catWrap); };
   }
 

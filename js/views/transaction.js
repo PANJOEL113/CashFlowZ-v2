@@ -3,6 +3,7 @@ const TransactionView = (function () {
   let filters = { type: "all", account: "all", category: "all", search: "", sort: "date_desc" };
   let cache = { tx: [], accounts: [], categories: { income: [], expense: [] } };
   let currentPage = 1;
+  let selectedTxId = null;
   const PAGE_SIZE = 20;
 
   function scrollListToTop() {
@@ -46,56 +47,123 @@ const TransactionView = (function () {
       return;
     }
     root.innerHTML = `
-      <div class="txdz">
-      <div class="topbar topbar-stacked">
-        <div class="topbar-title"><h1>Transaksi</h1><p>Riwayat pemasukan, pengeluaran &amp; transfer</p></div>
-        <div class="topbar-actions">
-          ${renderSortFilter(filters.sort, TX_SORT_OPTIONS, "txSort")}
-          ${renderPeriodFilter(state)}
-          <button class="btn btn-primary hide-mobile" id="addTxBtn" type="button"><i data-lucide="plus"></i> Tambah</button>
-        </div>
-      </div>
-      <div class="card mb txdz-console dz-deco-host">
-        ${ScrapDeco.deco("txConsole")}
-        <div class="search-box txdz-search">
-          <i data-lucide="search"></i>
-          <input type="text" class="form-control" id="searchInput" placeholder="Cari catatan, merchant, nominal, atau kategori..." autocomplete="off">
-          <kbd class="txdz-kbd" title="Fokus pencarian">⌘K</kbd>
-        </div>
-        <div class="txdz-filterrow">
-          <div class="filter-pills" id="typeFilterPills">
-            <button class="filter-pill active" data-type="all" type="button"><span>Semua</span><b id="cntAll">0</b></button>
-            <button class="filter-pill" data-type="income" type="button"><span>Pemasukan</span><b id="cntIncome">0</b></button>
-            <button class="filter-pill" data-type="expense" type="button"><span>Pengeluaran</span><b id="cntExpense">0</b></button>
-            <button class="filter-pill" data-type="transfer" type="button"><span>Transfer</span><b id="cntTransfer">0</b></button>
+      <div class="cft-page">
+        <header class="cfd-header">
+          <div class="cfd-header-left">
+            <p class="cfd-eyebrow">
+              <span class="cfd-eyebrow-brand">CFLOWZ</span> · <span id="txCountHeader">0 TRANSAKSI</span>
+            </p>
+            <h1 class="cfd-greeting">Catatan <em>Transaksi.</em></h1>
           </div>
+
+          <div id="typeFilterPills" class="cft-type-tabs" role="tablist" aria-label="Filter tipe transaksi">
+            <button data-type="all" type="button" class="cft-type-btn ${filters.type === "all" ? "is-active" : ""}">
+              <span>Semua</span>
+              <span class="cft-type-cnt" id="cntAll">0</span>
+            </button>
+            <button data-type="income" type="button" class="cft-type-btn ${filters.type === "income" ? "is-active" : ""}">
+              <span>Pemasukan</span>
+              <span class="cft-type-cnt" id="cntIncome">0</span>
+            </button>
+            <button data-type="expense" type="button" class="cft-type-btn ${filters.type === "expense" ? "is-active" : ""}">
+              <span>Pengeluaran</span>
+              <span class="cft-type-cnt" id="cntExpense">0</span>
+            </button>
+            <button data-type="transfer" type="button" class="cft-type-btn ${filters.type === "transfer" ? "is-active" : ""}">
+              <span>Transfer</span>
+              <span class="cft-type-cnt" id="cntTransfer">0</span>
+            </button>
+          </div>
+        </header>
+
+        <section class="cft-filter-bar" aria-label="Pencarian dan filter transaksi">
+          <div class="cft-search-col">
+            <span class="material-symbols-outlined cft-search-icon" aria-hidden="true">search</span>
+            <input id="searchInput" type="search" placeholder="Cari kategori, catatan, atau akun..." autocomplete="off" class="cft-search-input" value="${escapeHtml(filters.search)}">
+          </div>
+
+          <div class="cft-select-col">
+            <select id="txSortSelect" aria-label="Urutkan" class="cft-select">
+              ${TX_SORT_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${filters.sort === val ? "selected" : ""}>${escapeHtml(lbl)}</option>`).join("")}
+            </select>
+            <span class="material-symbols-outlined cft-select-chev" aria-hidden="true">expand_more</span>
+          </div>
+
+          <div class="cft-select-col">
+            <select id="txPeriodSelect" aria-label="Periode" class="cft-select">
+              <option value="today" ${state.range === "today" ? "selected" : ""}>Hari Ini</option>
+              <option value="week" ${state.range === "week" ? "selected" : ""}>Minggu Ini</option>
+              <option value="month" ${state.range === "month" ? "selected" : ""}>Bulan Ini</option>
+              <option value="year" ${state.range === "year" ? "selected" : ""}>Tahun Ini</option>
+              <option value="all" ${state.range === "all" ? "selected" : ""}>Semua Waktu</option>
+            </select>
+            <span class="material-symbols-outlined cft-select-chev" aria-hidden="true">expand_more</span>
+          </div>
+
+          <div class="cft-select-col">
+            <select id="accountFilterSelect" aria-label="Filter Akun" class="cft-select">
+              <option value="all">Semua Akun</option>
+            </select>
+            <span class="material-symbols-outlined cft-select-chev" aria-hidden="true">expand_more</span>
+          </div>
+
+          <div class="cft-select-col">
+            <select id="categoryFilterSelect" aria-label="Filter Kategori" class="cft-select">
+              <option value="all">Semua Kategori</option>
+            </select>
+            <span class="material-symbols-outlined cft-select-chev" aria-hidden="true">expand_more</span>
+          </div>
+        </section>
+
+        <div class="cft-split">
+          <section class="cft-table-card">
+            <table class="cft-table">
+              <thead>
+                <tr>
+                  <th>Tanggal</th>
+                  <th>Kategori</th>
+                  <th>Catatan</th>
+                  <th>Akun</th>
+                  <th>Nominal</th>
+                </tr>
+              </thead>
+              <tbody id="txListContainer" class="cft-tbody">
+                <tr><td colspan="5" style="padding:32px;text-align:center;color:var(--cf-muted);font-size:13px;">Memuat transaksi...</td></tr>
+              </tbody>
+            </table>
+            <div id="cftPagination"></div>
+          </section>
+
+          <aside class="cft-detail-panel" id="cftDetailPanel" aria-label="Detail Transaksi">
+            <div class="cft-det-head">
+              <div class="cft-det-title-wrap">
+                <span class="cft-det-dot"></span>
+                <span class="cfd-mono-label">DETAIL TRANSAKSI</span>
+              </div>
+              <span class="cft-det-id">—</span>
+            </div>
+            <p style="margin:24px 0;text-align:center;font-size:13px;color:var(--cf-muted);">Pilih salah satu transaksi di tabel untuk melihat detailnya.</p>
+          </aside>
         </div>
-        <div class="form-row">
-          <div class="form-group" style="margin-bottom:0;"><label>Akun</label><select class="form-control" id="accountFilterSelect"><option value="all">Semua Akun</option></select></div>
-          <div class="form-group" style="margin-bottom:0;"><label>Kategori</label><select class="form-control" id="categoryFilterSelect"><option value="all">Semua Kategori</option></select></div>
-        </div>
-      </div>
-      <div class="card txdz-ledger dz-deco-host">
-        ${ScrapDeco.deco("txLedger")}
-        <div class="section-head"><h3>Daftar Transaksi</h3><span class="badge neutral" id="totalCountBadge">0 transaksi</span></div>
-        <div class="tx-list txdz-list" id="txListContainer"></div>
-      </div>
       </div>`;
 
-    wirePeriodFilter(root, state, () => { currentPage = 1; renderList(); });
-    wireSortFilter(root, (s) => { filters.sort = s; currentPage = 1; renderList(); }, "txSort", TX_SORT_OPTIONS);
-    const addBtn = document.getElementById("addTxBtn");
     const searchInput = document.getElementById("searchInput");
-    if (addBtn) addBtn.addEventListener("click", () => window.openAddTransaction());
     if (searchInput) searchInput.addEventListener("input", (e) => { filters.search = e.target.value.trim().toLowerCase(); currentPage = 1; renderList(); });
-    document.querySelectorAll("#typeFilterPills .filter-pill").forEach((pill) => {
+    document.querySelectorAll("#typeFilterPills .cft-type-btn").forEach((pill) => {
       pill.addEventListener("click", () => {
-        document.querySelectorAll("#typeFilterPills .filter-pill").forEach((p) => p.classList.remove("active"));
-        pill.classList.add("active"); filters.type = pill.dataset.type; currentPage = 1; renderList();
+        document.querySelectorAll("#typeFilterPills .cft-type-btn").forEach((p) => p.classList.remove("is-active"));
+        pill.classList.add("is-active");
+        filters.type = pill.dataset.type;
+        currentPage = 1;
+        renderList();
       });
     });
+    const sortSel = document.getElementById("txSortSelect");
+    const periodSel = document.getElementById("txPeriodSelect");
     const accountSelect = document.getElementById("accountFilterSelect");
     const categorySelect = document.getElementById("categoryFilterSelect");
+    if (sortSel) sortSel.addEventListener("change", (e) => { filters.sort = e.target.value; currentPage = 1; renderList(); });
+    if (periodSel) periodSel.addEventListener("change", (e) => { state.range = e.target.value; currentPage = 1; renderList(); });
     if (accountSelect) accountSelect.addEventListener("change", (e) => { filters.account = e.target.value; currentPage = 1; renderList(); });
     if (categorySelect) categorySelect.addEventListener("change", (e) => { filters.category = e.target.value; currentPage = 1; renderList(); });
     if (!window.__txdzKbdWired) {
@@ -108,7 +176,6 @@ const TransactionView = (function () {
       });
     }
 
-    refreshIcons();
     loadAndRender(username);
   }
 
@@ -253,7 +320,9 @@ const TransactionView = (function () {
   function refreshList(username, skipSkeleton) {
     const container = document.getElementById("txListContainer");
     if (!skipSkeleton && container) {
-      container.innerHTML = renderSkeletonRows();
+      container.innerHTML = isMobileLayout()
+        ? renderSkeletonRows()
+        : `<tr><td colspan="5" style="padding:28px;text-align:center;color:var(--cf-muted);font-size:13px;">Memuat transaksi...</td></tr>`;
     }
     Promise.all([DataStore.getTransactions(username), DataStore.getAccounts(username), DataStore.getCategories(username)])
       .then(([tx, accounts, categories]) => {
@@ -344,23 +413,31 @@ const TransactionView = (function () {
     setText("cntTransfer", counts.transfer);
 
     const container = document.getElementById("txListContainer");
+    const paginationEl = document.getElementById("cftPagination");
     const badge = document.getElementById("totalCountBadge");
     if (badge) badge.textContent = `${sorted.length} transaksi`;
     const headerCnt = document.getElementById("txCountHeader");
     if (headerCnt) headerCnt.textContent = `${sorted.length} TRANSAKSI`;
 
     if (cache.tx.length === 0) {
+      if (paginationEl) paginationEl.innerHTML = "";
       if (container) {
         container.innerHTML = isMobileLayout()
           ? `<div class="cfm-card" style="text-align:center;align-items:center;padding:28px 16px;">
               <p style="margin:0;font-family:var(--cf-font-display);font-size:20px;font-weight:600;color:var(--cf-ink);">Belum ada transaksi.</p>
               <p class="cfm-subbox-note">Tambahkan transaksi pertamamu menggunakan tombol + di bawah.</p>
             </div>`
-          : emptyStateHtml("inbox", "Belum ada transaksi.", "Tambahkan transaksi pertamamu menggunakan tombol Tambah di atas.");
+          : `<tr><td colspan="5" style="padding:40px 20px;text-align:center;">
+              <p style="margin:0 0 6px;font-family:var(--cf-font-display);font-size:20px;font-weight:600;color:var(--cf-ink);">Belum ada transaksi.</p>
+              <p style="margin:0;font-size:13px;color:var(--cf-muted);">Klik Catat Baru di sidebar untuk menambahkan transaksi pertamamu.</p>
+            </td></tr>`;
       }
-      refreshIcons(); return;
+      if (!isMobileLayout()) updateDesktopDetailPanel(null, catMap, accountsById);
+      if (isMobileLayout()) refreshIcons();
+      return;
     }
     if (sorted.length === 0) {
+      if (paginationEl) paginationEl.innerHTML = "";
       if (container) {
         if (isMobileLayout()) {
           container.innerHTML = `
@@ -371,34 +448,21 @@ const TransactionView = (function () {
             </div>`;
           const resetBtn = document.getElementById("cfmResetTxFilters");
           if (resetBtn) {
-            resetBtn.addEventListener("click", () => {
-              state.range = "month";
-              filters = { type: "all", account: "all", category: "all", search: "", sort: "date_desc" };
-              currentPage = 1;
-              const si = document.getElementById("searchInput");
-              if (si) si.value = "";
-              const ss = document.getElementById("txSortSelect");
-              if (ss) ss.value = "date_desc";
-              const ps = document.getElementById("txPeriodSelect");
-              if (ps) ps.value = "month";
-              const as = document.getElementById("accountFilterSelect");
-              if (as) as.value = "all";
-              const cs = document.getElementById("categoryFilterSelect");
-              if (cs) cs.value = "all";
-              if (window.CFSelect) {
-                [ss, ps, as, cs].forEach((el) => el && CFSelect.sync(el));
-              }
-              document.querySelectorAll("#typeFilterPills .cfm-seg-btn").forEach((b) => {
-                b.classList.toggle("is-active", b.dataset.type === "all");
-              });
-              renderList();
-            });
+            resetBtn.addEventListener("click", resetAllFilters);
           }
         } else {
-          container.innerHTML = emptyStateHtml("search-x", "Tidak ditemukan.", "Coba ubah kata kunci pencarian atau filter yang digunakan.");
+          container.innerHTML = `
+            <tr><td colspan="5" style="padding:40px 20px;text-align:center;">
+              <p style="margin:0 0 6px;font-family:var(--cf-font-display);font-size:20px;font-weight:600;color:var(--cf-ink);">Tidak ditemukan.</p>
+              <p style="margin:0 0 14px;font-size:13px;color:var(--cf-muted);">Coba ubah kata kunci pencarian atau filter yang digunakan.</p>
+              <button type="button" id="cftResetTxFilters" class="cfm-pg-btn" style="background:var(--cf-accent);border-color:var(--cf-ink);color:#1F201D;padding:8px 16px;">Reset Filter</button>
+            </td></tr>`;
+          const resetBtn = document.getElementById("cftResetTxFilters");
+          if (resetBtn) resetBtn.addEventListener("click", resetAllFilters);
         }
       }
-      refreshIcons(); return;
+      if (!isMobileLayout()) updateDesktopDetailPanel(null, catMap, accountsById);
+      return;
     }
     const totalPages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
     if (currentPage > totalPages) currentPage = totalPages;
@@ -406,6 +470,7 @@ const TransactionView = (function () {
     const showPagination = sorted.length > PAGE_SIZE;
 
     let html = "";
+    let pgHtml = "";
     if (isMobileLayout()) {
       const grouped = [];
       const byDate = {};
@@ -428,7 +493,8 @@ const TransactionView = (function () {
           const acc = accountsById[t.accountId] || accountsById[t.fromAccountId];
           const accName = acc ? acc.name : "Akun";
           const timeStr = formatTxTime(t.createdAt);
-          const parts = [timeStr, accName, t.note].filter(Boolean);
+          const subNote = formatTxSubNote(t);
+          const parts = [timeStr, accName, subNote].filter(Boolean);
           const sub = parts.map((p) => escapeHtml(p)).join(" · ");
           const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
           const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
@@ -469,41 +535,264 @@ const TransactionView = (function () {
           </div>
         </footer>`;
       }
+      if (container) container.innerHTML = html;
+      if (container) wireTxRowActions(container, cache.username, cache.accounts, cache.categories);
     } else {
-      let lastDate = null;
+      const grouped = [];
+      const byDate = {};
       paged.forEach((t) => {
-        if (t.date !== lastDate) {
-          lastDate = t.date;
-          const dayCount = paged.filter((x) => x.date === t.date).length;
-          html += `<div class="txdz-date"><span class="txdz-date-stamp"><i data-lucide="calendar-days"></i>${escapeHtml(formatDateID(t.date))}<em>• ${dayCount} item</em></span><span class="txdz-date-line" aria-hidden="true"></span></div>`;
+        if (!byDate[t.date]) {
+          byDate[t.date] = { date: t.date, items: [], net: 0 };
+          grouped.push(byDate[t.date]);
         }
-        html += txRowHtml(t, catMap, accountsById);
+        byDate[t.date].items.push(t);
+        if (t.type === "income") byDate[t.date].net += t.amount;
+        else if (t.type === "expense") byDate[t.date].net -= t.amount;
       });
+
+      const activeTx = paged.find((t) => t.id === selectedTxId) || paged[0];
+      selectedTxId = activeTx ? activeTx.id : null;
+
+      const tints = ["is-blush", "is-butter", "is-lavender", ""];
+      html = grouped.map((g) => {
+        const netSign = g.net > 0 ? "+" : "";
+        const netClass = g.net > 0 ? "is-pos" : (g.net === 0 ? "is-zero" : "");
+        const yearStr = String(g.date || "").slice(0, 4);
+        const rowsHtml = g.items.map((t, idx) => {
+          const isTransfer = t.type === "transfer";
+          const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
+          const acc = accountsById[t.accountId] || accountsById[t.fromAccountId];
+          const accName = acc ? acc.name : "Akun";
+          const timeStr = formatTxTime(t.createdAt);
+          const dateLabel = formatShortDateUpper(t.date);
+          const dateCell = `${dateLabel.charAt(0) + dateLabel.slice(1).toLowerCase()}${timeStr ? " · " + timeStr : ""}`;
+          const noteStr = formatTxSubNote(t) || "—";
+          const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
+          const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
+          const selectedCls = t.id === selectedTxId ? " is-selected" : "";
+          return `
+            <tr data-id="${escapeHtml(t.id)}" class="cft-tx-row${selectedCls}">
+              <td class="cft-cell-date">${escapeHtml(dateCell)}</td>
+              <td>
+                <div class="cft-cell-cat">
+                  <span class="cfd-circle-icon ${tints[idx % tints.length]}"><span aria-hidden="true">${escapeHtml(cat.emoji || "💳")}</span></span>
+                  <span class="cft-cell-cat-name">${escapeHtml(cat.name)}</span>
+                </div>
+              </td>
+              <td class="cft-cell-note">${escapeHtml(noteStr)}</td>
+              <td><span class="cft-acc-pill">${escapeHtml(accName)}</span></td>
+              <td class="cft-cell-amt ${amtClass}">${sign}${formatRupiahSpaced(t.amount)}</td>
+            </tr>`;
+        }).join("");
+        return `
+          <tr class="cft-group-hdr">
+            <td colspan="4">${formatShortDateUpper(g.date)} ${escapeHtml(yearStr)} · ${g.items.length} CATATAN</td>
+            <td class="cft-group-net ${netClass}">${netSign}${formatRupiahSpaced(g.net)}</td>
+          </tr>
+          ${rowsHtml}`;
+      }).join("");
 
       if (showPagination) {
         const from = (currentPage - 1) * PAGE_SIZE + 1;
         const to = Math.min(currentPage * PAGE_SIZE, sorted.length);
-        html += `
-        <div class="pagination">
-          <span class="pagination-info">Menampilkan <b>${from}–${to}</b> dari <b>${sorted.length}</b></span>
-          <div class="pagination-btns">
-            <button class="page-btn" id="pgPrev" ${currentPage === 1 ? "disabled" : ""}>‹ Prev</button>
-            ${pageWindow(currentPage, totalPages).map((p) => `<button class="page-btn${p === currentPage ? " cur" : ""}" data-page="${p}"${p === currentPage ? " disabled" : ""}>${p}</button>`).join("")}
-            <button class="page-btn" id="pgNext" ${currentPage === totalPages ? "disabled" : ""}>Next ›</button>
+        pgHtml = `
+        <footer class="cft-pagination">
+          <p class="cfm-pg-info"><strong>${from}–${to}</strong> dari <strong>${sorted.length}</strong></p>
+          <div class="cfm-pg-btns">
+            <button type="button" class="cfm-pg-btn" id="pgPrev" ${currentPage === 1 ? "disabled" : ""}>‹ Prev</button>
+            ${pageWindow(currentPage, totalPages).map((p) => `<button type="button" class="cfm-pg-num${p === currentPage ? " is-active" : ""}" data-page="${p}"${p === currentPage ? " disabled" : ""}>${p}</button>`).join("")}
+            <button type="button" class="cfm-pg-btn" id="pgNext" ${currentPage === totalPages ? "disabled" : ""}>Next ›</button>
           </div>
-        </div>`;
+        </footer>`;
       }
+
+      if (container) container.innerHTML = html;
+      if (paginationEl) paginationEl.innerHTML = pgHtml;
+
+      if (container && !container._cftDelegated) {
+        container._cftDelegated = true;
+        container.addEventListener("click", (e) => {
+          const row = e.target.closest(".cft-tx-row[data-id]");
+          if (!row) return;
+          const id = row.getAttribute("data-id");
+          selectedTxId = id;
+          container.querySelectorAll(".cft-tx-row").forEach((r) => r.classList.toggle("is-selected", r === row));
+          const liveCatMap = flattenCategories(cache.categories);
+          const liveAccById = {};
+          cache.accounts.forEach((a) => (liveAccById[a.id] = a));
+          const tx = cache.tx.find((item) => item.id === id) || null;
+          updateDesktopDetailPanel(tx, liveCatMap, liveAccById);
+        });
+      }
+
+      updateDesktopDetailPanel(activeTx, catMap, accountsById);
     }
-    if (container) container.innerHTML = html;
-    if (!isMobileLayout()) refreshIcons();
-    if (container) wireTxRowActions(container, cache.username, cache.accounts, cache.categories);
-    if (showPagination && container) {
+
+    const pgRoot = isMobileLayout() ? container : paginationEl;
+    if (showPagination && pgRoot) {
       const prev = document.getElementById("pgPrev");
       const next = document.getElementById("pgNext");
       if (prev) prev.addEventListener("click", () => { currentPage--; renderList(); scrollListToTop(); });
       if (next) next.addEventListener("click", () => { currentPage++; renderList(); scrollListToTop(); });
-      container.querySelectorAll("[data-page]").forEach((btn) => {
+      pgRoot.querySelectorAll("[data-page]").forEach((btn) => {
         btn.addEventListener("click", () => { currentPage = Number(btn.dataset.page); renderList(); scrollListToTop(); });
+      });
+    }
+  }
+
+  function resetAllFilters() {
+    state.range = "month";
+    filters = { type: "all", account: "all", category: "all", search: "", sort: "date_desc" };
+    currentPage = 1;
+    const si = document.getElementById("searchInput");
+    if (si) si.value = "";
+    const ss = document.getElementById("txSortSelect");
+    if (ss) ss.value = "date_desc";
+    const ps = document.getElementById("txPeriodSelect");
+    if (ps) ps.value = "month";
+    const as = document.getElementById("accountFilterSelect");
+    if (as) as.value = "all";
+    const cs = document.getElementById("categoryFilterSelect");
+    if (cs) cs.value = "all";
+    if (window.CFSelect) {
+      [ss, ps, as, cs].forEach((el) => el && CFSelect.sync(el));
+    }
+    document.querySelectorAll("#typeFilterPills .cfm-seg-btn, #typeFilterPills .cft-type-btn").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.type === "all");
+    });
+    renderList();
+  }
+
+  function updateDesktopDetailPanel(t, catMap, accountsById) {
+    const panel = document.getElementById("cftDetailPanel");
+    if (!panel) return;
+    if (!t) {
+      panel.innerHTML = `
+        <div class="cft-det-head">
+          <div class="cft-det-title-wrap">
+            <span class="cft-det-dot"></span>
+            <span class="cfd-mono-label">DETAIL TRANSAKSI</span>
+          </div>
+          <span class="cft-det-id">—</span>
+        </div>
+        <p style="margin:24px 0;text-align:center;font-size:13px;color:var(--cf-muted);">Belum ada transaksi untuk ditampilkan.</p>`;
+      return;
+    }
+
+    const isTransfer = t.type === "transfer";
+    const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
+    const typeLabel = t.type === "income" ? "PEMASUKAN" : (t.type === "transfer" ? "TRANSFER" : "PENGELUARAN");
+    const typeCls = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
+    const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
+    const dateStr = formatDateID(t.date);
+    const jamTx = formatTxTime(t.createdAt) || "—";
+    const createdStr = formatMetaDateTime(t.createdAt);
+    const updatedStr = (t.createdAt && t.updatedAt && t.createdAt === t.updatedAt)
+      ? "Belum diubah"
+      : `Diubah ${formatMetaDateTime(t.updatedAt)}`;
+
+    let accHtml = "";
+    if (isTransfer) {
+      const fromName = t.fromSavingsId ? escapeHtml(t.fromSavingsName || "Tabungan") : (accountsById[t.fromAccountId] ? escapeHtml(accountsById[t.fromAccountId].name) : "-");
+      const toName = t.toSavingsId ? escapeHtml(t.toSavingsName || "Tabungan") : (accountsById[t.toAccountId] ? escapeHtml(accountsById[t.toAccountId].name) : "-");
+      accHtml = `<span class="cft-acc-pill">${fromName} → ${toName}</span>`;
+    } else {
+      const acc = accountsById[t.accountId];
+      accHtml = `<span class="cft-acc-pill">${escapeHtml(acc ? acc.name : "-")}</span>`;
+    }
+
+    const noteText = formatTxSubNote(t) || "—";
+    const isPending = Boolean(t.pendingSync);
+
+    panel.innerHTML = `
+      <div class="cft-det-head">
+        <div class="cft-det-title-wrap">
+          <span class="cft-det-dot"></span>
+          <span class="cfd-mono-label">DETAIL TRANSAKSI</span>
+        </div>
+        <span class="cft-det-id" title="${escapeHtml(t.id)}">${escapeHtml(String(t.id || "—").toUpperCase())}</span>
+      </div>
+
+      <div class="cft-det-box">
+        <div class="cft-det-cat-left">
+          <span class="cft-det-emoji-box"><span aria-hidden="true">${escapeHtml(cat.emoji || "💳")}</span></span>
+          <div style="min-width:0;">
+            <span class="cfd-mono-xs" style="display:block;">KATEGORI</span>
+            <span class="cft-det-cat-name">${escapeHtml(cat.name)}</span>
+          </div>
+        </div>
+        <span class="cft-det-type-badge ${typeCls}">${typeLabel}</span>
+      </div>
+
+      <div class="cft-det-box">
+        <div>
+          <span class="cfd-mono-xs" style="display:block;">TOTAL NOMINAL</span>
+          <span class="cfd-card-sub" style="margin:0;">1 Item Transaksi</span>
+        </div>
+        <span class="cft-det-amount ${typeCls}">${sign}${formatRupiahSpaced(t.amount)}</span>
+      </div>
+
+      <div class="cft-det-meta">
+        <div class="cft-det-row">
+          <span class="cft-det-k">Tanggal</span>
+          <span class="cft-det-v" style="font-variant-numeric:tabular-nums;">${escapeHtml(dateStr)}</span>
+        </div>
+        <div class="cft-det-row">
+          <span class="cft-det-k">Akun</span>
+          ${accHtml}
+        </div>
+        <div class="cft-det-row">
+          <span class="cft-det-k">Catatan / Subkategori</span>
+          <span class="cft-det-v">${escapeHtml(noteText)}</span>
+        </div>
+        <div class="cft-det-row">
+          <span class="cft-det-k">Jam Transaksi</span>
+          <span class="cft-det-v" style="font-variant-numeric:tabular-nums;">${escapeHtml(jamTx)}</span>
+        </div>
+        <div class="cft-det-row">
+          <span class="cft-det-k">Status Sinkronisasi</span>
+          <span class="cft-sync-pill ${isPending ? "is-pending" : ""}">${isPending ? "Menunggu sinkron" : "Ter-sinkronisasi"}</span>
+        </div>
+      </div>
+
+      <p class="cft-det-audit">Dibuat: ${escapeHtml(createdStr)} · ${escapeHtml(updatedStr)}</p>
+
+      <div class="cft-det-actions">
+        <button type="button" id="cftEditTxBtn" class="cft-det-btn is-edit">
+          <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">edit</span>
+          <span>Edit</span>
+        </button>
+        <button type="button" id="cftDeleteTxBtn" class="cft-det-btn is-del">
+          <span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">delete</span>
+          <span>Hapus</span>
+        </button>
+      </div>`;
+
+    const editBtn = document.getElementById("cftEditTxBtn");
+    const delBtn = document.getElementById("cftDeleteTxBtn");
+    const onChanged = () => refreshList(cache.username, true);
+
+    if (editBtn) {
+      editBtn.addEventListener("click", () => {
+        if (typeof TxModal === "undefined") {
+          loadScript("js/modals/transaction.js").then(() => {
+            TxModal.open(cache.username, { editTx: t, onSaved: onChanged });
+          }).catch(() => Toast.error("Gagal memuat form transaksi."));
+          return;
+        }
+        TxModal.open(cache.username, { editTx: t, onSaved: onChanged });
+      });
+    }
+
+    if (delBtn) {
+      delBtn.addEventListener("click", () => {
+        if (typeof TxModal === "undefined") {
+          loadScript("js/modals/transaction.js").then(() => {
+            TxModal.confirmDelete(cache.username, t, onChanged);
+          }).catch(() => Toast.error("Gagal memuat form transaksi."));
+          return;
+        }
+        TxModal.confirmDelete(cache.username, t, onChanged);
       });
     }
   }

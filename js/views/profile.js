@@ -8,6 +8,12 @@ const ProfileView = (function () {
     }
   }
 
+  function formatRupiahSpaced(amount) {
+    const n = Math.round(Number(amount) || 0);
+    const sign = n < 0 ? "-" : "";
+    return sign + "Rp " + Math.abs(n).toLocaleString("id-ID");
+  }
+
   function render(root, session) {
     cleanupConnListener();
     if (window.innerWidth <= 900 && window.ProfileDrawer) {
@@ -17,17 +23,18 @@ const ProfileView = (function () {
     }
     const username = session.username;
     root.innerHTML = `
-      <div class="prf-page">
-        <header class="prf-head">
-          <div class="prf-head-main">
-            <h1 class="prf-head-title">Profil</h1>
-            <p class="prf-head-sub">Kelola akun dan pengaturan</p>
+      <div class="cfp-page">
+        <header class="cfd-header">
+          <div>
+            <p class="cfd-eyebrow">
+              <span class="cfd-eyebrow-brand">CFLOWZ</span> · <span id="cfpTxCountEyebrow">0 CATATAN TERSIMPAN</span>
+            </p>
+            <h1 class="cfd-greeting" style="font-size:28px;line-height:32px;">Profil &amp; <em style="font-style:italic;color:var(--cf-accent-em);">Pengaturan.</em></h1>
           </div>
         </header>
-        <section class="doodle-card prf-card">
-          ${ScrapDeco.deco("prfCard")}
-          <div id="profileContent"></div>
-        </section>
+        <div id="profileContent" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="cfp-strip" style="justify-content:center;color:var(--cf-muted);font-size:13px;">Memuat profil...</div>
+        </div>
       </div>`;
 
     Promise.all([
@@ -36,23 +43,264 @@ const ProfileView = (function () {
       DataStore.getAccounts(username),
       DataStore.getTransactions(username),
       DataStore.getSavingsTargets(username),
+      DataStore.getCategories(username),
     ])
-      .then(([profile, settings, accounts, transactions, savings]) => {
+      .then(([profile, settings, accounts, transactions, savings, categories]) => {
         const content = document.getElementById("profileContent");
         if (!content) return;
-        const counts = {
-          accounts: (accounts || []).length,
-          transactions: (transactions || []).length,
-          savings: (savings || []).length,
-        };
-        content.innerHTML = buildProfileHTML(profile || {}, settings || {}, counts);
-        wire(content, username);
-        refreshIcons();
+        const txList = transactions || [];
+        const accList = accounts || [];
+        const savList = savings || [];
+        const catsObj = categories || { income: [], expense: [] };
+        const eyebrowEl = document.getElementById("cfpTxCountEyebrow");
+        if (eyebrowEl) eyebrowEl.textContent = `${txList.length} CATATAN TERSIMPAN`;
+        content.innerHTML = buildDesktopProfileHTML(profile || {}, settings || {}, accList, txList, savList, catsObj);
+        wireDesktop(content, username, settings || {});
       })
       .catch((err) => {
         console.error("[ProfileView] render error:", err);
         Toast.error("Gagal memuat data profil.");
       });
+  }
+
+  function buildDesktopProfileHTML(profile, settings, accounts, transactions, savings, categories) {
+    const name = profile.name || "User";
+    const email = profile.email || "";
+    const avatarInner = profile.photo
+      ? `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(name)}">`
+      : escapeHtml(name.charAt(0).toUpperCase());
+
+    const wealth = DataStore.computeTotalWealth(transactions, accounts, savings);
+    const allCats = [...(categories.expense || []), ...(categories.income || [])];
+    const chipTints = ["var(--cf-blush)", "var(--cf-butter)", "var(--cf-lavender)", "var(--cf-sage-bg)"];
+    const isDark = (settings.theme || document.documentElement.getAttribute("data-theme")) === "dark";
+
+    const walletsHtml = accounts.length === 0
+      ? `<p style="padding:12px 0;margin:0;font-size:12.5px;color:var(--cf-muted);">Belum ada dompet. Klik Tambah untuk membuat.</p>`
+      : accounts.map((a) => {
+          const bal = DataStore.computeAccountBalance(transactions, a);
+          return `
+            <div class="cfp-wallet-row">
+              <span style="font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:10px;color:var(--cf-ink);">
+                <span style="width:24px;height:24px;border-radius:6px;background:var(--cf-bg);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${accountLogoMarkup(a, 18)}</span>
+                <span>${escapeHtml(a.name)}</span>
+              </span>
+              <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:${bal === 0 ? "var(--cf-muted)" : "var(--cf-ink)"};">${formatRupiahSpaced(bal)}</span>
+            </div>`;
+        }).join("");
+
+    const savingsHtml = savings.length === 0
+      ? `<p style="padding:12px 0;margin:0;font-size:12.5px;color:var(--cf-muted);">Belum ada target tabungan. Klik Tambah untuk membuat.</p>`
+      : savings.map((s) => {
+          const saved = Math.max(0, DataStore.computeSavingsBalance(transactions, s));
+          const nom = Number(s.targetAmount);
+          const desc = s.note
+            ? escapeHtml(s.note)
+            : (nom > 0 ? `Target ${formatRupiahSpaced(nom)}` : "Celengan bebas tanpa nominal target");
+          return `
+            <div class="cfp-savings-item">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span style="display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  ${(!s.icon || s.icon === "🐷" || s.icon === "🐸") ? gamaChanSvg(22) : `<span style="font-size:18px;" aria-hidden="true">${escapeHtml(s.icon)}</span>`}
+                </span>
+                <div style="min-width:0;">
+                  <p style="margin:0;font-weight:700;font-size:13.5px;color:var(--cf-ink);">${escapeHtml(s.name)}</p>
+                  <p style="margin:0;font-size:11.5px;color:var(--cf-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${desc}</p>
+                </div>
+              </div>
+              <span style="font-family:var(--cf-font-display);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums;color:var(--cf-ink);flex-shrink:0;">${formatRupiahSpaced(saved)}</span>
+            </div>`;
+        }).join("");
+
+    const catsHtml = allCats.length === 0
+      ? `<p style="margin:0;font-size:12.5px;color:var(--cf-muted);">Belum ada kategori.</p>`
+      : allCats.map((c, idx) => `
+          <span class="cfp-cat-chip" style="background:${chipTints[idx % chipTints.length]};">
+            <span aria-hidden="true">${escapeHtml(c.emoji || "🏷️")}</span>
+            <span>${escapeHtml(c.name)}</span>
+          </span>`).join("");
+
+    return `
+      <!-- Top Slim Profile Strip -->
+      <section aria-label="Ringkasan profil" class="cfp-strip">
+        <div class="cfp-strip-left">
+          <div id="strip-profile-avatar" class="cfp-avatar">${avatarInner}</div>
+          <div style="min-width:0;">
+            <h2 id="strip-profile-name" class="cfp-strip-name">${escapeHtml(name)}</h2>
+            <p class="cfp-strip-email">${escapeHtml(email || "—")}</p>
+          </div>
+        </div>
+
+        <div class="cfp-strip-right">
+          <div class="cfp-strip-stats">
+            <div class="cfp-strip-stat">
+              <p class="cfd-mono-xs" style="margin:0;font-size:9.5px;">CATATAN</p>
+              <p class="cfp-strip-stat-val">${transactions.length}</p>
+            </div>
+            <div class="cfp-strip-stat">
+              <p class="cfd-mono-xs" style="margin:0;font-size:9.5px;">DOMPET</p>
+              <p class="cfp-strip-stat-val">${accounts.length}</p>
+            </div>
+            <div class="cfp-strip-stat">
+              <p class="cfd-mono-xs" style="margin:0;font-size:9.5px;">TABUNGAN</p>
+              <p class="cfp-strip-stat-val">${savings.length}</p>
+            </div>
+          </div>
+
+          <button id="editProfileBtn" type="button" class="cfp-edit-btn">
+            <span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">edit</span>
+            <span>Edit profil</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Two-Column Grid -->
+      <div class="cfp-grid">
+        <!-- Left Column: Dompet, then Tabungan -->
+        <div class="cfp-col-6">
+          <section class="cfp-card">
+            <div class="cfp-card-head">
+              <div>
+                <h2 class="cfp-card-title">Kantong <em>Dompet.</em></h2>
+                <span class="cfd-mono-xs" style="font-size:9.5px;display:block;margin-top:3px;">${accounts.length} AKUN AKTIF</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+                <span style="font-family:var(--cf-font-display);font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;color:var(--cf-ink);">${formatRupiahSpaced(wealth.dompet)}</span>
+                <button type="button" data-action="manage-account" class="cfp-add-btn">
+                  <span class="cfp-add-ico"><span class="material-symbols-outlined" style="font-size:13px;" aria-hidden="true">add</span></span>
+                  <span>Tambah</span>
+                </button>
+              </div>
+            </div>
+            <div class="cfp-wallet-list">${walletsHtml}</div>
+          </section>
+
+          <section class="cfp-card">
+            <div class="cfp-card-head" style="border-bottom:none;padding-bottom:0;">
+              <div>
+                <h2 class="cfp-card-title">Wishlist <em>Tabungan.</em></h2>
+                <span class="cfd-mono-xs" style="font-size:9.5px;display:block;margin-top:3px;">${savings.length} CELENGAN AKTIF</span>
+              </div>
+              <button type="button" data-action="savings" class="cfp-add-btn">
+                <span class="cfp-add-ico"><span class="material-symbols-outlined" style="font-size:13px;" aria-hidden="true">add</span></span>
+                <span>Tambah</span>
+              </button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">${savingsHtml}</div>
+          </section>
+        </div>
+
+        <!-- Right Column: Kategori, Export Data, Mode Gelap & Keluar -->
+        <div class="cfp-col-6">
+          <section class="cfp-card">
+            <div class="cfp-card-head">
+              <div>
+                <h2 class="cfp-card-title">Daftar <em>Kategori.</em></h2>
+                <span class="cfd-mono-xs" style="font-size:9.5px;display:block;margin-top:3px;">${allCats.length} KATEGORI AKTIF</span>
+              </div>
+              <button type="button" data-action="manage-category" class="cfp-add-btn">
+                <span class="cfp-add-ico"><span class="material-symbols-outlined" style="font-size:13px;" aria-hidden="true">add</span></span>
+                <span>Tambah</span>
+              </button>
+            </div>
+            <div class="cfp-cat-chips">${catsHtml}</div>
+          </section>
+
+          <button type="button" data-action="export" class="cfp-export-card">
+            <div style="display:flex;flex-direction:column;gap:4px;min-width:0;z-index:2;padding-right:8px;">
+              <span class="cfd-mono-xs" style="font-size:9.5px;">ARSIP &amp; LAPORAN</span>
+              <span style="font-family:var(--cf-font-display);font-weight:600;font-size:24px;line-height:28px;letter-spacing:-0.01em;color:var(--cf-ink);">Export <em style="font-style:italic;color:var(--cf-accent-em);">data.</em></span>
+              <span style="font-size:12.5px;line-height:17px;color:var(--cf-muted);">Unduh catatanmu kapan saja</span>
+            </div>
+
+            <div style="position:relative;width:104px;height:94px;flex-shrink:0;display:flex;align-items:center;justify-content:center;">
+              <svg viewBox="0 0 104 98" style="width:100%;height:100%;overflow:visible;" fill="none" aria-hidden="true">
+                <circle cx="52" cy="48" r="36" stroke="#E07A50" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.65"></circle>
+                <g transform="rotate(-11 46 48)">
+                  <rect x="26" y="18" width="40" height="52" rx="6" fill="#FCF7EC" stroke="#D4C7AE" stroke-width="1.5"></rect>
+                  <line x1="34" y1="30" x2="56" y2="30" stroke="#E8DFCB" stroke-width="2" stroke-linecap="round"></line>
+                  <line x1="34" y1="38" x2="50" y2="38" stroke="#E8DFCB" stroke-width="2" stroke-linecap="round"></line>
+                </g>
+                <g transform="rotate(7 54 48)">
+                  <rect x="34" y="20" width="42" height="54" rx="6" fill="#FCF7EC" stroke="#1F201D" stroke-width="1.5"></rect>
+                  <circle cx="48" cy="42" r="1.8" fill="#1F201D"></circle>
+                  <circle cx="62" cy="42" r="1.8" fill="#1F201D"></circle>
+                  <path d="M49 50 C52 54, 58 54, 61 50" stroke="#1F201D" stroke-width="1.6" stroke-linecap="round" fill="none"></path>
+                  <line x1="42" y1="62" x2="68" y2="62" stroke="#E8DFCB" stroke-width="2" stroke-linecap="round"></line>
+                </g>
+              </svg>
+              <span class="cfp-export-arrow">
+                <span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">arrow_forward</span>
+              </span>
+            </div>
+          </button>
+
+          <footer class="cfp-footer-bar">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="width:32px;height:32px;border-radius:10px;background:var(--cf-lavender);color:var(--cf-ink);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">dark_mode</span>
+              </span>
+              <span style="font-weight:600;font-size:13.5px;color:var(--cf-ink);">Mode gelap</span>
+              <div class="cfp-theme-pill" role="group" aria-label="Pilihan mode tampilan">
+                <button id="cfpThemeLightBtn" type="button" aria-pressed="${!isDark}" aria-label="Mode terang" class="cfp-theme-btn ${!isDark ? "is-active" : ""}">
+                  <span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">light_mode</span>
+                </button>
+                <button id="cfpThemeDarkBtn" type="button" aria-pressed="${isDark}" aria-label="Mode gelap" class="cfp-theme-btn ${isDark ? "is-active" : ""}">
+                  <span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">dark_mode</span>
+                </button>
+              </div>
+            </div>
+
+            <button type="button" data-action="logout" class="cfp-logout-btn">
+              <span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">logout</span>
+              <span>Keluar</span>
+            </button>
+          </footer>
+        </div>
+      </div>`;
+  }
+
+  function wireDesktop(container, username) {
+    const editBtn = container.querySelector("#editProfileBtn");
+    if (editBtn) {
+      editBtn.addEventListener("click", () => ProfileMenu.openEditProfileModal(username));
+    }
+
+    const lightBtn = container.querySelector("#cfpThemeLightBtn");
+    const darkBtn = container.querySelector("#cfpThemeDarkBtn");
+    function setTheme(nextTheme) {
+      applyTheme(nextTheme);
+      if (lightBtn) {
+        lightBtn.classList.toggle("is-active", nextTheme === "light");
+        lightBtn.setAttribute("aria-pressed", String(nextTheme === "light"));
+      }
+      if (darkBtn) {
+        darkBtn.classList.toggle("is-active", nextTheme === "dark");
+        darkBtn.setAttribute("aria-pressed", String(nextTheme === "dark"));
+      }
+      DataStore.saveSettings(username, { theme: nextTheme }).catch((err) => {
+        console.error("[ProfileView] save theme error:", err);
+      });
+    }
+    if (lightBtn) lightBtn.addEventListener("click", () => setTheme("light"));
+    if (darkBtn) darkBtn.addEventListener("click", () => setTheme("dark"));
+
+    ["manage-account", "manage-category", "savings", "export", "logout"].forEach((action) => {
+      const el = container.querySelector(`[data-action="${action}"]`);
+      if (!el) return;
+      if (action === "logout") {
+        el.addEventListener("click", () => {
+          Modal.confirmDialog({
+            title: "Keluar dari akun ini?",
+            message: "Kamu bisa masuk kembali kapan saja.",
+            confirmLabel: "Keluar",
+            onConfirm: doLogout,
+          });
+        });
+      } else {
+        el.addEventListener("click", () => openMenuAction(action, username));
+      }
+    });
   }
 
   function plural(n, word) {

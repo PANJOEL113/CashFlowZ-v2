@@ -1,28 +1,38 @@
 const Layout = (function () {
   const NAV_ITEMS = [
-    { key: "dashboard", label: "Dashboard", icon: "layout-dashboard" },
-    { key: "transaction", label: "Transaksi", icon: "arrow-left-right" },
-    { key: "insight", label: "Insight", icon: "pie-chart" },
-    { key: "profile", label: "Profil", icon: "user" },
+    { key: "dashboard", label: "Beranda", icon: "grid_view" },
+    { key: "transaction", label: "Transaksi", icon: "swap_horiz" },
+    { key: "insight", label: "Evaluasi", icon: "pie_chart" },
+    { key: "profile", label: "Profil", icon: "person" },
   ];
+  const SIDEBAR_MONTHS = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
 
   function renderChrome(session) {
     renderSidebar({ name: "User" });
     renderBottomNav();
     wireProfileTriggers(session.username);
+    wireSidebarCatatDock();
     setActive(currentTopKey());
     refreshIcons();
-    DataStore.getProfile(session.username).then((profile) => {
-      if (!profile) return;
-      const sideName = document.querySelector(".sidebar-profile .profile-name");
-      if (sideName) sideName.textContent = profile.name || "User";
-      const avatarEl = document.querySelector(".sidebar-profile .avatar");
-      if (avatarEl && profile.photo) {
-        const img = document.createElement("img");
-        img.className = "avatar";
-        img.src = profile.photo;
-        img.alt = "avatar";
-        avatarEl.replaceWith(img);
+    Promise.all([
+      DataStore.getProfile(session.username).catch(() => null),
+      DataStore.getAccounts(session.username).catch(() => null),
+    ]).then(([profile, accounts]) => {
+      if (profile) {
+        const sideName = document.querySelector(".cf-side-profile-name");
+        if (sideName) sideName.textContent = profile.name || "User";
+        const avatarEl = document.querySelector(".cf-side-avatar");
+        if (avatarEl) {
+          if (profile.photo) {
+            avatarEl.innerHTML = `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(profile.name || "User")}">`;
+          } else {
+            avatarEl.textContent = (profile.name || "U").charAt(0).toUpperCase();
+          }
+        }
+      }
+      if (Array.isArray(accounts)) {
+        const accCountEl = document.getElementById("sidebarAccountCount");
+        if (accCountEl) accCountEl.textContent = `${accounts.length} AKUN AKTIF`;
       }
     }).catch((err) => {
       console.error("[Layout] renderChrome profile error:", err);
@@ -37,6 +47,12 @@ const Layout = (function () {
 
   function setActive(activeKey) {
     document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("active", el.dataset.key === activeKey));
+    document.querySelectorAll(".cf-side-item[data-key]").forEach((el) => {
+      const isCurrent = el.dataset.key === activeKey;
+      el.classList.toggle("active", isCurrent);
+      if (isCurrent) el.setAttribute("aria-current", "page");
+      else el.removeAttribute("aria-current");
+    });
     document.querySelectorAll(".cf-item[data-key]").forEach((el) => {
       const isCurrent = el.dataset.key === activeKey;
       el.classList.toggle("active", isCurrent);
@@ -47,23 +63,166 @@ const Layout = (function () {
 
   function renderSidebar(profile) {
     const root = document.getElementById("sidebar");
+    if (!root) return;
+    const now = new Date();
+    const monYear = `${SIDEBAR_MONTHS[now.getMonth()]} ${now.getFullYear()}`;
     const navHtml = NAV_ITEMS.map((item) => `
-      <a class="nav-item" href="#/${item.key}" data-key="${item.key}">
-        <i data-lucide="${item.icon}"></i><span>${item.label}</span>
+      <a class="cf-side-item" href="#/${item.key}" data-key="${item.key}">
+        <span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>
+        <span>${item.label}</span>
       </a>`).join("");
     root.innerHTML = `
-      <div class="sidebar-rings" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="sidebar-brand">
-        <img src="asset/logo/wordmark-564.webp" alt="CashFlowZ" width="564" height="129" style="width:100%;max-width:220px;height:auto;">
+      <div class="cf-side-top">
+        <a href="#/dashboard" class="cf-side-brand">
+          <div class="cf-side-logo-box">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <path d="M14 38 C13 24 23 18 34 18 C46 18 55 25 54 38 C53 48 44 54 34 54 C22 54 15 49 14 38 Z" fill="#FFB7C6" stroke="#1F201D" stroke-width="2.4" stroke-linejoin="round"></path>
+              <path d="M32 20 C32 13 37 10 41 12 C42 16 41 21 38 23 Z" fill="#F48EA8" stroke="#1F201D" stroke-width="2.2" stroke-linejoin="round"></path>
+              <path d="M50 32 C55 30 60 33 60 38 C60 42 55 44 50 42 Z" fill="#FFA3B6" stroke="#1F201D" stroke-width="2.2" stroke-linejoin="round"></path>
+              <path d="M14 36 C9 34 8 39 11 40 C9 43 13 44 15 42" fill="none" stroke="#1F201D" stroke-width="2.2" stroke-linecap="round"></path>
+              <path d="M22 23 Q28 20.5 34 22" stroke="#5A2A3A" stroke-width="3" stroke-linecap="round" fill="none"></path>
+              <circle cx="44" cy="31" r="2.2" fill="#1F201D"></circle>
+              <circle cx="44.7" cy="30.3" r="0.7" fill="#FFFFFF"></circle>
+              <ellipse cx="40" cy="38" rx="3.4" ry="2" fill="#FF7F9A" opacity="0.8"></ellipse>
+              <circle cx="30" cy="13" r="4.5" fill="#F5C542" stroke="#1F201D" stroke-width="1.8"></circle>
+            </svg>
+          </div>
+          <div class="cf-side-brand-text">
+            <span class="cf-side-brand-name">CashFlowZ</span>
+            <span class="cf-side-brand-sub">CFLOWZ · ${monYear}</span>
+          </div>
+        </a>
+
+        <nav aria-label="Navigasi utama" class="cf-side-nav">
+          <p class="cf-side-section-label">MENU UTAMA</p>
+          ${navHtml}
+        </nav>
       </div>
-      <nav class="sidebar-nav">${navHtml}</nav>
-      <button class="sidebar-profile" id="sidebarProfileTrigger" type="button">
-        ${profile.photo ? `<img class="avatar" src="${profile.photo}" alt="avatar">` : `<div class="avatar">${escapeHtml((profile.name || "U").charAt(0).toUpperCase())}</div>`}
-        <div class="profile-meta">
-          <div class="profile-name">${escapeHtml(profile.name)}</div>
-          <div class="profile-status"><i></i><span>${navigator.onLine ? "Aktif" : "Offline"}</span></div>
+
+      <div class="cf-side-bottom">
+        <div id="catat-dock" class="cf-catat-dock">
+          <button id="catat-pig" type="button" class="cf-catat-sticker" aria-label="Catat transaksi baru">
+            <svg viewBox="0 0 80 80" aria-hidden="true">
+              <defs>
+                <path id="sb-pg-legL" d="M23 60 C22 67 23 72 28 72 C32 72 34 68 33 61 Z"></path>
+                <path id="sb-pg-legR" d="M47 61 C46 68 48 72 52 72 C57 72 58 67 57 60 Z"></path>
+                <path id="sb-pg-body" d="M13 47 C12 31 25 23 40 23 C56 23 67 32 66 47 C65 60 54 67 40 67 C25 67 14 61 13 47 Z"></path>
+                <path id="sb-pg-ear" d="M38 26 C38 18 43 14 48 16 C50 21 49 27 46 30 Z"></path>
+                <path id="sb-pg-snout" d="M61 40 C67 37 74 41 74 47 C74 52 68 55 62 52 C59 49 59 43 61 40 Z"></path>
+                <path id="sb-pg-tail" d="M14 45 C8 42 6 48 10 49 C8 53 13 55 15 52"></path>
+                <g id="sb-pg-sil">
+                  <use href="#sb-pg-legL"></use><use href="#sb-pg-legR"></use><use href="#sb-pg-body"></use>
+                  <use href="#sb-pg-ear"></use><use href="#sb-pg-snout"></use><use href="#sb-pg-tail"></use>
+                </g>
+                <radialGradient id="sb-cf-st-coin" cx="0.35" cy="0.3" r="0.8">
+                  <stop offset="0%" stop-color="#FFE9A0"></stop>
+                  <stop offset="60%" stop-color="#F5C542"></stop>
+                  <stop offset="100%" stop-color="#B8860B"></stop>
+                </radialGradient>
+                <linearGradient id="sb-cf-st-bill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#9BE3BC"></stop>
+                  <stop offset="100%" stop-color="#4FA97A"></stop>
+                </linearGradient>
+                <g id="sb-pg-bill">
+                  <rect x="-8.5" y="-5" width="17" height="10" rx="1.6" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3.2" stroke-linejoin="round"></rect>
+                  <rect x="-8" y="-4.5" width="17" height="10" rx="1.4" fill="url(#sb-cf-st-bill)"></rect>
+                  <rect x="-8.5" y="-5" width="17" height="10" rx="1.4" fill="none" stroke="#1F201D" stroke-width="1.5" stroke-linejoin="round"></rect>
+                  <ellipse cx="0" cy="0" rx="2.8" ry="2.2" fill="#E8F7EE" stroke="#2E7D5B" stroke-width="0.9"></ellipse>
+                </g>
+              </defs>
+              <g transform="rotate(4 40 70)">
+                <g class="cf-sway">
+                  <g class="cf-press">
+                    <use class="cf-shadow" href="#sb-pg-sil" fill="#1F201D" stroke="#1F201D" stroke-width="9" stroke-linejoin="round"></use>
+                    <use href="#sb-pg-sil" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="8" stroke-linejoin="round"></use>
+                    <g class="cf-pig">
+                      <g transform="translate(1.3 1)"><use href="#sb-pg-legL" fill="#F59DB3"></use><use href="#sb-pg-legR" fill="#F59DB3"></use></g>
+                      <g fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><use href="#sb-pg-legL"></use><use href="#sb-pg-legR"></use></g>
+                      <g class="cf-tail"><use href="#sb-pg-tail" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></use></g>
+                      <g transform="translate(1.3 1)"><use href="#sb-pg-body" fill="#FFB7C6"></use></g>
+                      <use href="#sb-pg-body" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round"></use>
+                      <path d="M21 39 C22 34 26 31 31 30" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"></path>
+                      <path d="M21 29 Q28 26 35 27.5" stroke="#5A2A3A" stroke-width="3.6" stroke-linecap="round" fill="none"></path>
+                      <g class="cf-ear">
+                        <g transform="translate(1.3 1)"><use href="#sb-pg-ear" fill="#F48EA8"></use></g>
+                        <use href="#sb-pg-ear" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round"></use>
+                      </g>
+                      <g transform="translate(1.3 1)"><use href="#sb-pg-snout" fill="#FFA3B6"></use></g>
+                      <use href="#sb-pg-snout" fill="none" stroke="#1F201D" stroke-width="1.9" stroke-linejoin="round"></use>
+                      <circle cx="70" cy="46" r="1.1" fill="#1F201D"></circle>
+                      <circle cx="66.5" cy="45.3" r="1.1" fill="#1F201D"></circle>
+                      <ellipse cx="50" cy="48" rx="4.2" ry="2.6" fill="#FF7F9A" opacity="0.75"></ellipse>
+                      <g class="cf-eye">
+                        <circle cx="55" cy="38.5" r="2.3" fill="#1F201D"></circle>
+                        <circle cx="55.7" cy="37.8" r="0.7" fill="#fff"></circle>
+                      </g>
+                    </g>
+                    <g transform="translate(17 56)">
+                      <g class="cf-badge">
+                        <circle r="9.5" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="2"></circle>
+                        <circle r="8.2" fill="#E4572E" stroke="#1F201D" stroke-width="1.6"></circle>
+                        <g class="cf-badge-plus">
+                          <path d="M-3.5 0 h7 M0 -3.5 v7" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"></path>
+                        </g>
+                      </g>
+                    </g>
+                    <g transform="translate(28 7)">
+                      <g class="cf-coin-fall">
+                        <g class="cf-coin-flip">
+                          <circle r="7.4" fill="#fff"></circle>
+                          <circle r="5.8" fill="url(#sb-cf-st-coin)" stroke="#1F201D" stroke-width="1.7"></circle>
+                          <circle r="3" fill="none" stroke="#B8860B" stroke-width="1.1"></circle>
+                        </g>
+                      </g>
+                      <g class="cf-bill-fall">
+                        <g class="cf-bill-sway"><use href="#sb-pg-bill"></use></g>
+                      </g>
+                    </g>
+                    <g transform="translate(28 24)">
+                      <g class="cf-in-coin" style="--dx:-8px; --d:0.52s; --delay:0s;"><circle r="5.4" fill="url(#sb-cf-st-coin)" stroke="#1F201D" stroke-width="1.5"></circle></g>
+                      <g class="cf-in-bill" style="--dx:10px; --d:0.64s; --delay:0.14s; --r0:16deg; --r1:-10deg; --r2:6deg;"><use href="#sb-pg-bill" transform="scale(0.8)"></use></g>
+                      <g class="cf-in-coin" style="--dx:2px; --d:0.58s; --delay:0.28s;"><circle r="5.6" fill="url(#sb-cf-st-coin)" stroke="#1F201D" stroke-width="1.5"></circle></g>
+                      <g class="cf-in-bill" style="--dx:-10px; --d:0.68s; --delay:0.42s; --r0:-18deg; --r1:12deg; --r2:-6deg;"><use href="#sb-pg-bill" transform="scale(0.78)"></use></g>
+                    </g>
+                    <g transform="translate(36 22)">
+                      <rect class="cf-bit" style="--dx:-18px; --dy:-20px; --rot:190deg;" x="-2" y="-1.5" width="4" height="3" rx="0.6" fill="#F5C542" stroke="#1F201D" stroke-width="0.9"></rect>
+                      <rect class="cf-bit" style="--dx:18px; --dy:-18px; --rot:-170deg; --delay:0.04s;" x="-2" y="-1.5" width="4" height="3" rx="0.6" fill="#4FA97A" stroke="#1F201D" stroke-width="0.9"></rect>
+                      <circle class="cf-bit" style="--dx:0px; --dy:-24px; --delay:0.07s;" r="2.2" fill="#FFB7C6" stroke="#1F201D" stroke-width="0.9"></circle>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </svg>
+          </button>
+
+          <span class="cf-catat-badge">
+            <span class="cf-catat-badge-dot"></span>
+            CATAT CEPAT
+          </span>
+          <p class="cf-catat-prompt">Ada transaksi <em>baru?</em></p>
+
+          <button id="catat-btn" type="button" class="cf-catat-btn">
+            <span class="cf-catat-plus-wrap">
+              <span class="cf-catat-plus material-symbols-outlined" aria-hidden="true">add</span>
+            </span>
+            <span>Catat Baru</span>
+            <span class="cf-catat-kbd">N</span>
+          </button>
         </div>
-      </button>`;
+
+        <div class="cf-side-profile-wrap">
+          <a href="#/profile" id="sidebarProfileTrigger" class="cf-side-profile">
+            <div class="cf-side-profile-left">
+              <span class="cf-side-avatar">${profile.photo ? `<img src="${escapeHtml(profile.photo)}" alt="${escapeHtml(profile.name || "User")}">` : escapeHtml((profile.name || "U").charAt(0).toUpperCase())}</span>
+              <div class="cf-side-profile-meta">
+                <p class="cf-side-profile-name">${escapeHtml(profile.name || "User")}</p>
+                <p class="cf-side-profile-sub" id="sidebarAccountCount">${navigator.onLine ? "AKTIF" : "OFFLINE"}</p>
+              </div>
+            </div>
+            <span class="material-symbols-outlined cf-side-profile-icon" aria-hidden="true">settings</span>
+          </a>
+        </div>
+      </div>`;
   }
 
   function renderBottomNav() {
@@ -252,9 +411,68 @@ const Layout = (function () {
     }
   }
 
+  function wireSidebarCatatDock() {
+    const dock = document.getElementById("catat-dock");
+    const catatBtn = document.getElementById("catat-btn");
+    const catatPig = document.getElementById("catat-pig");
+    if (!dock) return;
+    let burstTimer = null;
+
+    function bindTrigger(el, isBtn) {
+      if (!el) return;
+      el.addEventListener("pointerdown", () => {
+        dock.classList.remove("is-burst");
+        dock.classList.add("is-blazing");
+        if (isBtn) el.classList.add("is-blazing");
+      });
+      el.addEventListener("pointerup", () => {
+        if (!dock.classList.contains("is-blazing")) return;
+        dock.classList.remove("is-blazing");
+        if (catatBtn) catatBtn.classList.remove("is-blazing");
+        dock.classList.remove("is-burst");
+        void dock.offsetWidth;
+        dock.classList.add("is-burst");
+        clearTimeout(burstTimer);
+        burstTimer = setTimeout(() => dock.classList.remove("is-burst"), 900);
+      });
+      el.addEventListener("pointerleave", () => {
+        dock.classList.remove("is-blazing");
+        if (isBtn) el.classList.remove("is-blazing");
+      });
+      el.addEventListener("click", () => {
+        if (window.QuickPickSheet) window.QuickPickSheet.open();
+        else if (typeof window.openAddTransaction === "function") window.openAddTransaction();
+      });
+    }
+
+    bindTrigger(catatBtn, true);
+    bindTrigger(catatPig, false);
+
+    if (!window._cfCatatKeyBound) {
+      window._cfCatatKeyBound = true;
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "n" && e.key !== "N") return;
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const tag = (e.target && e.target.tagName) || "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+        if (window.innerWidth <= 900) return;
+        const modalOverlay = document.getElementById("modalOverlay");
+        if (modalOverlay && modalOverlay.classList.contains("open")) return;
+        e.preventDefault();
+        if (window.QuickPickSheet) window.QuickPickSheet.open();
+        else if (typeof window.openAddTransaction === "function") window.openAddTransaction();
+      });
+    }
+  }
+
   function wireProfileTriggers(username) {
     const sidebarTrigger = document.getElementById("sidebarProfileTrigger");
-    if (sidebarTrigger) sidebarTrigger.addEventListener("click", () => Router.navigate("profile"));
+    if (sidebarTrigger) {
+      sidebarTrigger.addEventListener("click", (e) => {
+        e.preventDefault();
+        Router.navigate("profile");
+      });
+    }
   }
 
   return { renderChrome, renderBottomNav, setActive, currentTopKey };
@@ -1007,9 +1225,14 @@ const QuickPickSheet = (function () {
       <div id="cfQuickPickBackdrop" class="cf-sheet-backdrop" aria-hidden="true"></div>
       <section id="cfQuickPickSheet" class="cfm-qp-sheet" role="dialog" aria-modal="true" aria-labelledby="cfQuickPickTitle">
         <div class="cfm-qp-handle" aria-hidden="true"></div>
-        <header style="display:flex;flex-direction:column;gap:4px;">
-          <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ CATAT BARU</p>
-          <h2 id="cfQuickPickTitle" style="font-family:var(--cf-font-display);font-weight:600;font-size:26px;line-height:32px;letter-spacing:-0.02em;color:var(--cf-ink);margin:0;">Mau catat apa?</h2>
+        <header class="cfd-qp-head">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ CATAT BARU</p>
+            <h2 id="cfQuickPickTitle" style="font-family:var(--cf-font-display);font-weight:600;font-size:26px;line-height:32px;letter-spacing:-0.02em;color:var(--cf-ink);margin:0;">Mau catat apa?</h2>
+          </div>
+          <button type="button" id="cfQuickPickClose" class="cfd-qp-close cfd-only-desktop" aria-label="Tutup modal">
+            <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">close</span>
+          </button>
         </header>
 
         <button type="button" data-pick-type="expense" class="cfm-qp-main">
@@ -1041,14 +1264,19 @@ const QuickPickSheet = (function () {
           </button>
         </div>
 
-        <button type="button" id="cfQuickPickCancel" class="cfm-qp-cancel">Batal</button>
+        <div class="cfd-qp-foot">
+          <span class="cfd-qp-esc cfd-only-desktop"><kbd>Esc</kbd><span>untuk menutup</span></span>
+          <button type="button" id="cfQuickPickCancel" class="cfm-qp-cancel">Batal</button>
+        </div>
       </section>`;
     document.body.appendChild(wrap);
 
     const backdrop = document.getElementById("cfQuickPickBackdrop");
     const cancelBtn = document.getElementById("cfQuickPickCancel");
+    const closeBtn = document.getElementById("cfQuickPickClose");
     if (backdrop) backdrop.addEventListener("click", close);
     if (cancelBtn) cancelBtn.addEventListener("click", close);
+    if (closeBtn) closeBtn.addEventListener("click", close);
 
     wrap.querySelectorAll("[data-pick-type]").forEach((btn) => {
       btn.addEventListener("click", () => {

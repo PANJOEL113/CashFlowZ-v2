@@ -2,6 +2,7 @@ const DashboardView = (function () {
   let state = { range: "month", customStart: null, customEnd: null, chartSpan: "1m", walletExpanded: false };
   const SHORT_DAYS = ["MIN", "SEN", "SEL", "RAB", "KAM", "JUM", "SAB"];
   const SHORT_MONTHS = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
+  const FULL_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 
   function isMobileLayout() {
     return window.innerWidth <= 900;
@@ -13,130 +14,387 @@ const DashboardView = (function () {
       renderMobile(root, username);
       return;
     }
+
+    const now = new Date();
+    const dayStr = SHORT_DAYS[now.getDay()];
+    const monStr = SHORT_MONTHS[now.getMonth()];
+    const ddStr = String(now.getDate()).padStart(2, "0");
+    const yearNum = now.getFullYear();
+    const fullMonth = FULL_MONTHS[now.getMonth()];
+
     root.innerHTML = `
-      <div class="dz-page">
-        <header class="doodle-card dz-head">
-          ${ScrapDeco.deco("header")}
-          <div class="dz-head-main">
-            <div class="dz-head-meta">
-              <span class="dz-head-date">📅 <span id="dateText"></span></span>
-              <span class="dz-badge-live" id="dzLiveBadge"><i aria-hidden="true"></i><b>Aktif</b></span>
-            </div>
-            <h2 class="dz-head-title" id="greetingText"></h2>
-            <p class="dz-head-note"><span class="dz-dot" aria-hidden="true"></span><span id="dzHeaderNote">Menyiapkan ringkasan...</span></p>
+      <div class="cfd-page">
+        <header class="cfd-header">
+          <div class="cfd-header-left">
+            <p class="cfd-eyebrow">
+              <span class="cfd-eyebrow-brand">CFLOWZ</span> · ${dayStr}, ${ddStr} ${monStr} ${yearNum}
+            </p>
+            <h1 class="cfd-greeting">Halo, <em id="cfdGreetingName">...</em></h1>
           </div>
-          <button class="doodle-btn dz-cta" id="addTxBtnDashboard" type="button">+ Catat Transaksi</button>
         </header>
 
-        <section class="doodle-card dz-metrics" aria-label="Ringkasan keuangan">
-          ${ScrapDeco.deco("balance")}
-          <article class="dz-metric yellow">
-            <div class="dz-metric-top">
-              <span class="dz-metric-label">Saldo Saat Ini</span>
-              <span class="dsc-compare" id="dscCompare"></span>
+        <section class="cfd-summary-grid" aria-label="Ringkasan keuangan">
+          <div class="cfd-card cfd-stat-card is-sage-border">
+            <div class="cfd-stat-top">
+              <span class="cfd-mono-label">SUDAH KELUAR ${monStr}</span>
+              <span id="cfdBurnPill" class="cfd-pill-sage">0% TERPAKAI</span>
             </div>
-            <p class="dz-metric-value" id="dscBalance">Rp0</p>
-            <p class="dz-metric-sub" id="dscBalanceSub">Dompet Rp0 · Tabungan Rp0</p>
-          </article>
-          <div class="dz-metric-split">
-            <article class="dz-metric green">
-              <div class="dz-metric-top"><span class="dz-metric-label">Total Pemasukan</span><span class="dz-chip" id="dzIncomeChip">Bulan Ini</span></div>
-              <p class="dz-metric-value" id="dscIncome">Rp0</p>
-              <p class="dz-metric-sub">Rezeki masuk periode ini ✨</p>
-            </article>
-            <article class="dz-metric coral">
-              <div class="dz-metric-top"><span class="dz-metric-label">Total Pengeluaran</span><span class="dz-chip" id="dzExpenseChip">Bulan Ini</span></div>
-              <p class="dz-metric-value" id="dscExpense">Rp0</p>
-              <p class="dz-metric-sub" id="dzExpenseNote">Menghitung...</p>
-            </article>
+            <p id="cfdExpenseTotal" class="cfd-stat-val">Rp 0</p>
+            <p id="cfdPeriodRange" class="cfd-stat-sub">Periode 1–${now.getDate()} ${fullMonth} ${yearNum}</p>
+          </div>
+
+          <div class="cfd-card cfd-stat-card">
+            <span class="cfd-mono-label">TOTAL PEMASUKAN</span>
+            <p id="cfdIncomeTotal" class="cfd-stat-val is-income">Rp 0</p>
+            <p class="cfd-stat-sub">Rezeki masuk periode ini</p>
+          </div>
+
+          <div class="cfd-card cfd-stat-card">
+            <span class="cfd-mono-label">ARUS KAS BERSIH</span>
+            <p id="cfdNetTotal" class="cfd-stat-val">Rp 0</p>
+            <p id="cfdNetCompare" class="cfd-stat-sub is-income">Periode bulan ini</p>
+          </div>
+
+          <div class="cfd-card cfd-stat-card">
+            <div class="cfd-stat-top">
+              <span class="cfd-mono-label">SALDO AKTIF</span>
+              <a href="#/insight" class="cfd-chev-link" aria-label="Lihat detail saldo">›</a>
+            </div>
+            <p id="cfdBalanceTotal" class="cfd-stat-val">Rp 0</p>
+            <div class="cfd-stat-foot">
+              <span class="cfd-mono-xs">TABUNGAN</span>
+              <span id="cfdSavingsTotal" class="cfd-stat-foot-val">Rp 0</span>
+            </div>
           </div>
         </section>
 
-        <section class="dz-row dz-row-main">
-          <article class="doodle-card dz-card">
-            ${ScrapDeco.deco("chart")}
-            <div class="dz-card-head">
-              <div class="dz-card-heading">
-                <h3 class="dz-card-title">📈 Grafik Arus Kas Harian</h3>
-                <p class="dz-card-sub">Kombinasi pemasukan mint vs pengeluaran coral</p>
-              </div>
-              <span class="dz-chip round" id="dzRangeChip">Bulan Ini</span>
-            </div>
-            <div class="dz-legend"><span><i class="inc"></i>Pemasukan</span><span><i class="exp"></i>Pengeluaran</span></div>
-            <div class="chart-canvas-wrap" id="chartWrap"><canvas id="dashboardChart"></canvas></div>
-          </article>
+        <div class="cfd-workspace">
+          <div class="cfd-col-left">
+            <section class="cfd-card cfd-chart-card">
+              <header class="cfd-card-head">
+                <div>
+                  <h2 class="cfd-card-title is-chart">Arus kas <em>harian</em></h2>
+                  <p class="cfd-card-sub">Pemasukan sage vs pengeluaran oranye</p>
+                </div>
+                <div class="cfd-range-pills" role="group" aria-label="Rentang grafik">
+                  <button type="button" data-chart-range="1m" class="cfd-range-btn is-active">Bulan Ini</button>
+                  <button type="button" data-chart-range="6m" class="cfd-range-btn">6 Bulan</button>
+                  <button type="button" data-chart-range="12m" class="cfd-range-btn">12 Bulan</button>
+                </div>
+              </header>
 
-          <article class="doodle-card dz-card">
-            ${ScrapDeco.deco("wallets")}
-            <div class="dz-card-head">
-              <div class="dz-card-heading">
-                <h3 class="dz-card-title">Kantong Dompet</h3>
-                <p class="dz-card-sub" id="dzWalletCount">Memuat akun...</p>
+              <div class="cfd-legend">
+                <span class="cfd-legend-item"><span class="cfd-legend-dot is-inc"></span> PEMASUKAN</span>
+                <span class="cfd-legend-item"><span class="cfd-legend-dot is-exp"></span> PENGELUARAN</span>
               </div>
-              <span class="dz-chip round mint" id="dzWalletChip">0 Akun</span>
-            </div>
-            <div class="account-list" id="dashboardAccountList"></div>
-            <div class="dz-total"><span>Total Likuiditas Kas</span><strong id="dzAccountTotal">Rp0</strong></div>
-          </article>
-        </section>
 
-        <section class="dz-row dz-row-half">
-          <article class="doodle-card dz-card">
-            ${ScrapDeco.deco("tx")}
-            <div class="dz-card-head">
-              <div class="dz-card-heading">
-                <h3 class="dz-card-title">Transaksi Terbaru</h3>
-                <p class="dz-card-sub">Struk mutasi kas terkini</p>
-              </div>
-              <a class="dz-link" href="#/transaction">Lihat semua catatan →</a>
-            </div>
-            <div class="tx-list" id="recentTxList"></div>
-            <div class="dz-tx-foot"><span id="dzTxFootLeft">—</span><span class="dz-pill-note" id="dzTxFootRight">—</span></div>
-          </article>
+              <div class="cfd-chart-wrap" id="cfdChartWrap"><canvas id="dashboardChart"></canvas></div>
+            </section>
 
-          <article class="doodle-card dz-card">
-            ${ScrapDeco.deco("wish")}
-            <div class="dz-card-head">
-              <div class="dz-card-heading">
-                <h3 class="dz-card-title">Wishlist Tabungan / Impian</h3>
-                <p class="dz-card-sub">Buku impian dan celengan berjangka kamu</p>
-              </div>
-            </div>
-            <div class="dz-wish-list" id="savingsPreview"></div>
-          </article>
-        </section>
+            <div class="cfd-subgrid">
+              <section class="cfd-card cfd-wish-card">
+                <div style="display:flex;flex-direction:column;gap:14px;">
+                  <header class="cfd-card-head">
+                    <div>
+                      <h2 class="cfd-card-title">Wishlist Tabungan</h2>
+                      <p class="cfd-card-sub">Buku impian &amp; celengan</p>
+                    </div>
+                    <button type="button" id="cfdManageSavingsBtn" class="cfd-text-link">Atur ›</button>
+                  </header>
+                  <div class="cfd-wish-list" id="cfdWishList"></div>
+                </div>
+                <button type="button" id="cfdManageSavingsBtnBottom" class="cfd-btn-soft">
+                  <span>Kelola target</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </section>
 
-        <section class="doodle-card dz-card">
-          ${ScrapDeco.deco("insight")}
-          <div class="dz-card-head">
-            <div class="dz-card-heading">
-              <h3 class="dz-card-title">🧠 Evaluasi &amp; Insight Keuangan</h3>
-              <p class="dz-card-sub">Analisis cerdas pola belanja &amp; tabungan berkala</p>
+              <section class="cfd-card cfd-insight-card">
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <span class="cfd-mono-xs">EVALUASI &amp; INSIGHT</span>
+                  <h2 class="cfd-insight-headline" id="cfdInsightHeadline">Menyiapkan ringkasan bulan ini...</h2>
+                </div>
+
+                <div style="display:flex;flex-direction:column;gap:8px;">
+                  <div class="cfd-score-row">
+                    <div class="cfd-score-left">
+                      <span class="cfd-score-val" id="cfdScoreVal">—<span>/100</span></span>
+                      <span class="cfd-pill-sage" id="cfdScorePill">—</span>
+                    </div>
+                    <span class="cfd-card-sub" id="cfdScoreNote" style="margin:0;"></span>
+                  </div>
+                  <div class="cfd-progress-track">
+                    <div class="cfd-progress-fill" id="cfdScoreBar" style="width:0%;"></div>
+                  </div>
+                </div>
+
+                <div class="cfd-insight-lines" id="cfdInsightLines"></div>
+
+                <a href="#/insight" class="cfd-btn-outline-accent">
+                  <span>Lihat evaluasi lengkap</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </section>
             </div>
           </div>
-          <div class="dz-status" id="dzInsightStatus">Status: Memuat...</div>
-          <div class="dz-insight-grid" id="insightList"></div>
-        </section>
+
+          <div class="cfd-col-right">
+            <section class="cfd-card cfd-wallet-card">
+              <div class="cfd-card-head">
+                <div>
+                  <h2 class="cfd-card-title">Kantong Dompet</h2>
+                  <span class="cfd-mono-xs" id="cfdWalletCount">0 AKUN AKTIF</span>
+                </div>
+                <div class="cfd-wallet-total-wrap">
+                  <span class="cfd-mono-xs" style="display:block;">TOTAL SALDO</span>
+                  <span class="cfd-wallet-total" id="cfdWalletTotal">Rp 0</span>
+                </div>
+              </div>
+              <div class="cfd-wallet-list" id="cfdWalletList"></div>
+            </section>
+
+            <section class="cfd-card cfd-recent-card">
+              <header class="cfd-card-head">
+                <div>
+                  <h2 class="cfd-card-title">Transaksi Terbaru</h2>
+                  <p class="cfd-mono-xs" id="cfdRecentSub" style="margin:2px 0 0;">0 CATATAN</p>
+                </div>
+                <a href="#/transaction" class="cfd-text-link">Lihat semua ↗</a>
+              </header>
+              <div class="cfd-tx-list" id="cfdRecentList"></div>
+            </section>
+          </div>
+        </div>
       </div>`;
 
+    const openSavings = async () => {
+      if (typeof SettingView === "undefined") await loadScript("js/views/setting.js");
+      SettingView.openSavingsModal(username);
+    };
+    const manageBtnTop = document.getElementById("cfdManageSavingsBtn");
+    const manageBtnBottom = document.getElementById("cfdManageSavingsBtnBottom");
+    if (manageBtnTop) manageBtnTop.addEventListener("click", openSavings);
+    if (manageBtnBottom) manageBtnBottom.addEventListener("click", openSavings);
+
     DataStore.getProfile(username).then((profile) => {
-      updateGreeting(profile.name);
+      const name = (profile && profile.name) || "User";
+      const el = document.getElementById("cfdGreetingName");
+      if (el) el.textContent = name + ".";
+    }).catch(() => {});
+
+    destroyActiveCharts();
+    Promise.all([
+      DataStore.getTransactions(username),
+      DataStore.getAccounts(username),
+      DataStore.getCategories(username),
+      DataStore.getSavingsTargets(username),
+    ]).then(([allTx, accounts, categories, savingsTargets]) => {
+      const txList = allTx || [];
+      const accList = accounts || [];
+      const savList = savingsTargets || [];
+      const catMap = flattenCategories(categories);
+      const accountsById = {};
+      accList.forEach((a) => (accountsById[a.id] = a));
+
+      const filtered = txList.filter((t) => isWithinRange(t.date, "month"));
+      let income = 0, expense = 0;
+      filtered.forEach((t) => {
+        if (t.type === "income") income += t.amount;
+        if (t.type === "expense") expense += t.amount;
+      });
+      const net = income - expense;
+      const burnPct = income > 0 ? Math.round((expense / income) * 100) : (expense > 0 ? 100 : 0);
+
+      document.getElementById("cfdExpenseTotal").textContent = formatRupiahSpaced(expense);
+      document.getElementById("cfdIncomeTotal").textContent = formatRupiahSpaced(income);
+      document.getElementById("cfdNetTotal").textContent = (net > 0 ? "+" : "") + formatRupiahSpaced(net);
+
+      const burnPill = document.getElementById("cfdBurnPill");
+      if (burnPill) {
+        burnPill.textContent = `${burnPct}% TERPAKAI`;
+        burnPill.classList.toggle("is-warn", burnPct >= 80);
+      }
+
+      const prevRange = prevPeriodRange("month");
+      const netCompareEl = document.getElementById("cfdNetCompare");
+      if (prevRange && netCompareEl) {
+        let prevInc = 0, prevExp = 0;
+        txList.filter((t) => t.date >= prevRange[0] && t.date <= prevRange[1]).forEach((t) => {
+          if (t.type === "income") prevInc += t.amount;
+          if (t.type === "expense") prevExp += t.amount;
+        });
+        const prevNet = prevInc - prevExp;
+        if (prevNet !== 0) {
+          const pct = ((net - prevNet) / Math.abs(prevNet)) * 100;
+          netCompareEl.textContent = `${pct >= 0 ? "Naik" : "Turun"} ${Math.abs(pct).toFixed(1)}% vs lalu`;
+          netCompareEl.classList.toggle("is-income", pct >= 0);
+          netCompareEl.classList.toggle("is-expense", pct < 0);
+        } else {
+          netCompareEl.textContent = "Periode bulan ini";
+        }
+      }
+
+      const wealth = DataStore.computeTotalWealth(txList, accList, savList);
+      document.getElementById("cfdBalanceTotal").textContent = formatRupiahSpaced(wealth.dompet);
+      document.getElementById("cfdSavingsTotal").textContent = formatRupiahSpaced(wealth.tabungan);
+      document.getElementById("cfdWalletTotal").textContent = formatRupiahSpaced(wealth.dompet);
+      document.getElementById("cfdWalletCount").textContent = `${accList.length} AKUN AKTIF`;
+
+      const walletListEl = document.getElementById("cfdWalletList");
+      if (walletListEl) {
+        if (accList.length === 0) {
+          walletListEl.innerHTML = `<p style="padding:12px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada dompet. Tambah lewat Profil → Dompet.</p>`;
+        } else {
+          walletListEl.innerHTML = accList.map((a) => {
+            const bal = DataStore.computeAccountBalance(txList, a);
+            return `
+              <div class="cfd-wallet-row">
+                <div class="cfd-wallet-left">
+                  <div class="cfd-wallet-icon" title="${escapeHtml(a.name)}">${accountLogoMarkup(a, 22)}</div>
+                  <span class="cfd-wallet-name">${escapeHtml(a.name)}</span>
+                </div>
+                <span class="cfd-wallet-val ${bal === 0 ? "is-zero" : ""}">${formatRupiahSpaced(bal)}</span>
+              </div>`;
+          }).join("");
+        }
+      }
+
+      renderCashflowChart("cfdChartWrap", txList, state.chartSpan);
+      document.querySelectorAll(".cfd-range-btn").forEach((btn) => {
+        btn.classList.toggle("is-active", btn.getAttribute("data-chart-range") === state.chartSpan);
+        btn.addEventListener("click", () => {
+          state.chartSpan = btn.getAttribute("data-chart-range") || "1m";
+          document.querySelectorAll(".cfd-range-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+          renderCashflowChart("cfdChartWrap", txList, state.chartSpan);
+        });
+      });
+
+      const wishEl = document.getElementById("cfdWishList");
+      if (wishEl) {
+        if (savList.length === 0) {
+          wishEl.innerHTML = `<p style="margin:0;font-size:12px;color:var(--cf-muted);">Belum ada target tabungan. Klik Atur untuk membuat.</p>`;
+        } else {
+          const bgTints = ["", "is-sky", "is-blush", "is-butter"];
+          wishEl.innerHTML = savList.map((target, idx) => {
+            const saved = Math.max(0, DataStore.computeSavingsBalance(txList, target));
+            const { isFlexible, nominal, pct } = calcSavingsProgress(target, saved);
+            const note = target.note
+              ? escapeHtml(target.note)
+              : (isFlexible ? "Celengan bebas" : `Target ${formatRupiahSpaced(nominal)}`);
+            const statusText = isFlexible
+              ? "TARGET FLEKSIBEL AKTIF"
+              : `${pct}% DARI ${formatRupiahSpaced(nominal).toUpperCase()}`;
+            return `
+              <div class="cfd-wish-item">
+                <div class="cfd-wish-top">
+                  <div class="cfd-wish-left">
+                    <div class="cfd-circle-icon ${bgTints[idx % bgTints.length]}">
+                      ${(!target.icon || target.icon === "🐷" || target.icon === "🐸") ? gamaChanSvg(22) : `<span aria-hidden="true">${escapeHtml(target.icon)}</span>`}
+                    </div>
+                    <div style="min-width:0;">
+                      <p class="cfd-wish-name">${escapeHtml(target.name)}</p>
+                      <p class="cfd-wish-note">${note}</p>
+                    </div>
+                  </div>
+                  <span class="cfd-wish-amt">${formatRupiahSpaced(saved)}</span>
+                </div>
+                <div class="cfd-progress-track">
+                  <div class="cfd-progress-fill ${isFlexible ? "" : "is-orange"}" style="width:${pct}%;"></div>
+                </div>
+                <span class="cfd-mono-xs" style="color:${isFlexible ? "var(--cf-sage-ink)" : "var(--cf-muted)"};">${statusText}</span>
+              </div>`;
+          }).join("");
+        }
+      }
+
+      const recentListEl = document.getElementById("cfdRecentList");
+      const recentSubEl = document.getElementById("cfdRecentSub");
+      const recent = txList.slice(0, 5);
+      if (recentSubEl) recentSubEl.textContent = `${recent.length} DARI ${txList.length} CATATAN`;
+      if (recentListEl) {
+        if (recent.length === 0) {
+          recentListEl.innerHTML = `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada transaksi. Tekan tombol Catat Baru untuk memulai.</p>`;
+        } else {
+          const txTints = ["is-blush", "is-butter", "is-lavender", ""];
+          recentListEl.innerHTML = recent.map((t, idx) => {
+            const isTransfer = t.type === "transfer";
+            const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
+            const acc = accountsById[t.accountId];
+            const accName = acc ? acc.name.toUpperCase() : "AKUN";
+            const subNote = formatTxSubNote(t);
+            const notePart = subNote ? ` · ${escapeHtml(subNote.toUpperCase())}` : "";
+            const meta = `${formatShortDateUpper(t.date)} · ${escapeHtml(accName)}${notePart}`;
+            const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
+            const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
+            return `
+              <div class="cfd-tx-row tx-row" data-id="${escapeHtml(t.id)}">
+                <div class="cfd-tx-left">
+                  <div class="cfd-circle-icon ${txTints[idx % txTints.length]}">
+                    <span aria-hidden="true">${escapeHtml(cat.emoji || "💳")}</span>
+                  </div>
+                  <div style="min-width:0;">
+                    <p class="cfd-tx-title">${escapeHtml(cat.name)}</p>
+                    <p class="cfd-tx-meta">${meta}</p>
+                  </div>
+                </div>
+                <span class="cfd-tx-amt ${amtClass}">${sign}${formatRupiahSpaced(t.amount)}</span>
+              </div>`;
+          }).join("");
+          wireTxRowActions(recentListEl, username, accList, categories);
+        }
+      }
+
+      const headlineEl = document.getElementById("cfdInsightHeadline");
+      const scoreValEl = document.getElementById("cfdScoreVal");
+      const scorePillEl = document.getElementById("cfdScorePill");
+      const scoreNoteEl = document.getElementById("cfdScoreNote");
+      const scoreBarEl = document.getElementById("cfdScoreBar");
+      const insightLinesEl = document.getElementById("cfdInsightLines");
+
+      const score = income > 0 ? Math.max(10, Math.min(100, Math.round(100 - (burnPct * 0.25)))) : (expense > 0 ? 35 : 80);
+      const statusText = burnPct >= 100 ? "Kritis" : (burnPct >= 80 ? "Waspada" : "Sehat");
+      if (headlineEl) {
+        if (net >= 0) {
+          headlineEl.innerHTML = `Bulan ini masih aman, sisa <span>${formatRupiahSpaced(net)}.</span>`;
+        } else {
+          headlineEl.innerHTML = `Pengeluaran melebihi pemasukan <span style="color:var(--cf-accent-ink);">${formatRupiahSpaced(Math.abs(net))}.</span>`;
+        }
+      }
+      if (scoreValEl) scoreValEl.innerHTML = `${score}<span>/100</span>`;
+      if (scorePillEl) {
+        scorePillEl.textContent = statusText;
+        scorePillEl.classList.toggle("is-warn", burnPct >= 80);
+      }
+      if (scoreNoteEl) scoreNoteEl.innerHTML = `Pengeluaran <strong style="color:var(--cf-ink);">${burnPct}%</strong> dari pemasukan.`;
+      if (scoreBarEl) scoreBarEl.style.width = `${score}%`;
+
+      const expTx = filtered.filter((t) => t.type === "expense");
+      const lines = [];
+      if (expTx.length > 0) {
+        const byDay = {};
+        const byCatCount = {};
+        expTx.forEach((t) => {
+          byDay[t.date] = (byDay[t.date] || 0) + t.amount;
+          const cname = resolveCategory(t, catMap).name;
+          byCatCount[cname] = (byCatCount[cname] || 0) + 1;
+        });
+        const activeDays = Object.keys(byDay).length;
+        const avgDay = Math.round(expense / Math.max(1, activeDays));
+        const topDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
+        const ratioTop = avgDay > 0 ? (topDay[1] / avgDay).toFixed(1).replace(".", ",") : "1,0";
+        const topCat = Object.entries(byCatCount).sort((a, b) => b[1] - a[1])[0];
+
+        lines.push(`<strong>${formatShortDateUpper(topDay[0])}</strong> paling boros: <strong style="color:var(--cf-accent-ink);">${formatRupiahSpaced(topDay[1])}</strong>, sekitar <strong style="color:var(--cf-accent-ink);">${ratioTop}x</strong> rata-rata harianmu.`);
+        lines.push(`Rata-rata keluar <strong>${formatRupiahSpaced(avgDay)}</strong> per hari dari <strong>${activeDays}</strong> hari aktif.`);
+        if (topCat) lines.push(`${escapeHtml(topCat[0])} paling sering muncul: <strong>${topCat[1]}</strong> transaksi.`);
+      } else {
+        lines.push("Belum ada pengeluaran tercatat di bulan ini.");
+      }
+      if (insightLinesEl) insightLinesEl.innerHTML = lines.map((l) => `<p class="cfd-insight-line">${l}</p>`).join("");
     }).catch((err) => {
-      console.error("[Dashboard] greeting error:", err);
+      console.error("[Dashboard] desktop load error:", err);
+      Toast.error("Gagal memuat data dashboard.");
     });
-    initHeaderMeta();
-
-    const periodText = periodLabel(state.range);
-    ["dzIncomeChip", "dzExpenseChip", "dzRangeChip"].forEach((id) => {
-      const chip = document.getElementById(id);
-      if (chip) chip.textContent = periodText;
-    });
-
-    const addBtn = document.getElementById("addTxBtnDashboard");
-    if (addBtn) addBtn.addEventListener("click", () => window.openAddTransaction());
-
-    refreshIcons();
-    loadAndRender(username);
   }
 
   function getGreeting() {
@@ -677,8 +935,8 @@ const DashboardView = (function () {
     return allTx.filter((t) => t.date >= startIso && (t.type === "income" || t.type === "expense"));
   }
 
-  function renderMobileChart(allTx, span) {
-    const wrap = document.getElementById("cfmChartWrap");
+  function renderCashflowChart(wrapId, allTx, span) {
+    const wrap = document.getElementById(wrapId);
     if (!wrap) return;
     destroyActiveCharts();
     const relevant = filterByChartSpan(allTx, span);
@@ -1063,13 +1321,13 @@ const DashboardView = (function () {
       }
 
       // Chart + range buttons
-      renderMobileChart(txList, state.chartSpan);
+      renderCashflowChart("cfmChartWrap", txList, state.chartSpan);
       document.querySelectorAll(".cfm-range-btn").forEach((btn) => {
         btn.classList.toggle("is-active", btn.getAttribute("data-chart-range") === state.chartSpan);
         btn.addEventListener("click", () => {
           state.chartSpan = btn.getAttribute("data-chart-range") || "1m";
           document.querySelectorAll(".cfm-range-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
-          renderMobileChart(txList, state.chartSpan);
+          renderCashflowChart("cfmChartWrap", txList, state.chartSpan);
         });
       });
 
@@ -1124,7 +1382,8 @@ const DashboardView = (function () {
           const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
           const acc = accountsById[t.accountId];
           const accName = acc ? acc.name.toUpperCase() : "AKUN";
-          const notePart = t.note ? ` · ${escapeHtml(t.note.toUpperCase())}` : "";
+          const subNote = formatTxSubNote(t);
+          const notePart = subNote ? ` · ${escapeHtml(subNote.toUpperCase())}` : "";
           const meta = `${formatShortDateUpper(t.date)} · ${escapeHtml(accName)}${notePart}`;
           const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
           const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");

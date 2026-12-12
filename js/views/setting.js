@@ -252,6 +252,7 @@ const SettingView = (function () {
       : monthStartIso;
 
     let activePeriod = (ctx.initialStart || ctx.initialEnd) ? "custom" : "month";
+    let activePage = 1;
     const initStart = ctx.initialStart || monthStartIso;
     const initEnd = ctx.initialEnd || nowIso;
 
@@ -274,7 +275,8 @@ const SettingView = (function () {
         </header>
 
         <main class="cf-pdf-main">
-          <section class="cf-pdf-card" aria-label="Opsi ekspor laporan">
+          <div class="cf-pdf-left-col">
+            <section class="cf-pdf-card" aria-label="Opsi ekspor laporan">
             <div style="display:flex;flex-direction:column;gap:8px;">
               <span class="cf-pdf-sec-label">PERIODE LAPORAN</span>
               <div class="cf-pdf-pills" role="tablist" aria-label="Pilih periode laporan">
@@ -331,38 +333,46 @@ const SettingView = (function () {
             </div>
           </section>
 
-          <section style="display:flex;flex-direction:column;gap:8px;" aria-label="Pratinjau dokumen A4">
+            <footer class="cf-pdf-sticky-bar">
+              <div class="cf-pdf-actions">
+                <button type="button" id="cfPdfDownloadBtn" class="cf-pdf-btn-primary">
+                  <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">picture_as_pdf</span>
+                  <span>Unduh Laporan PDF</span>
+                </button>
+                <button type="button" id="cfPdfCsvBtn" class="cf-pdf-btn-secondary">Ekspor CSV</button>
+              </div>
+              <p id="cfPdfFeedback" class="cf-pdf-feedback" hidden role="status" aria-live="polite"></p>
+            </footer>
+
+            <section class="cf-pdf-backup-card" aria-label="Cadangan data JSON">
+              <div style="min-width:0;">
+                <span class="cf-pdf-sec-label">CADANGAN DATA (JSON)</span>
+                <span style="font-size:11px;color:var(--cf-muted);display:block;margin-top:2px;">Simpan atau pulihkan seluruh data akun</span>
+              </div>
+              <div class="cf-pdf-backup-actions">
+                <button type="button" id="cfPdfBackupBtn" class="cf-pdf-btn-mini">Backup</button>
+                <button type="button" id="cfPdfImportBtn" class="cf-pdf-btn-mini">Impor</button>
+              </div>
+            </section>
+          </div>
+
+          <section class="cf-pdf-right-col" aria-label="Pratinjau dokumen A4">
             <div class="cf-pdf-preview-head">
-              <span class="cf-pdf-sec-label">PRATINJAU A4 · HALAMAN 1</span>
-              <span id="cfPdfPageCount" class="cf-pdf-sec-label" style="text-transform:none;letter-spacing:0;"></span>
+              <span id="cfPdfPageLabel" class="cf-pdf-sec-label">PRATINJAU A4 · HALAMAN 1</span>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span id="cfPdfPageCount" class="cf-pdf-sec-label" style="text-transform:none;letter-spacing:0;"></span>
+                <div class="cf-pdf-page-pills" role="tablist" aria-label="Pilih halaman pratinjau">
+                  <button type="button" id="cfPdfBtnPage1" class="cf-pdf-page-btn is-active" role="tab" aria-selected="true">Hal. 1</button>
+                  <button type="button" id="cfPdfBtnPage2" class="cf-pdf-page-btn" role="tab" aria-selected="false">Hal. 2</button>
+                </div>
+              </div>
             </div>
             <div class="cf-pdf-tray">
               <article id="cfPdfA4Preview" class="cf-pdf-a4"></article>
-            </div>
-          </section>
-
-          <section class="cf-pdf-backup-card" aria-label="Cadangan data JSON">
-            <div style="min-width:0;">
-              <span class="cf-pdf-sec-label">CADANGAN DATA (JSON)</span>
-              <span style="font-size:11px;color:var(--cf-muted);display:block;margin-top:2px;">Simpan atau pulihkan seluruh data akun</span>
-            </div>
-            <div class="cf-pdf-backup-actions">
-              <button type="button" id="cfPdfBackupBtn" class="cf-pdf-btn-mini">Backup</button>
-              <button type="button" id="cfPdfImportBtn" class="cf-pdf-btn-mini">Impor</button>
+              <article id="cfPdfA4Page2" class="cf-pdf-a4" hidden></article>
             </div>
           </section>
         </main>
-
-        <footer class="cf-pdf-sticky-bar">
-          <div class="cf-pdf-actions">
-            <button type="button" id="cfPdfDownloadBtn" class="cf-pdf-btn-primary">
-              <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">picture_as_pdf</span>
-              <span>Unduh Laporan PDF</span>
-            </button>
-            <button type="button" id="cfPdfCsvBtn" class="cf-pdf-btn-secondary">Ekspor CSV</button>
-          </div>
-          <p id="cfPdfFeedback" class="cf-pdf-feedback" hidden role="status" aria-live="polite"></p>
-        </footer>
       </div>
     `;
     document.body.appendChild(overlay);
@@ -381,6 +391,64 @@ const SettingView = (function () {
     const toggleTxEl = overlay.querySelector("#cfPdfToggleTx");
     const toggleSavEl = overlay.querySelector("#cfPdfToggleSav");
     const feedbackEl = overlay.querySelector("#cfPdfFeedback");
+    const page1El = overlay.querySelector("#cfPdfA4Preview");
+    const page2El = overlay.querySelector("#cfPdfA4Page2");
+    const pageLabelEl = overlay.querySelector("#cfPdfPageLabel");
+    const btnP1 = overlay.querySelector("#cfPdfBtnPage1");
+    const btnP2 = overlay.querySelector("#cfPdfBtnPage2");
+
+    function renderPageSwitch(includeTx) {
+      if (!includeTx && activePage === 2) activePage = 1;
+      btnP2.disabled = !includeTx;
+      btnP2.title = includeTx ? "Lihat Lampiran Transaksi (Hal. 2)" : "Aktifkan Lampiran Daftar Transaksi untuk melihat Hal. 2";
+      const isP2 = activePage === 2 && includeTx;
+      page1El.hidden = isP2;
+      page2El.hidden = !isP2;
+      btnP1.classList.toggle("is-active", !isP2);
+      btnP1.setAttribute("aria-selected", String(!isP2));
+      btnP2.classList.toggle("is-active", isP2);
+      btnP2.setAttribute("aria-selected", String(isP2));
+      pageLabelEl.textContent = isP2 ? "PRATINJAU A4 · HALAMAN 2" : "PRATINJAU A4 · HALAMAN 1";
+    }
+
+    function computeRunningBalanceMap() {
+      let running = accounts.reduce((s, a) => s + (Number(a.initialBalance) || 0), 0);
+      const asc = [...txs].sort((a, b) => {
+        const d = (a.date || "").localeCompare(b.date || "");
+        return d !== 0 ? d : (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0);
+      });
+      const map = {};
+      asc.forEach((t) => {
+        if (t.type === "income") running += Number(t.amount) || 0;
+        else if (t.type === "expense") running -= Number(t.amount) || 0;
+        else if (t.type === "transfer") {
+          const fromSav = !!t.fromSavingsId;
+          const toSav = !!t.toSavingsId;
+          if (!fromSav && toSav) running -= Number(t.amount) || 0;
+          else if (fromSav && !toSav) running += Number(t.amount) || 0;
+        }
+        if (t.id) map[t.id] = running;
+      });
+      return map;
+    }
+
+    function buildTxLedgerRowData(t, balMap) {
+      const isInc = t.type === "income";
+      const isTrf = t.type === "transfer";
+      const catObj = catMap[t.categoryId];
+      const catName = isTrf ? "" : ((catObj && catObj.name) || t.categoryName || "Lainnya");
+      const descText = isTrf
+        ? (getTxTitle(t, {}) || "Transfer")
+        : (typeof formatTxDisplayLabel === "function" ? formatTxDisplayLabel(t, catName) : catName);
+      const accLabel = isTrf
+        ? `${t.fromSavingsId ? (savMap[t.fromSavingsId] || t.fromSavingsName || "Tabungan") : ((accMap[t.fromAccountId] && accMap[t.fromAccountId].name) || "-")} → ${t.toSavingsId ? (savMap[t.toSavingsId] || t.toSavingsName || "Tabungan") : ((accMap[t.toAccountId] && accMap[t.toAccountId].name) || "-")}`
+        : ((accMap[t.accountId] && accMap[t.accountId].name) || "-");
+      const masukText = isInc ? `+${fmtRpSpaced(t.amount)}` : "—";
+      const keluarText = !isInc && !isTrf ? `-${fmtRpSpaced(t.amount)}` : (isTrf ? fmtRpSpaced(t.amount) : "—");
+      const balVal = t.id && Object.prototype.hasOwnProperty.call(balMap, t.id) ? balMap[t.id] : null;
+      const saldoText = balVal === null ? "—" : `${balVal < 0 ? "-" : ""}${fmtRpSpaced(Math.abs(balVal))}`;
+      return { isInc, isTrf, descText, accLabel, masukText, keluarText, saldoText, dateText: fmtDateShort(t.date) };
+    }
 
     function getActiveRange() {
       if (activePeriod === "month") {
@@ -640,6 +708,85 @@ const SettingView = (function () {
           <span>Hal. 1 / ${totalPages}</span>
         </div>
       `;
+
+      const balMap = computeRunningBalanceMap();
+      const endWalletBal = r.walletBalances.reduce((s, w) => s + w.balance, 0);
+      const p2PreviewSlice = r.filtered.slice(0, 12);
+      const p2RowsHtml = p2PreviewSlice.length
+        ? p2PreviewSlice.map((t) => {
+            const row = buildTxLedgerRowData(t, balMap);
+            return `<tr${row.isInc ? ' class="is-inc-row"' : ""}>
+              <td class="col-date">${escapeHtml(row.dateText)}</td>
+              <td class="col-desc">${escapeHtml(row.descText)}</td>
+              <td class="col-acc">${escapeHtml(row.accLabel)}</td>
+              <td class="col-num ${row.isInc ? "is-inc" : "is-dash"}">${escapeHtml(row.masukText)}</td>
+              <td class="col-num ${!row.isInc && !row.isTrf ? "is-exp" : (row.isTrf ? "is-trf" : "is-dash")}">${escapeHtml(row.keluarText)}</td>
+              <td class="col-num is-sal">${escapeHtml(row.saldoText)}</td>
+            </tr>`;
+          }).join("") + (r.filtered.length > 12 ? `<tr><td colspan="6" style="text-align:center;color:#666158;font-style:italic;padding:6px;">+${r.filtered.length - 12} transaksi lainnya akan tercetak lengkap di PDF</td></tr>` : "")
+        : `<tr><td colspan="6" style="text-align:center;color:#666158;padding:12px;">Belum ada transaksi pada periode ini.</td></tr>`;
+
+      page2El.innerHTML = `
+        <div class="cf-pdf-a4-top">
+          <div style="min-width:0;">
+            <div class="cf-pdf-brand">
+              <span class="cf-pdf-brand-mark" aria-hidden="true"><i></i></span>
+              <span style="font-family:var(--cf-font-display);font-weight:700;font-size:14px;letter-spacing:-0.01em;color:#1F201D;">Lampiran Transaksi</span>
+            </div>
+            <p style="font-size:10px;font-weight:600;color:#666158;margin:4px 0 0;">${r.filtered.length} transaksi · ${fmtDateShort(r.dispStart)} — ${fmtDateShort(r.dispEnd)}</p>
+          </div>
+          <div style="text-align:right;flex-shrink:0;">
+            <span style="font-size:10px;font-weight:700;color:#1F201D;display:block;">${escapeHtml(displayUser)}</span>
+            <span style="font-family:var(--cf-font-mono);font-size:8.5px;color:#666158;font-variant-numeric:tabular-nums;display:block;margin-top:2px;">Cetak: ${fmtDateShort(nowIso)}</span>
+          </div>
+        </div>
+
+        <div class="cf-pdf-p2-strip">
+          <div class="cf-pdf-p2-stat is-inc">
+            <span class="cf-pdf-p2-lbl">Masuk</span>
+            <span class="cf-pdf-p2-val">+${fmtRpSpaced(r.totalIncome)}</span>
+          </div>
+          <div class="cf-pdf-p2-stat is-exp">
+            <span class="cf-pdf-p2-lbl">Keluar</span>
+            <span class="cf-pdf-p2-val">-${fmtRpSpaced(r.totalExpense)}</span>
+          </div>
+          <div class="cf-pdf-p2-stat is-net">
+            <span class="cf-pdf-p2-lbl">Saldo Akhir</span>
+            <span class="cf-pdf-p2-val">${endWalletBal < 0 ? "-" : ""}${fmtRpSpaced(Math.abs(endWalletBal))}</span>
+          </div>
+        </div>
+
+        <div class="cf-pdf-p2-table-wrap">
+          <table class="cf-pdf-p2-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Keterangan</th>
+                <th>Akun</th>
+                <th class="col-num" style="color:#4E6E46;">Masuk</th>
+                <th class="col-num" style="color:#B84A24;">Keluar</th>
+                <th class="col-num">Saldo</th>
+              </tr>
+            </thead>
+            <tbody>${p2RowsHtml}</tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3">Total Mutasi Periode</td>
+                <td class="col-num is-inc">+${fmtRpSpaced(r.totalIncome)}</td>
+                <td class="col-num is-exp">-${fmtRpSpaced(r.totalExpense)}</td>
+                <td class="col-num is-sal">${endWalletBal < 0 ? "-" : ""}${fmtRpSpaced(Math.abs(endWalletBal))}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <div class="cf-pdf-a4-foot">
+          <span>Lampiran: ${r.filtered.length} transaksi</span>
+          <span>Hal. 2 / ${totalPages}</span>
+        </div>
+      `;
+
+      renderPageSwitch(includeTx);
     }
 
     function showFeedback(msg) {
@@ -666,6 +813,15 @@ const SettingView = (function () {
     endEl.addEventListener("change", renderPreview);
     toggleTxEl.addEventListener("change", renderPreview);
     toggleSavEl.addEventListener("change", renderPreview);
+    btnP1.addEventListener("click", () => {
+      activePage = 1;
+      renderPageSwitch(toggleTxEl.checked);
+    });
+    btnP2.addEventListener("click", () => {
+      if (!toggleTxEl.checked) return;
+      activePage = 2;
+      renderPageSwitch(true);
+    });
 
     overlay.querySelector("#cfPdfBackupBtn").addEventListener("click", () => {
       DataStore.getAll(username).then((data) => {
@@ -781,32 +937,23 @@ const SettingView = (function () {
       const midMs = Math.round((_parseLocalDate(r.dispStart).getTime() + _parseLocalDate(r.dispEnd).getTime()) / 2);
       const midIso = localDateISO(new Date(midMs));
 
+      const balMap = computeRunningBalanceMap();
+      const endWalletBal = r.walletBalances.reduce((s, w) => s + w.balance, 0);
       const txTableRows = r.filtered.map((t) => {
-        const isInc = t.type === "income";
-        const isTrf = t.type === "transfer";
-        const catObj = catMap[t.categoryId];
-        const label = isTrf
-          ? (getTxTitle(t, {}) || "Transfer")
-          : ((catObj && catObj.name) || t.categoryName || "Lainnya");
-        const subObj = !isTrf && catObj && Array.isArray(catObj.subcategories) && t.subcategoryId
-          ? catObj.subcategories.find((s) => s.id === t.subcategoryId)
-          : null;
-        const subLabel = !isTrf ? (t.subcategoryName || (subObj && subObj.name) || "") : "";
-        const accLabel = isTrf
-          ? `${t.fromSavingsId ? (savMap[t.fromSavingsId] || t.fromSavingsName || "Tabungan") : ((accMap[t.fromAccountId] && accMap[t.fromAccountId].name) || "-")} → ${t.toSavingsId ? (savMap[t.toSavingsId] || t.toSavingsName || "Tabungan") : ((accMap[t.toAccountId] && accMap[t.toAccountId].name) || "-")}`
-          : ((accMap[t.accountId] && accMap[t.accountId].name) || "-");
-        const debetCell = isInc
-          ? `<span class="amt-deb">+${fmtRpSpaced(t.amount)}</span>`
-          : (isTrf ? `<span class="amt-trf">${fmtRpSpaced(t.amount)}</span>` : `<span class="amt-dash">—</span>`);
-        const kreditCell = (!isInc && !isTrf)
-          ? `<span class="amt-kre">-${fmtRpSpaced(t.amount)}</span>`
-          : (isTrf ? `<span class="amt-trf" style="font-size:8.5px;">Transfer</span>` : `<span class="amt-dash">—</span>`);
+        const row = buildTxLedgerRowData(t, balMap);
+        const masukCell = row.isInc
+          ? `<span class="amt-deb">${escapeHtml(row.masukText)}</span>`
+          : `<span class="amt-dash">—</span>`;
+        const keluarCell = !row.isInc && !row.isTrf
+          ? `<span class="amt-kre">${escapeHtml(row.keluarText)}</span>`
+          : (row.isTrf ? `<span class="amt-trf">${escapeHtml(row.keluarText)}</span>` : `<span class="amt-dash">—</span>`);
         return `<tr>
-          <td class="col-date">${fmtDateShort(t.date)}</td>
-          <td class="col-desc"><strong>${escapeHtml(label)}</strong>${subLabel ? ` <span style="color:#666158;font-weight:500;">› ${escapeHtml(subLabel)}</span>` : ""}${t.note ? ` <span class="tx-note">(${escapeHtml(t.note)})</span>` : ""}</td>
-          <td class="col-acc">${escapeHtml(accLabel)}</td>
-          <td class="col-num">${debetCell}</td>
-          <td class="col-num">${kreditCell}</td>
+          <td class="col-date">${escapeHtml(row.dateText)}</td>
+          <td class="col-desc"><strong>${escapeHtml(row.descText)}</strong></td>
+          <td class="col-acc">${escapeHtml(row.accLabel)}</td>
+          <td class="col-num">${masukCell}</td>
+          <td class="col-num">${keluarCell}</td>
+          <td class="col-num" style="font-weight:600;color:#1F201D;">${escapeHtml(row.saldoText)}</td>
         </tr>`;
       }).join("");
 
@@ -856,10 +1003,11 @@ const SettingView = (function () {
           .amt-kre { font-weight: 700; color: #B84A24; }
           .amt-trf { font-weight: 600; color: #666158; }
           .amt-dash { color: #B8B2A6; }
-          .dk-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+          .dk-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
           .dk-box { border-radius: 9px; padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; }
           .dk-box.deb { background: #EBF2E7; border: 1px solid rgba(78,110,70,0.22); color: #4E6E46; }
           .dk-box.kre { background: #FBECE4; border: 1px solid rgba(184,74,36,0.22); color: #B84A24; }
+          .dk-box.sal { background: #FCF7EC; border: 1px solid #E5DFD3; color: #1F201D; }
           .dk-val { font-family: "Newsreader", Georgia, serif; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
           tfoot td { border-top: 1.5px solid #1F201D; border-bottom: none; background: #FCF7EC; font-weight: 700; padding: 8px 6px; }
           .sav { border-radius: 8px; background: #EBF2E7; border: 1px solid rgba(78,110,70,0.2); padding: 7px 10px; margin-top: 6px; }
@@ -934,25 +1082,28 @@ const SettingView = (function () {
             <div class="meta"><span class="mono">${escapeHtml(displayUser)}</span></div>
           </div>
           <div class="dk-strip">
-            <div class="dk-box deb"><span class="mono" style="color:#4E6E46;">TOTAL DEBET (MASUK)</span><span class="dk-val">+${fmtRpSpaced(r.totalIncome)}</span></div>
-            <div class="dk-box kre"><span class="mono" style="color:#B84A24;">TOTAL KREDIT (KELUAR)</span><span class="dk-val">-${fmtRpSpaced(r.totalExpense)}</span></div>
+            <div class="dk-box deb"><span class="mono" style="color:#4E6E46;">MASUK</span><span class="dk-val">+${fmtRpSpaced(r.totalIncome)}</span></div>
+            <div class="dk-box kre"><span class="mono" style="color:#B84A24;">KELUAR</span><span class="dk-val">-${fmtRpSpaced(r.totalExpense)}</span></div>
+            <div class="dk-box sal"><span class="mono" style="color:#666158;">SALDO AKHIR</span><span class="dk-val">${endWalletBal < 0 ? "-" : ""}${fmtRpSpaced(Math.abs(endWalletBal))}</span></div>
           </div>
           <table>
             <thead>
               <tr>
                 <th>Tanggal</th>
-                <th>Kategori &amp; Catatan</th>
-                <th>Dompet</th>
-                <th class="col-num" style="color:#4E6E46;">Debet</th>
-                <th class="col-num" style="color:#B84A24;">Kredit</th>
+                <th>Keterangan</th>
+                <th>Akun</th>
+                <th class="col-num" style="color:#4E6E46;">Masuk</th>
+                <th class="col-num" style="color:#B84A24;">Keluar</th>
+                <th class="col-num">Saldo</th>
               </tr>
             </thead>
             <tbody>${txTableRows}</tbody>
             <tfoot>
               <tr>
-                <td colspan="3">Total Periode</td>
+                <td colspan="3">Total Mutasi Periode</td>
                 <td class="col-num" style="color:#4E6E46;">+${fmtRpSpaced(r.totalIncome)}</td>
                 <td class="col-num" style="color:#B84A24;">-${fmtRpSpaced(r.totalExpense)}</td>
+                <td class="col-num">${endWalletBal < 0 ? "-" : ""}${fmtRpSpaced(Math.abs(endWalletBal))}</td>
               </tr>
             </tfoot>
           </table>

@@ -197,8 +197,8 @@ const InsightDetailView = (function () {
       return `
         <button type="button" class="cfm-acc-row cfm-detail-tx" data-tx-id="${escapeHtml(t.id)}" style="width:100%;text-align:left;">
           <div style="min-width:0;flex:1;">
-            <span style="font-size:13.5px;font-weight:600;color:var(--cf-ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(cat.name)}${t.subcategoryName ? ` · ${escapeHtml(t.subcategoryName)}` : ""}</span>
-            <span style="font-size:11px;color:var(--cf-muted);display:block;margin-top:2px;">${formatDateID(t.date)}${acc ? ` · ${escapeHtml(acc.name)}` : ""}${t.note ? ` · ${escapeHtml(t.note)}` : ""}</span>
+            <span style="font-size:13.5px;font-weight:600;color:var(--cf-ink);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
+            <span style="font-size:11px;color:var(--cf-muted);display:block;margin-top:2px;">${formatDateID(t.date)}${acc ? ` · ${escapeHtml(acc.name)}` : ""}</span>
           </div>
           <span style="font-family:var(--cf-font-display);font-size:15px;font-weight:600;color:${color};font-variant-numeric:tabular-nums;white-space:nowrap;">${sign}${formatRupiah(t.amount)}</span>
         </button>`;

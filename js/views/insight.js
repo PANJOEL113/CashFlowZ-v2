@@ -30,75 +30,800 @@ const InsightView = (function () {
       renderMobile(root, username);
       return;
     }
+
     root.innerHTML = `
-      <div class="inz">
-      <div class="topbar topbar-stacked">
-        <div class="topbar-title"><h1>Insight &amp; Evaluasi</h1><p>Analisis mendalam kebiasaan finansialmu</p></div>
-        <div class="topbar-actions">
-          ${renderSortFilter(sort, SORT_OPTIONS, "insightSort")}
-          ${renderPeriodFilter(state)}
-        </div>
-      </div>
-      <div id="insightEmptyState"></div>
-      <div id="insightContent">
-        <div class="grid-2col">
-          <div class="doodle-card inz-card">
-            ${ScrapDeco.deco("inzDonut")}
-            <div class="section-head"><h3>Pengeluaran per Kategori</h3><span class="dz-chip" id="inzDonutMeta">—</span></div>
-            <div class="inz-rangesub"><span id="inzDonutSub"></span></div>
-            <span class="inz-stamp" id="inzDonutStamp" hidden></span>
-            <div class="chart-canvas-wrap" id="donutWrap"><canvas id="donutChart"></canvas><div class="inz-donut-center" id="inzDonutCenter" aria-hidden="true"></div></div>
-            <div class="inz-donut-legend" id="inzDonutLegend"></div>
-            <div class="inz-memo" id="inzDonutMemo" hidden></div>
+      <div class="cfe-page">
+        <header class="cfd-header" style="flex-wrap:wrap;">
+          <div class="cfd-header-left">
+            <p class="cfd-eyebrow">
+              <span class="cfd-eyebrow-brand">CFLOWZ</span> · LAPORAN BULANAN
+            </p>
+            <h1 class="cfd-greeting">Insight &amp; <em>Evaluasi.</em></h1>
           </div>
-          <div class="doodle-card inz-card">
-            ${ScrapDeco.deco("inzTrend")}
-            <div class="section-head"><h3>Tren Saldo Kumulatif</h3><span class="dz-chip" id="inzTrendMeta">—</span></div>
-            <div class="inz-rangesub" id="inzTrendRange"></div>
-            <div class="chart-canvas-wrap" id="trendWrap"><canvas id="trendChart"></canvas></div>
-          </div>
-        </div>
-        <div class="doodle-card inz-card">
-          ${ScrapDeco.deco("inzCompare")}
-          <div class="section-head">
-            <div class="inz-titlegroup"><h3>Perbandingan Antar Bulan</h3><span class="dz-chip">Health Meter</span></div>
-            <span class="dz-chip" id="inzCmpMeta">—</span>
-          </div>
-          <p class="inz-cmp-sub" id="inzCmpSub">Menghitung rasio pengeluaran terhadap pemasukan...</p>
-          <div class="inz-cmp" style="margin-bottom:14px;">
-            <div class="inz-cmp-row"><b>Realisasi Pengeluaran vs Pemasukan Periode Ini</b><b id="inzCmpNums">Rp0 / Rp0</b></div>
-            <div class="inz-cmp-track"><div class="inz-cmp-fill" id="inzCmpFill" style="width:0%"></div></div>
-            <div class="inz-cmp-row sub"><span id="inzCmpLeft">Beban Terpakai: —</span><span id="inzCmpRight">Sisa Cadangan Kas: —</span></div>
-          </div>
-          <div class="chart-canvas-wrap" id="monthCompareWrap"><canvas id="monthCompareChart"></canvas></div>
-        </div>
-        <div class="grid-2col">
-          <div class="doodle-card inz-card">
-            ${ScrapDeco.deco("inzByCategory")}
-            <div class="section-head"><h3>Berdasarkan Kategori</h3><span class="dz-chip" id="inzCatMeta">—</span></div>
-            <div class="account-list" id="categoryBreakdownList"></div>
-          </div>
-          <div class="stack-cards">
-            <div class="doodle-card inz-card">
-              ${ScrapDeco.deco("inzByAccount")}
-              <div class="section-head"><h3>Berdasarkan Akun</h3><span class="dz-chip" id="inzAccMeta">—</span></div>
-              <div class="account-list" id="accountBreakdownList"></div>
+
+          <div class="cfe-controls">
+            <div class="cfe-month-stepper">
+              <button type="button" id="cfePrevMonthBtn" aria-label="Bulan sebelumnya" class="cfe-step-btn">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">chevron_left</span>
+              </button>
+              <span id="cfeMonthLabel" class="cfe-month-label">${SHORT_MONTHS_UP[mState.month]} ${mState.year}</span>
+              <button type="button" id="cfeNextMonthBtn" aria-label="Bulan berikutnya" class="cfe-step-btn">
+                <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">chevron_right</span>
+              </button>
             </div>
-            <div class="doodle-card inz-card">
-              ${ScrapDeco.deco("inzByMerchant")}
-              <div class="section-head"><h3>Berdasarkan Merchant</h3><span class="dz-chip" id="inzMerchMeta">—</span></div>
-              <div class="account-list" id="merchantBreakdownList"></div>
-              <div class="inz-stickynote" id="inzMerchNote" hidden></div>
+
+            <div class="cfe-tabs" role="tablist" aria-label="Filter jenis transaksi">
+              <button type="button" role="tab" aria-selected="${mState.tab === "semua"}" data-rapor-tab="semua" class="cfe-tab-btn ${mState.tab === "semua" ? "is-active" : ""}">Semua</button>
+              <button type="button" role="tab" aria-selected="${mState.tab === "pengeluaran"}" data-rapor-tab="pengeluaran" class="cfe-tab-btn ${mState.tab === "pengeluaran" ? "is-active" : ""}">Pengeluaran</button>
+              <button type="button" role="tab" aria-selected="${mState.tab === "pemasukan"}" data-rapor-tab="pemasukan" class="cfe-tab-btn ${mState.tab === "pemasukan" ? "is-active" : ""}">Pemasukan</button>
             </div>
           </div>
+        </header>
+
+        <div id="cfeBody" style="display:flex;flex-direction:column;gap:20px;">
+          <div class="cfe-grid-12">
+            <div class="cfe-rapor-card" style="min-height:280px;justify-content:center;align-items:center;color:var(--cf-muted);font-size:13px;">Memuat rapor...</div>
+            <div class="cfe-donut-card" style="min-height:280px;justify-content:center;align-items:center;color:var(--cf-muted);font-size:13px;">Memuat rincian kategori...</div>
+          </div>
         </div>
-      </div>
       </div>`;
 
-    wirePeriodFilter(root, state, () => renderContent());
-    wireSortFilter(root, (s) => { sort = s; renderContent(); }, "insightSort", SORT_OPTIONS);
-    refreshIcons();
-    load(username);
+    document.getElementById("cfePrevMonthBtn").addEventListener("click", () => {
+      mState.month -= 1;
+      if (mState.month < 0) { mState.month = 11; mState.year -= 1; }
+      renderDesktopSections();
+    });
+    document.getElementById("cfeNextMonthBtn").addEventListener("click", () => {
+      mState.month += 1;
+      if (mState.month > 11) { mState.month = 0; mState.year += 1; }
+      renderDesktopSections();
+    });
+    document.querySelectorAll(".cfe-tab-btn[data-rapor-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mState.tab = btn.getAttribute("data-rapor-tab") || "semua";
+        document.querySelectorAll(".cfe-tab-btn[data-rapor-tab]").forEach((b) => {
+          b.classList.toggle("is-active", b === btn);
+          b.setAttribute("aria-selected", String(b === btn));
+        });
+        renderDesktopSections();
+      });
+    });
+
+    Promise.all([
+      DataStore.getTransactions(username),
+      DataStore.getAccounts(username),
+      DataStore.getCategories(username),
+      DataStore.getSavingsTargets(username),
+      DataStore.getMerchants(username),
+    ]).then(([tx, accounts, categories, savingsTargets, merchants]) => {
+      cache = { tx: tx || [], accounts: accounts || [], categories: categories || { income: [], expense: [] }, savingsTargets: savingsTargets || [], merchants: merchants || [], username };
+      renderDesktopSections();
+    }).catch((err) => {
+      console.error("[Insight] desktop load error:", err);
+      Toast.error("Gagal memuat data evaluasi.");
+    });
+  }
+
+  function openDesktopDetailModal(title, innerHtml) {
+    if (typeof Modal === "undefined") return;
+    Modal.open(`
+      <div class="cfe-sheet-modal">
+        <header class="cfe-sheet-head">
+          <h3 class="cfe-sheet-title">${escapeHtml(title)}</h3>
+          <button class="cfd-qp-close" id="cfeModalClose" type="button" aria-label="Tutup" style="width:32px;height:32px;">
+            <span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">close</span>
+          </button>
+        </header>
+        <div style="display:flex;flex-direction:column;gap:14px;">${innerHtml}</div>
+      </div>`);
+    const closeBtn = document.getElementById("cfeModalClose");
+    if (closeBtn) closeBtn.onclick = Modal.close;
+  }
+
+  function renderDesktopSections() {
+    const body = document.getElementById("cfeBody");
+    const monthLabel = document.getElementById("cfeMonthLabel");
+    if (!body || !monthLabel) return;
+
+    const y = mState.year;
+    const m = mState.month;
+    const mk = monthKey(y, m);
+    const monthName = FULL_MONTHS[m];
+    const monthShort = SHORT_MONTHS_UP[m];
+    monthLabel.textContent = `${monthShort} ${y}`;
+
+    const prevM = m === 0 ? 11 : m - 1;
+    const prevY = m === 0 ? y - 1 : y;
+    const prevMk = monthKey(prevY, prevM);
+    const prevMonthName = FULL_MONTHS[prevM];
+
+    const daysInMonth = new Date(y, m + 1, 0).getDate();
+    const prevDaysInMonth = new Date(prevY, prevM + 1, 0).getDate();
+    const now = new Date();
+    const isCurrentMonth = now.getFullYear() === y && now.getMonth() === m;
+    const elapsedDays = isCurrentMonth ? now.getDate() : daysInMonth;
+
+    const allTx = cache.tx || [];
+    const monthTx = allTx.filter((t) => String(t.date || "").startsWith(mk));
+    const prevMonthTx = allTx.filter((t) => String(t.date || "").startsWith(prevMk));
+    const catMap = flattenCategories(cache.categories);
+
+    let income = 0, expense = 0;
+    const byDayExpense = {};
+    const byDayIncome = {};
+    monthTx.forEach((t) => {
+      if (t.type === "income") {
+        income += t.amount;
+        const d = parseInt(String(t.date).slice(8, 10), 10);
+        byDayIncome[d] = (byDayIncome[d] || 0) + t.amount;
+      } else if (t.type === "expense") {
+        expense += t.amount;
+        const d = parseInt(String(t.date).slice(8, 10), 10);
+        byDayExpense[d] = (byDayExpense[d] || 0) + t.amount;
+      }
+    });
+
+    const activeFlowType = mState.tab === "pemasukan" ? "income" : "expense";
+    const heroPrimaryLabel = mState.tab === "pemasukan" ? "Pemasukan" : "Pengeluaran";
+    const heroPrimaryVal = mState.tab === "pemasukan" ? income : expense;
+    const heroSecondaryLabel = mState.tab === "pemasukan" ? "Pengeluaran" : "Pemasukan";
+    const heroSecondaryVal = mState.tab === "pemasukan" ? expense : income;
+    const net = income - expense;
+
+    let prevExpSame = 0, prevExpFull = 0, prevIncSame = 0, prevIncFull = 0;
+    prevMonthTx.forEach((t) => {
+      const d = parseInt(String(t.date).slice(8, 10), 10);
+      if (t.type === "expense") {
+        prevExpFull += t.amount;
+        if (d <= elapsedDays) prevExpSame += t.amount;
+      } else if (t.type === "income") {
+        prevIncFull += t.amount;
+        if (d <= elapsedDays) prevIncSame += t.amount;
+      }
+    });
+    const prevHeroRef = mState.tab === "pemasukan" ? prevIncFull : prevExpFull;
+    let vsLastText = "–";
+    if (prevHeroRef > 0 && heroPrimaryVal > 0) {
+      const diffPct = Math.round(((heroPrimaryVal - prevHeroRef) / prevHeroRef) * 100);
+      vsLastText = `${diffPct >= 0 ? "+" : ""}${diffPct}%`;
+    }
+
+    const avgPerDay = Math.round(heroPrimaryVal / Math.max(1, elapsedDays));
+    const dayMap = mState.tab === "pemasukan" ? byDayIncome : byDayExpense;
+    const peakEntry = Object.entries(dayMap).sort((a, b) => b[1] - a[1])[0];
+    const peakDayText = peakEntry ? `Hari tertinggi · ${peakEntry[0]} ${monthShort.charAt(0) + monthShort.slice(1).toLowerCase()}` : "Hari tertinggi · –";
+    const peakDayVal = peakEntry ? formatRupiahSpaced(peakEntry[1]) : "Rp 0";
+
+    // Category aggregation
+    const catTotals = {};
+    monthTx.filter((t) => t.type === activeFlowType).forEach((t) => {
+      const c = resolveCategory(t, catMap);
+      if (!catTotals[c.name]) catTotals[c.name] = { name: c.name, emoji: c.emoji || "📦", total: 0, txs: [] };
+      catTotals[c.name].total += t.amount;
+      catTotals[c.name].txs.push(t);
+    });
+    const sortedCats = Object.values(catTotals).sort((a, b) => b.total - a.total);
+    const totalCatAmt = sortedCats.reduce((s, c) => s + c.total, 0);
+
+    const top5 = sortedCats.slice(0, 5);
+    const restCats = sortedCats.slice(5);
+    const donutSlices = top5.map((c, idx) => ({
+      key: `cat-${idx}`,
+      name: c.name,
+      total: c.total,
+      pct: totalCatAmt > 0 ? Math.round((c.total / totalCatAmt) * 100) : 0,
+      color: DONUT_COLORS[idx],
+      txs: c.txs,
+      isMerged: false,
+    }));
+    if (restCats.length > 0) {
+      const restTotal = restCats.reduce((s, c) => s + c.total, 0);
+      donutSlices.push({
+        key: "cat-merged",
+        name: `Lainnya · ${restCats.length} kat.`,
+        total: restTotal,
+        pct: totalCatAmt > 0 ? Math.round((restTotal / totalCatAmt) * 100) : 0,
+        color: DONUT_COLORS[5],
+        txs: restCats.flatMap((c) => c.txs),
+        isMerged: true,
+        children: restCats,
+      });
+    }
+
+    const CIRC = 339.29;
+    let offsetAcc = 0;
+    const gap = donutSlices.length > 1 ? 2.7 : 0;
+    const donutCirclesHtml = donutSlices.map((sl) => {
+      const segLen = Math.max(2, (totalCatAmt > 0 ? (sl.total / totalCatAmt) * CIRC : 0) - gap);
+      const dashOffset = -offsetAcc;
+      offsetAcc += segLen + gap;
+      return `<circle data-donut-key="${sl.key}" cx="180" cy="114" r="54" fill="none" stroke="${sl.color}" stroke-width="15" stroke-dasharray="${segLen.toFixed(2)} ${CIRC}" stroke-dashoffset="${dashOffset.toFixed(2)}" stroke-linecap="butt" style="cursor:pointer;"></circle>`;
+    }).join("");
+
+    const calloutSlots = [
+      { poly: "230,78 244,58 256,58", dot: [230, 78], pos: "right:0;top:42px;" },
+      { poly: "218,162 238,180 256,180", dot: [218, 162], pos: "right:0;top:166px;" },
+      { poly: "150,168 130,186 98,186", dot: [150, 168], pos: "left:0;top:170px;" },
+      { poly: "122,128 106,130 92,130", dot: [122, 128], pos: "left:0;top:114px;" },
+      { poly: "124,88 108,76 92,76", dot: [124, 88], pos: "left:0;top:60px;" },
+      { poly: "154,58 138,26 98,26", dot: [154, 58], pos: "left:0;top:10px;" },
+    ];
+    const calloutLinesHtml = donutSlices.map((sl, i) => {
+      const slot = calloutSlots[i];
+      if (!slot) return "";
+      return `<polyline points="${slot.poly}" fill="none" stroke="#666158" stroke-width="1"></polyline><circle cx="${slot.dot[0]}" cy="${slot.dot[1]}" r="2.5" fill="${sl.color}"></circle>`;
+    }).join("");
+    const calloutBtnsHtml = donutSlices.map((sl, i) => {
+      const slot = calloutSlots[i];
+      if (!slot) return "";
+      return `
+        <button type="button" data-donut-key="${sl.key}" class="cfe-donut-callout" style="${slot.pos}">
+          <span class="cfe-donut-callout-name">${escapeHtml(sl.name)}</span>
+          <span class="cfe-donut-callout-meta">${formatRupiahSpaced(sl.total)} · ${sl.pct}%</span>
+        </button>`;
+    }).join("");
+
+    // Account breakdown
+    const accStats = (cache.accounts || []).map((a, idx) => {
+      let inc = 0, exp = 0;
+      const txs = [];
+      monthTx.forEach((t) => {
+        if (t.accountId === a.id || t.fromAccountId === a.id || t.toAccountId === a.id) {
+          txs.push(t);
+          if (t.type === "income" && t.accountId === a.id) inc += t.amount;
+          if (t.type === "expense" && t.accountId === a.id) exp += t.amount;
+        }
+      });
+      return { acc: a, inc, exp, txs, bal: DataStore.computeAccountBalance(allTx, a), color: DONUT_COLORS[idx % DONUT_COLORS.length] };
+    });
+    const totalAccExp = accStats.reduce((s, a) => s + a.exp, 0);
+    const activeAccExp = accStats.filter((a) => a.exp > 0);
+    const accBarHtml = totalAccExp > 0
+      ? activeAccExp.map((a) => `<div style="height:100%;width:${((a.exp / totalAccExp) * 100).toFixed(1)}%;background:${a.color};" title="${escapeHtml(a.acc.name)}"></div>`).join("")
+      : `<div style="height:100%;width:100%;background:var(--cf-border);"></div>`;
+    const accLegendHtml = activeAccExp.map((a) => {
+      const pct = Math.round((a.exp / totalAccExp) * 100);
+      return `<span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${a.color};"></span>${escapeHtml(a.acc.name)} ${pct}%</span>`;
+    }).join("");
+
+    // Merchant breakdown
+    const merchMap = {};
+    monthTx.filter((t) => t.type === "expense").forEach((t) => {
+      const mName = resolveMerchantName(t, cache.merchants || []);
+      if (!mName) return;
+      const key = mName.toLowerCase();
+      if (!merchMap[key]) merchMap[key] = { name: mName, total: 0, count: 0, txs: [] };
+      merchMap[key].total += t.amount;
+      merchMap[key].count += 1;
+      merchMap[key].txs.push(t);
+    });
+    const merchStats = Object.values(merchMap).sort((a, b) => b.total - a.total).map((mItem, idx) => ({
+      ...mItem,
+      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+    }));
+    const totalMerchExp = merchStats.reduce((s, mItem) => s + mItem.total, 0);
+    const merchBarHtml = totalMerchExp > 0
+      ? merchStats.slice(0, 6).map((mItem) => `<div style="height:100%;width:${((mItem.total / totalMerchExp) * 100).toFixed(1)}%;background:${mItem.color};" title="${escapeHtml(mItem.name)}"></div>`).join("")
+      : `<div style="height:100%;width:100%;background:var(--cf-border);"></div>`;
+    const merchLegendHtml = merchStats.slice(0, 5).map((mItem) => {
+      const pct = totalMerchExp > 0 ? Math.round((mItem.total / totalMerchExp) * 100) : 0;
+      return `<span style="display:inline-flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${mItem.color};"></span>${escapeHtml(mItem.name)} ${pct}%</span>`;
+    }).join("");
+
+    // Comparison
+    const cmpPrev = mState.compareMode === "full-month" ? prevExpFull : prevExpSame;
+    const cmpCurr = expense;
+    const cmpMax = Math.max(1, cmpPrev, cmpCurr);
+    const prevBarH = cmpPrev > 0 ? Math.max(8, Math.round((cmpPrev / cmpMax) * 96)) : 8;
+    const currBarH = cmpCurr > 0 ? Math.max(8, Math.round((cmpCurr / cmpMax) * 96)) : 8;
+    let cmpDesc = "Belum ada pengeluaran pada periode pembanding.";
+    if (cmpPrev > 0 && cmpCurr > 0) {
+      const diff = Math.round(((cmpCurr - cmpPrev) / cmpPrev) * 100);
+      cmpDesc = diff >= 0 ? `Pengeluaran naik ${diff}% dibanding ${prevMonthName}.` : `Pengeluaran hemat ${Math.abs(diff)}% dibanding ${prevMonthName}.`;
+    } else if (cmpPrev > 0 && cmpCurr === 0) {
+      cmpDesc = `Belum ada pengeluaran di ${monthName} (periode lalu ${formatRupiahSpaced(cmpPrev)}).`;
+    }
+
+    // Calendar Heatmap (Monday-first)
+    const firstDow = new Date(y, m, 1).getDay();
+    const emptySlots = firstDow === 0 ? 6 : firstDow - 1;
+    const maxDayExp = Math.max(1, ...Object.values(byDayExpense));
+    let calHtml = `<span></span>`.repeat(emptySlots);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const amt = byDayExpense[d] || 0;
+      const isFuture = isCurrentMonth && d > now.getDate();
+      let lvl = "";
+      if (amt > 0) {
+        const r = amt / maxDayExp;
+        lvl = r >= 0.7 ? "is-lvl3" : (r >= 0.35 ? "is-lvl2" : "is-lvl1");
+      }
+      const dd = String(d).padStart(2, "0");
+      calHtml += `<button type="button" data-open-day="${d}" class="cfe-cal-day ${lvl}${isFuture ? " is-future" : ""}"><span>${dd}</span>${lvl === "is-lvl3" ? `<span style="width:4px;height:4px;border-radius:50%;background:#fff;margin-top:2px;"></span>` : ""}</button>`;
+    }
+
+    // Weekday pattern (Mon=0 .. Sun=6)
+    const weekdaySum = [0, 0, 0, 0, 0, 0, 0];
+    monthTx.filter((t) => t.type === "expense").forEach((t) => {
+      const dt = _parseLocalDate(t.date);
+      const wd = dt.getDay() === 0 ? 6 : dt.getDay() - 1;
+      weekdaySum[wd] += t.amount;
+    });
+    const wdTotal = weekdaySum.reduce((s, v) => s + v, 0);
+    const wdPeakIdx = wdTotal > 0 ? weekdaySum.indexOf(Math.max(...weekdaySum)) : -1;
+    const wdNames = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
+    const weekdayHtml = wdNames.map((nm, idx) => {
+      const pct = wdTotal > 0 ? Math.round((weekdaySum[idx] / wdTotal) * 100) : 0;
+      const isPeak = idx === wdPeakIdx && pct > 0;
+      return `<span class="cfe-wd-pill ${isPeak ? "is-peak" : ""}">${nm} ${pct}%</span>`;
+    }).join("");
+
+    // Net worth / saldo progression (SVG 880x140)
+    const wealth = DataStore.computeTotalWealth(allTx, cache.accounts, cache.savingsTargets);
+    const nwMonths = mState.nwRange === "1T" ? 12 : (mState.nwRange === "3B" ? 3 : 1);
+    const nwStart = new Date(now.getFullYear(), now.getMonth() - nwMonths + 1, 1);
+    const nwStartIso = localDateISO(nwStart);
+    const sortedAll = allTx.slice().sort((a, b) => a.date.localeCompare(b.date));
+    let running = 0;
+    (cache.accounts || []).forEach((a) => { running += Number(a.initialBalance || 0); });
+    const nwPoints = [];
+    sortedAll.forEach((t) => {
+      if (t.type === "income") running += t.amount;
+      else if (t.type === "expense") running -= t.amount;
+      if (t.date >= nwStartIso) nwPoints.push({ date: t.date, val: running });
+    });
+    if (nwPoints.length === 0) nwPoints.push({ date: nwStartIso, val: wealth.dompet }, { date: localDateISO(now), val: wealth.dompet });
+    if (nwPoints.length === 1) nwPoints.unshift({ date: nwStartIso, val: nwPoints[0].val });
+
+    const nwMin = Math.min(...nwPoints.map((p) => p.val));
+    const nwMax = Math.max(...nwPoints.map((p) => p.val));
+    const nwSpan = Math.max(1, nwMax - nwMin);
+    const nwCoords = nwPoints.map((p, i) => {
+      const x = 18 + (i / (nwPoints.length - 1)) * 844;
+      const yCoord = 104 - ((p.val - nwMin) / nwSpan) * 76;
+      return `${x.toFixed(1)},${yCoord.toFixed(1)}`;
+    });
+    const nwLineD = "M" + nwCoords.join(" L");
+    const nwAreaD = nwLineD + ` L862,112 L18,112 Z`;
+    const lastCoord = nwCoords[nwCoords.length - 1].split(",");
+    const nwStartLabel = `${nwStartIso.slice(8, 10)} ${SHORT_MONTHS_UP[parseInt(nwStartIso.slice(5, 7), 10) - 1] || ""} ${nwStartIso.slice(0, 4)}`;
+
+    body.innerHTML = `
+      <!-- Row 1: Rapor Card (5 cols) + Category Donut (7 cols) -->
+      <div class="cfe-grid-12">
+        <section class="cfe-rapor-card">
+          <div class="cfe-bookmark" aria-hidden="true"><span class="cfe-bookmark-dot"></span></div>
+          <div style="padding-right:32px;">
+            <h2 class="cfe-rapor-title">Rapor <em>${monthName}.</em></h2>
+            <p class="cfd-card-sub" style="margin-top:2px;font-variant-numeric:tabular-nums;">1–${elapsedDays} ${monthName} ${y} · ${monthTx.length} catatan</p>
+          </div>
+
+          <div class="cfe-rapor-center">
+            <span class="cfd-card-sub" style="margin:0;font-weight:500;">${heroPrimaryLabel}</span>
+            <p class="cfe-rapor-big">${formatRupiahSpaced(heroPrimaryVal)}</p>
+          </div>
+
+          <div class="cfe-rapor-subgrid">
+            <div class="cfe-rapor-subcard">
+              <span style="font-size:11px;color:var(--cf-muted);display:block;">${heroSecondaryLabel}</span>
+              <span class="cfe-rapor-subval ${mState.tab === "pemasukan" ? "" : "is-inc"}">${formatRupiahSpaced(heroSecondaryVal)}</span>
+            </div>
+            <div class="cfe-rapor-subcard">
+              <span style="font-size:11px;color:var(--cf-muted);display:block;">vs bulan lalu</span>
+              <span class="cfe-rapor-subval">${vsLastText}</span>
+            </div>
+          </div>
+
+          <div class="cfe-rapor-net-row">
+            <span style="font-size:13px;color:var(--cf-muted);">Selisih arus uang</span>
+            <span class="cfe-rapor-net-val" style="color:${net < 0 ? "var(--cf-accent-ink)" : "var(--cf-ink)"};">${net > 0 ? "+" : ""}${formatRupiahSpaced(net)}</span>
+          </div>
+
+          <div class="cfe-rapor-foot">
+            <div>
+              <span style="font-size:11px;color:var(--cf-muted);display:block;">Rata-rata/hari</span>
+              <p style="margin:2px 0 0;font-size:14px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(avgPerDay)}</p>
+            </div>
+            <div style="text-align:right;">
+              <span style="font-size:11px;color:var(--cf-muted);display:block;">${peakDayText}</span>
+              <p style="margin:2px 0 0;font-size:14px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">${peakDayVal}</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="cfe-donut-card">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
+            <div>
+              <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
+              <h2 class="cfe-card-title" style="font-size:24px;">Rincian <em>per kategori</em></h2>
+            </div>
+            <span class="cfd-mono-xs">${sortedCats.length} KATEGORI</span>
+          </div>
+
+          ${sortedCats.length === 0 ? `
+            <p style="padding:36px 0;text-align:center;font-size:13px;color:var(--cf-muted);margin:0;">Belum ada ${heroPrimaryLabel.toLowerCase()} pada ${monthName} ${y}.</p>
+          ` : `
+            <div class="cfe-donut-wrap">
+              <svg viewBox="0 0 360 228" style="width:100%;height:100%;overflow:visible;" role="img" aria-label="Donut ${heroPrimaryLabel.toLowerCase()} per kategori">
+                <g transform="rotate(-90 180 114)">
+                  <circle cx="180" cy="114" r="54" fill="none" stroke="var(--cf-border)" stroke-width="15"></circle>
+                  ${donutCirclesHtml}
+                </g>
+                ${calloutLinesHtml}
+              </svg>
+              <div class="cfe-donut-center">
+                <span style="font-size:10px;font-weight:500;color:var(--cf-muted);">${heroPrimaryLabel}</span>
+                <span style="font-family:var(--cf-font-display);font-size:16px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;line-height:1.2;margin-top:2px;">${formatRupiahSpaced(totalCatAmt)}</span>
+              </div>
+              ${calloutBtnsHtml}
+            </div>
+          `}
+
+          <button type="button" id="cfeAllCatBtn" class="cfd-btn-soft" style="padding:10px 16px;font-size:13px;">
+            <span>Lihat semua kategori</span>
+            <span aria-hidden="true">↗</span>
+          </button>
+        </section>
+      </div>
+
+      <!-- Row 2: Rincian per akun (6 cols) + Rincian per merchant (6 cols) -->
+      <div class="cfe-grid-12">
+        <section class="cfe-col-6">
+          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
+            <div>
+              <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
+              <h2 class="cfe-card-title">Rincian <em>per akun</em></h2>
+            </div>
+            <span style="font-size:11px;color:var(--cf-muted);">Porsi pengeluaran</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <div class="cfe-stacked-bar">${accBarHtml}</div>
+            ${accLegendHtml ? `<div class="cfe-bar-legend">${accLegendHtml}</div>` : ""}
+          </div>
+
+          <div class="cfe-list-box">
+            ${accStats.length === 0 ? `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada akun.</p>` : accStats.map((a, idx) => `
+              <button type="button" data-acc-idx="${idx}" class="cfe-list-row ${a.exp === 0 && a.inc === 0 ? "is-dim" : ""}">
+                <div style="display:flex;align-items:center;gap:12px;">
+                  <span class="cfd-wallet-icon" style="border-radius:9999px;width:36px;height:36px;">${accountLogoMarkup(a.acc, 20)}</span>
+                  <div>
+                    <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(a.acc.name)}</span>
+                    ${a.inc > 0 || a.exp > 0 ? `<span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">Masuk ${formatRupiahSpaced(a.inc)}</span>` : ""}
+                  </div>
+                </div>
+                <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;color:${a.exp > 0 ? "var(--cf-accent-ink)" : "var(--cf-muted)"};font-variant-numeric:tabular-nums;text-align:right;">
+                  ${a.exp > 0 ? `Keluar ${formatRupiahSpaced(a.exp)}` : formatRupiahSpaced(a.bal)}
+                </span>
+              </button>`).join("")}
+          </div>
+        </section>
+
+        <section class="cfe-col-6">
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
+              <div>
+                <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
+                <h2 class="cfe-card-title">Rincian <em>per merchant</em></h2>
+              </div>
+              <span style="font-size:11px;color:var(--cf-muted);">Porsi belanja</span>
+            </div>
+
+            ${merchStats.length === 0 ? `
+              <p style="padding:20px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada catatan merchant di ${monthName} ${y}.</p>
+            ` : `
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <div class="cfe-stacked-bar">${merchBarHtml}</div>
+                ${merchLegendHtml ? `<div class="cfe-bar-legend">${merchLegendHtml}</div>` : ""}
+              </div>
+
+              <div class="cfe-list-box">
+                ${merchStats.slice(0, 6).map((mItem, idx) => `
+                  <button type="button" data-merch-idx="${idx}" class="cfe-list-row">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                      <span class="cfd-circle-icon is-blush" style="width:36px;height:36px;color:${mItem.color};">
+                        <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true">storefront</span>
+                      </span>
+                      <div>
+                        <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(mItem.name)}</span>
+                        <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">${mItem.count} transaksi</span>
+                      </div>
+                    </div>
+                    <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;text-align:right;">Keluar ${formatRupiahSpaced(mItem.total)}</span>
+                  </button>`).join("")}
+              </div>
+            `}
+          </div>
+
+          <p style="margin:0;padding-top:10px;border-top:1px solid var(--cf-border);font-size:12px;color:var(--cf-muted);">
+            ${merchStats.length} merchant aktif · total belanja <strong style="font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(totalMerchExp)}</strong> periode ini.
+          </p>
+        </section>
+      </div>
+
+      <!-- Row 3: Bulan ini vs bulan lalu (6 cols) + Aktivitas per hari Heatmap (6 cols) -->
+      <div class="cfe-grid-12">
+        <section class="cfe-col-6">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+            <div>
+              <span class="cfd-mono-label" style="display:block;font-weight:600;">${prevMonthName} ${prevY} → ${monthName} ${y}</span>
+              <h2 class="cfe-card-title">Bulan ini vs <em>bulan lalu</em></h2>
+            </div>
+            <span style="font-size:11px;color:var(--cf-muted);">${mState.compareMode === "full-month" ? `Bulan penuh · 1–${prevDaysInMonth}` : `Tanggal yang sama · 1–${elapsedDays}`}</span>
+          </div>
+
+          <div class="cfe-cmp-toggle">
+            <button type="button" data-compare-mode="same-date" class="cfe-cmp-btn ${mState.compareMode === "same-date" ? "is-active" : ""}">Tanggal yang sama</button>
+            <button type="button" data-compare-mode="full-month" class="cfe-cmp-btn ${mState.compareMode === "full-month" ? "is-active" : ""}">Bulan penuh</button>
+          </div>
+
+          <div class="cfe-cmp-bars">
+            <div class="cfe-cmp-col">
+              <span style="font-size:12px;font-weight:600;color:var(--cf-muted);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(cmpPrev)}</span>
+              <div class="cfe-cmp-bar-prev" style="height:${prevBarH}px;"></div>
+              <span style="font-size:12px;color:var(--cf-muted);padding-bottom:8px;">${prevMonthName} ${prevY}</span>
+            </div>
+            <div class="cfe-cmp-col">
+              <span style="font-size:12px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(cmpCurr)}</span>
+              <div class="cfe-cmp-bar-curr" style="height:${currBarH}px;"></div>
+              <span style="font-size:12px;font-weight:600;color:var(--cf-ink);padding-bottom:8px;">${monthName} ${y}</span>
+            </div>
+          </div>
+
+          <p style="margin:0;font-size:12px;color:var(--cf-muted);">${cmpDesc}</p>
+        </section>
+
+        <section class="cfe-col-6">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+            <div>
+              <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
+              <h2 class="cfe-card-title">Aktivitas per <em>hari</em></h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--cf-muted);">
+              <span>Sedikit</span>
+              <span style="width:10px;height:10px;border-radius:9999px;background:var(--cf-border);"></span>
+              <span style="width:10px;height:10px;border-radius:9999px;background:#F8D3BF;"></span>
+              <span style="width:10px;height:10px;border-radius:9999px;background:#EC9E7B;"></span>
+              <span style="width:10px;height:10px;border-radius:9999px;background:#E07A50;"></span>
+              <span>Banyak</span>
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="cfe-cal-grid" style="font-size:10px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
+              <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+            </div>
+            <div class="cfe-cal-grid">${calHtml}</div>
+          </div>
+
+          <div style="padding-top:12px;border-top:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <span style="font-size:12px;font-weight:600;color:var(--cf-ink);">Pola sepekan</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${weekdayHtml}</div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Row 4: Perkembangan saldo (Full 12-col Balance Chart) -->
+      <section class="cfe-nw-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+          <div>
+            <span class="cfd-mono-label" style="display:block;font-weight:600;">Total semua dompet</span>
+            <h2 class="cfe-card-title" style="font-size:24px;">Perkembangan <em>saldo</em></h2>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:16px;">
+            <span style="font-family:var(--cf-font-display);font-size:24px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;text-align:right;">${formatRupiahSpaced(wealth.dompet)}</span>
+            <div class="cfe-nw-pills">
+              <button type="button" data-nw-range="1B" class="cfe-nw-btn ${mState.nwRange === "1B" ? "is-active" : ""}">1B</button>
+              <button type="button" data-nw-range="3B" class="cfe-nw-btn ${mState.nwRange === "3B" ? "is-active" : ""}">3B</button>
+              <button type="button" data-nw-range="1T" class="cfe-nw-btn ${mState.nwRange === "1T" ? "is-active" : ""}">1T</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="cfe-nw-chart-box">
+          <svg viewBox="0 0 880 140" style="width:100%;height:128px;overflow:visible;" role="img" aria-label="Grafik perkembangan saldo">
+            <defs>
+              <linearGradient id="cfeNetWorthArea" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#E07A50" stop-opacity="0.28"></stop>
+                <stop offset="100%" stop-color="#E07A50" stop-opacity="0.0"></stop>
+              </linearGradient>
+            </defs>
+            <line x1="12" y1="24" x2="868" y2="24" stroke="var(--cf-border)" stroke-dasharray="3 3"></line>
+            <line x1="12" y1="68" x2="868" y2="68" stroke="var(--cf-border)" stroke-dasharray="3 3"></line>
+            <line x1="12" y1="112" x2="868" y2="112" stroke="var(--cf-border)"></line>
+            <path d="${nwAreaD}" fill="url(#cfeNetWorthArea)"></path>
+            <path d="${nwLineD}" fill="none" stroke="#E07A50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <circle cx="${lastCoord[0]}" cy="${lastCoord[1]}" r="4" fill="#E07A50"></circle>
+            <text x="16" y="132" font-size="11" fill="#666158" font-family="Fira Code">${nwStartLabel}</text>
+            <text x="812" y="132" font-size="11" fill="#666158" font-family="Fira Code">HARI INI</text>
+          </svg>
+        </div>
+      </section>`;
+
+    // Interactive drilldowns (matching mobile sheet style)
+    function showCatModal(catObj) {
+      if (!catObj) return;
+      const pct = totalCatAmt > 0 ? Math.round((catObj.total / totalCatAmt) * 100) : 0;
+      const childrenHtml = (catObj.isMerged && catObj.children)
+        ? `<div class="cfe-sheet-box">${catObj.children.map((ch, idx) => {
+            const chPct = totalCatAmt > 0 ? Math.round((ch.total / totalCatAmt) * 100) : 0;
+            return `
+              <button type="button" data-merged-cat-idx="${idx}" class="cfe-sheet-row" style="cursor:pointer;">
+                <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                  <span style="width:8px;height:8px;border-radius:50%;background:${DONUT_COLORS[(idx + 2) % DONUT_COLORS.length]};flex-shrink:0;"></span>
+                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(ch.name)}</span>
+                </div>
+                <span style="font-size:12px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(ch.total)} · ${chPct}% ›</span>
+              </button>`;
+          }).join("")}</div>`
+        : "";
+      const rowsHtml = (catObj.txs || []).slice(0, 15).map((t) => {
+        const subNote = formatTxSubNote(t);
+        const label = subNote ? `${catObj.name} · ${subNote}` : catObj.name;
+        return `
+        <div style="padding:12px 14px;border-radius:16px;background:var(--cf-surface);border:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(label)}</span>
+          <span style="font-size:13px;font-weight:600;color:${activeFlowType === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${activeFlowType === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
+        </div>`;
+      }).join("");
+      openDesktopDetailModal(`Detail kategori: ${catObj.name}`, `
+        <div>
+          <h3 style="margin:0;font-family:var(--cf-font-display);font-size:24px;font-weight:600;color:var(--cf-ink);">${escapeHtml(catObj.name)}</h3>
+          <span style="font-size:12px;color:var(--cf-muted);">${monthName} ${y}</span>
+        </div>
+        <div>
+          <p style="margin:0;font-family:var(--cf-font-display);font-size:30px;font-weight:600;line-height:1.15;color:${activeFlowType === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${formatRupiahSpaced(catObj.total)}</p>
+          <p style="margin:4px 0 0;font-size:12px;color:var(--cf-muted);">${pct}% dari total ${heroPrimaryLabel.toLowerCase()} · ${(catObj.txs || []).length} transaksi</p>
+        </div>
+        ${childrenHtml}
+        <div style="display:flex;flex-direction:column;gap:8px;">${rowsHtml}</div>
+        <a href="#/transaction" class="cfe-sheet-cta" onclick="Modal.close()">Lihat semua transaksi ↗</a>`);
+
+      if (catObj.isMerged && catObj.children) {
+        document.querySelectorAll("[data-merged-cat-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const child = catObj.children[Number(btn.getAttribute("data-merged-cat-idx"))];
+            if (child) showCatModal(child);
+          });
+        });
+      }
+    }
+
+    body.querySelectorAll("[data-donut-key]").forEach((el) => {
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const key = el.getAttribute("data-donut-key");
+        showCatModal(donutSlices.find((s) => s.key === key));
+      });
+    });
+
+    const allCatBtn = document.getElementById("cfeAllCatBtn");
+    if (allCatBtn) {
+      allCatBtn.addEventListener("click", () => {
+        const listHtml = sortedCats.length === 0
+          ? `<p style="margin:0;font-size:13px;color:var(--cf-muted);">Belum ada data kategori.</p>`
+          : sortedCats.map((c, idx) => {
+              const pct = totalCatAmt > 0 ? Math.round((c.total / totalCatAmt) * 100) : 0;
+              return `
+                <button type="button" data-allcat-idx="${idx}" class="cfe-sheet-row" style="cursor:pointer;">
+                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(c.emoji)} ${escapeHtml(c.name)}</span>
+                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(c.total)} · ${pct}% ›</span>
+                </button>`;
+            }).join("");
+        openDesktopDetailModal(`Semua kategori · ${monthName} ${y}`, `
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:8px;">
+            <h3 style="margin:0;font-family:var(--cf-font-display);font-size:22px;font-weight:600;color:var(--cf-ink);">${sortedCats.length} kategori</h3>
+            <span style="font-family:var(--cf-font-display);font-size:18px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(totalCatAmt)}</span>
+          </div>
+          <div class="cfe-sheet-box">${listHtml}</div>
+          <a href="#/transaction" class="cfe-sheet-cta" onclick="Modal.close()">Lihat semua transaksi ↗</a>`);
+        document.querySelectorAll("[data-allcat-idx]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const c = sortedCats[Number(btn.getAttribute("data-allcat-idx"))];
+            if (c) showCatModal(c);
+          });
+        });
+      });
+    }
+
+    body.querySelectorAll("[data-acc-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const a = accStats[Number(btn.getAttribute("data-acc-idx"))];
+        if (!a) return;
+        const txsHtml = a.txs.length === 0
+          ? `<p style="padding:12px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada transaksi tercatat di akun ${escapeHtml(a.acc.name)} pada ${monthName} ${y}.</p>`
+          : a.txs.slice(0, 12).map((t) => {
+              const cat = t.type === "transfer" ? { name: "Transfer" } : resolveCategory(t, catMap);
+              return `
+                <div class="cfe-sheet-row">
+                  <span style="font-size:13px;font-weight:500;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
+                  <span style="font-size:13px;font-weight:600;color:${t.type === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${t.type === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
+                </div>`;
+            }).join("");
+        openDesktopDetailModal(`Detail akun: ${a.acc.name}`, `
+          <div style="display:flex;align-items:center;gap:12px;">
+            <div class="cfd-wallet-icon" style="width:40px;height:40px;border-radius:12px;">${accountLogoMarkup(a.acc, 24)}</div>
+            <div>
+              <h3 style="margin:0;font-family:var(--cf-font-display);font-size:22px;font-weight:600;color:var(--cf-ink);">${escapeHtml(a.acc.name)}</h3>
+              <span style="font-size:12px;color:var(--cf-muted);">${monthName} ${y}</span>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">
+            <div class="cfe-rapor-subcard"><span style="font-size:11px;color:var(--cf-muted);display:block;">Masuk</span><span style="font-size:12px;font-weight:600;color:var(--cf-sage-ink);font-variant-numeric:tabular-nums;">+${formatRupiahSpaced(a.inc)}</span></div>
+            <div class="cfe-rapor-subcard"><span style="font-size:11px;color:var(--cf-muted);display:block;">Keluar</span><span style="font-size:12px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">-${formatRupiahSpaced(a.exp)}</span></div>
+            <div class="cfe-rapor-subcard"><span style="font-size:11px;color:var(--cf-muted);display:block;">Saldo</span><span style="font-size:12px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(a.bal)}</span></div>
+          </div>
+          <div class="cfe-sheet-box">${txsHtml}</div>
+          <a href="#/transaction" class="cfe-sheet-cta" onclick="Modal.close()">Lihat semua transaksi ↗</a>`);
+      });
+    });
+
+    body.querySelectorAll("[data-merch-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const mItem = merchStats[Number(btn.getAttribute("data-merch-idx"))];
+        if (!mItem) return;
+        const pct = totalMerchExp > 0 ? Math.round((mItem.total / totalMerchExp) * 100) : 0;
+        const txsHtml = mItem.txs.slice(0, 12).map((t) => {
+          const cat = resolveCategory(t, catMap);
+          return `
+            <div class="cfe-sheet-row">
+              <span style="font-size:13px;font-weight:500;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
+              <span style="font-size:13px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">-${formatRupiahSpaced(t.amount)}</span>
+            </div>`;
+        }).join("");
+        openDesktopDetailModal(`Detail merchant: ${mItem.name}`, `
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="width:44px;height:44px;border-radius:16px;background:var(--cf-blush);color:${mItem.color};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <span class="material-symbols-outlined" style="font-size:22px;" aria-hidden="true">storefront</span>
+            </span>
+            <div>
+              <h3 style="margin:0;font-family:var(--cf-font-display);font-size:22px;font-weight:600;color:var(--cf-ink);">${escapeHtml(mItem.name)}</h3>
+              <span style="font-size:12px;color:var(--cf-muted);">${monthName} ${y} · ${pct}% porsi belanja</span>
+            </div>
+          </div>
+          <div>
+            <p style="margin:0;font-family:var(--cf-font-display);font-size:30px;font-weight:600;line-height:1.15;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(mItem.total)}</p>
+            <p style="margin:4px 0 0;font-size:12px;color:var(--cf-muted);">${mItem.count} transaksi tercatat di ${escapeHtml(mItem.name)}</p>
+          </div>
+          <div class="cfe-sheet-box">${txsHtml}</div>
+          <a href="#/transaction" class="cfe-sheet-cta" onclick="Modal.close()">Lihat semua transaksi ↗</a>`);
+      });
+    });
+
+    body.querySelectorAll("[data-compare-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mState.compareMode = btn.getAttribute("data-compare-mode") || "same-date";
+        renderDesktopSections();
+      });
+    });
+
+    body.querySelectorAll("[data-open-day]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const d = Number(btn.getAttribute("data-open-day"));
+        const dayIso = `${mk}-${String(d).padStart(2, "0")}`;
+        const dayTxs = monthTx.filter((t) => t.date === dayIso);
+        const listHtml = dayTxs.length === 0
+          ? `<p style="margin:0;font-size:13px;color:var(--cf-muted);">Tidak ada transaksi tercatat pada ${d} ${monthName} ${y}.</p>`
+          : `<div class="cfe-sheet-box">${dayTxs.map((t) => {
+              const cat = t.type === "transfer" ? { name: "Transfer" } : resolveCategory(t, catMap);
+              return `
+                <div class="cfe-sheet-row">
+                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
+                  <span style="font-size:13px;font-weight:600;color:${t.type === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${t.type === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
+                </div>`;
+            }).join("")}</div>`;
+        openDesktopDetailModal(`${d} ${monthName} ${y} · ${dayTxs.length} catatan`, `
+          ${listHtml}
+          <a href="#/transaction" class="cfe-sheet-cta" onclick="Modal.close()">Lihat semua transaksi ↗</a>`);
+      });
+    });
+
+    body.querySelectorAll("[data-nw-range]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        mState.nwRange = btn.getAttribute("data-nw-range") || "3B";
+        renderDesktopSections();
+      });
+    });
   }
 
   function load(username) {
@@ -1198,7 +1923,7 @@ const InsightView = (function () {
         : "";
       const rowsHtml = catObj.txs.slice(0, 15).map((t) => `
         <div style="padding:12px 14px;border-radius:16px;background:var(--cf-surface);border:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(t.note || catObj.name)}</span>
+          <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(formatTxDisplayLabel(t, catObj.name))}</span>
           <span style="font-size:13px;font-weight:600;color:${activeFlowType === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${activeFlowType === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
         </div>`).join("");
       openMobileSheet(`Detail kategori: ${catObj.name}`, `
@@ -1264,7 +1989,7 @@ const InsightView = (function () {
               const cat = t.type === "transfer" ? { name: "Transfer" } : resolveCategory(t, catMap);
               return `
                 <div style="padding:10px 0;border-top:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <span style="font-size:13px;font-weight:500;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(cat.name)}</span>
+                  <span style="font-size:13px;font-weight:500;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
                   <span style="font-size:13px;font-weight:600;color:${t.type === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${t.type === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
                 </div>`;
             }).join("");
@@ -1293,7 +2018,7 @@ const InsightView = (function () {
           const cat = resolveCategory(t, catMap);
           return `
             <div style="padding:10px 0;border-top:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <span style="font-size:13px;font-weight:500;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(cat.name)}${t.note ? ` · ${escapeHtml(t.note)}` : ""}</span>
+              <span style="font-size:13px;font-weight:500;color:var(--cf-ink);">${parseInt(t.date.slice(8, 10), 10)} ${monthName.slice(0, 3)} · ${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
               <span style="font-size:13px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">-${formatRupiahSpaced(t.amount)}</span>
             </div>`;
         }).join("");
@@ -1347,7 +2072,7 @@ const InsightView = (function () {
               const cat = t.type === "transfer" ? { name: "Transfer" } : resolveCategory(t, catMap);
               return `
                 <div style="padding:12px 0;border-top:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:8px;">
-                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(cat.name)}</span>
+                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
                   <span style="font-size:13px;font-weight:600;color:${t.type === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${t.type === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
                 </div>`;
             }).join("")}</div>`;

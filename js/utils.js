@@ -250,6 +250,26 @@ function emptyStateHtml(icon, title, sub, actionHtml) {
     </div>`;
 }
 
+function formatTxSubNote(t) {
+  const sub = t && t.type !== "transfer" && t.subcategoryName ? String(t.subcategoryName).trim() : "";
+  const note = t && t.note ? String(t.note).trim() : "";
+  if (sub && note) return `${sub} (${note})`;
+  if (sub) return sub;
+  if (note) return `(${note})`;
+  return "";
+}
+
+function formatTxDisplayLabel(t, catName) {
+  const parts = [];
+  if (catName) parts.push(catName);
+  const sub = t && t.type !== "transfer" && t.subcategoryName ? String(t.subcategoryName).trim() : "";
+  if (sub) parts.push(sub);
+  let label = parts.join(" · ");
+  const note = t && t.note ? String(t.note).trim() : "";
+  if (note) label = label ? `${label} (${note})` : `(${note})`;
+  return label || "—";
+}
+
 function txRowHtml(t, catMap, accountsById) {
   let title, iconHtml, extraMeta = "";
   if (t.type === "transfer") {
@@ -269,9 +289,9 @@ function txRowHtml(t, catMap, accountsById) {
   const jam = formatTime(t.createdAt);
   const metaParts = [formatDateID(t.date), extraMeta];
   if (jam) metaParts.splice(1, 0, jam);
-  if (t.subcategoryName) metaParts.push(escapeHtml(t.subcategoryName));
   if (t.merchantName) metaParts.push(escapeHtml(t.merchantName));
-  if (t.note) metaParts.push(escapeHtml(t.note));
+  const subNote = formatTxSubNote(t);
+  if (subNote) metaParts.push(escapeHtml(subNote));
   const syncIcon = compactSyncBadge(t.syncStatus);
   return `
     <div class="tx-row ${t.type}" data-id="${t.id}">
@@ -403,7 +423,7 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
     if (isMobile) {
       const subName = t.type !== "transfer" && t.subcategoryName ? escapeHtml(t.subcategoryName) : "";
       const merName = t.type !== "transfer" ? resolveMerchantName(t, merchants) : "";
-      const itemSub = [t.note, subName].filter(Boolean).map((x) => escapeHtml(x)).join(" · ");
+      const itemSub = escapeHtml(formatTxSubNote(t));
       const amtCls = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
       let dlRows = "";
       if (t.type === "transfer") {

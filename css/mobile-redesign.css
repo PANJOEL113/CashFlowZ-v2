@@ -5067,3 +5067,177 @@ html, body {
   color: var(--cf-muted);
   flex-shrink: 0;
 }
+
+
+/* ==================== EKSPOR PDF: PAGE SWITCHER & PAGE 2 PREVIEW ==================== */
+.cf-pdf-page-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border-radius: 9999px;
+  background: var(--cf-surface-readonly);
+  border: 1px solid var(--cf-border);
+}
+
+.cf-pdf-page-btn {
+  padding: 3px 10px;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--cf-muted);
+  font-family: var(--cf-font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.cf-pdf-page-btn.is-active {
+  background: var(--cf-surface);
+  border-color: var(--cf-accent);
+  color: var(--cf-ink);
+}
+
+.cf-pdf-page-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.cf-pdf-p2-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cf-pdf-p2-stat {
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.cf-pdf-p2-stat.is-inc {
+  background: #EBF2E7;
+  border: 1px solid rgba(78, 110, 70, 0.16);
+  color: #4E6E46;
+}
+
+.cf-pdf-p2-stat.is-exp {
+  background: #FBECE4;
+  border: 1px solid rgba(184, 74, 36, 0.16);
+  color: #B84A24;
+}
+
+.cf-pdf-p2-stat.is-net {
+  background: #FCF7EC;
+  border: 1px solid #E5DFD3;
+  color: #1F201D;
+}
+
+.cf-pdf-p2-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.cf-pdf-p2-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid rgba(31, 32, 29, 0.25);
+  text-align: left;
+  font-size: 8.5px;
+  color: #1F201D;
+}
+
+.cf-pdf-p2-table th {
+  background: #FCF7EC;
+  border-bottom: 1px solid rgba(31, 32, 29, 0.25);
+  border-right: 1px solid #E5DFD3;
+  padding: 6px;
+  font-family: var(--cf-font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #666158;
+  white-space: nowrap;
+}
+
+.cf-pdf-p2-table th:last-child {
+  border-right: none;
+}
+
+.cf-pdf-p2-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #E5DFD3;
+  border-right: 1px solid #E5DFD3;
+  vertical-align: middle;
+}
+
+.cf-pdf-p2-table td:last-child {
+  border-right: none;
+}
+
+.cf-pdf-p2-table tr.is-inc-row {
+  background: rgba(235, 242, 231, 0.35);
+}
+
+.cf-pdf-p2-table tfoot td {
+  background: #FCF7EC;
+  border-top: 1px solid rgba(31, 32, 29, 0.25);
+  border-bottom: none;
+  padding: 7px 6px;
+  font-weight: 700;
+}
+
+.cf-pdf-p2-lbl {
+  font-family: var(--cf-font-mono);
+  font-size: 7.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cf-pdf-p2-val {
+  font-family: var(--cf-font-display);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cf-pdf-p2-table .col-date {
+  white-space: nowrap;
+  font-family: var(--cf-font-mono);
+  font-size: 7.5px;
+  color: #666158;
+}
+
+.cf-pdf-p2-table .col-desc {
+  font-weight: 600;
+  color: #1F201D;
+}
+
+.cf-pdf-p2-table .col-acc {
+  white-space: nowrap;
+  color: #666158;
+}
+
+.cf-pdf-p2-table .col-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cf-pdf-p2-table .is-inc { color: #4E6E46; font-weight: 700; }
+.cf-pdf-p2-table .is-exp { color: #B84A24; font-weight: 700; }
+.cf-pdf-p2-table .is-trf { color: #666158; font-weight: 600; }
+.cf-pdf-p2-table .is-dash { color: #B8B2A6; }
+.cf-pdf-p2-table .is-sal { color: #1F201D; font-weight: 600; }
+
+@media (max-width: 900px) {
+  .cf-pdf-left-col { display: contents; }
+  .cf-pdf-sticky-bar { order: 99; }
+}

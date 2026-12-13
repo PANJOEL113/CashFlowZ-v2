@@ -1,6 +1,6 @@
-const CACHE_NAME = "cashflowz-v139";
+const CACHE_NAME = "cashflowz-v143";
 const DYNAMIC_CACHE = "cashflowz-dynamic-v2";
-const ASSET_VER = "101";
+const ASSET_VER = "105";
 
 const JS_ASSETS = [
   `/js/storage.js?v=58`,
@@ -44,7 +44,7 @@ const STATIC_ASSETS = [
   `/css/dashboard-doodle.css?v=${ASSET_VER}`,
   `/css/doodle-unify.css?v=${ASSET_VER}`,
   `/css/mobile-redesign.css?v=96`,
-  `/css/desktop-redesign.css?v=13`,
+  `/css/desktop-redesign.css?v=16`,
   `/firebase/firebase-config.js?v=88`,
   `/firebase/auth.js?v=88`,
   `/firebase/firestore.js?v=88`,

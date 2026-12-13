@@ -284,9 +284,10 @@ const DashboardView = (function () {
 
       const recentListEl = document.getElementById("cfdRecentList");
       const recentSubEl = document.getElementById("cfdRecentSub");
-      const recent = txList.slice(0, 5);
-      if (recentSubEl) recentSubEl.textContent = `${recent.length} DARI ${txList.length} CATATAN`;
-      if (recentListEl) {
+      const renderDesktopRecent = (count) => {
+        const recent = txList.slice(0, count);
+        if (recentSubEl) recentSubEl.textContent = `${recent.length} DARI ${txList.length} CATATAN`;
+        if (!recentListEl) return;
         if (recent.length === 0) {
           recentListEl.innerHTML = `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada transaksi. Tekan tombol Catat Baru untuk memulai.</p>`;
         } else {
@@ -317,9 +318,26 @@ const DashboardView = (function () {
           }).join("");
           wireTxRowActions(recentListEl, username, accList, categories);
         }
-      }
+      };
+
+      const initialCount = Math.min(txList.length, 5 + Math.max(0, savList.length - 1));
+      renderDesktopRecent(initialCount);
 
       renderAiDashboardCard(allTx, categories, username, false);
+
+      requestAnimationFrame(() => {
+        const leftCol = document.querySelector(".cfd-col-left");
+        if (!leftCol || !recentListEl || txList.length === 0) return;
+        const leftBottom = leftCol.getBoundingClientRect().bottom;
+        const listTop = recentListEl.getBoundingClientRect().top;
+        const firstRow = recentListEl.querySelector(".cfd-tx-row");
+        const rowH = firstRow ? firstRow.getBoundingClientRect().height : 54;
+        const availH = leftBottom - listTop - 20;
+        if (rowH > 0 && availH > 0) {
+          const fitCount = Math.max(5, Math.min(txList.length, 15, Math.floor(availH / rowH)));
+          if (fitCount !== initialCount) renderDesktopRecent(fitCount);
+        }
+      });
     }).catch((err) => {
       console.error("[Dashboard] desktop load error:", err);
       Toast.error("Gagal memuat data dashboard.");

@@ -33,7 +33,7 @@
   var l = document.createElement('link');
   l.rel = 'preload';
   l.as = 'script';
-  l.href = (map[h] || map.dashboard) + '?v=101';
+  l.href = (map[h] || map.dashboard) + '?v=105';
   document.head.appendChild(l);
 })();
 </script>
@@ -49,7 +49,7 @@
 <link rel="stylesheet" href="css/dashboard-doodle.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/doodle-unify.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/mobile-redesign.css?v=96">
-<link rel="stylesheet" href="css/desktop-redesign.css?v=13">
+<link rel="stylesheet" href="css/desktop-redesign.css?v=16">
 <noscript>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,directions_car,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,refresh,restaurant,savings,search,sell,settings,shopping_bag,stop,storefront,swap_horiz,upload_file,workspace_premium&display=swap" rel="stylesheet">
@@ -193,7 +193,7 @@
 <script type="module" src="firebase/ai.js?v=91"></script>
 <!-- Core: data -->
 <script src="js/storage.js?v=58"></script>
-<script src="js/utils.js?v=101"></script>
+<script src="js/utils.js?v=105"></script>
 <script src="js/charts.js?v=58"></script>
 <!-- UI components -->
 <script src="js/components/loading-screen.js?v=58"></script>
@@ -209,7 +209,7 @@
 <script src="js/auth.js?v=58"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=139').then((reg) => {
+  navigator.serviceWorker.register('/sw.js?v=143').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       newWorker.addEventListener('statechange', () => {

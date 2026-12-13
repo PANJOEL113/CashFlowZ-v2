@@ -1190,7 +1190,7 @@
 
   /* ---- Transaksi Terbaru ---- */
   .cfd-recent-card {
-    justify-content: space-between;
+    justify-content: flex-start;
     gap: 12px;
     flex: 1;
   }
@@ -1198,13 +1198,11 @@
   .cfd-tx-list {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
     border-top: 1px solid var(--cf-border);
-    flex: 1;
   }
 
   .cfd-tx-row {
-    padding: 8px 4px;
+    padding: 9px 4px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -2147,7 +2145,9 @@
     display: block;
   }
 
-  .cfe-col-6 {
+  .cfe-col-6,
+  .cfe-col-5,
+  .cfe-col-7 {
     grid-column: span 6 / span 6;
     border-radius: 20px;
     background: var(--cf-surface);
@@ -2157,6 +2157,160 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 16px;
+  }
+  .cfe-col-5 { grid-column: span 5 / span 5; }
+  .cfe-col-7 { grid-column: span 7 / span 7; }
+
+  .cfe-am-tabs {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 9999px;
+    background: var(--cf-bg);
+    border: 1px solid var(--cf-border);
+    padding: 4px;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  .cfe-am-tab-btn {
+    padding: 6px 12px;
+    border-radius: 9999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--cf-muted);
+    font-family: var(--cf-font-body);
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: all 150ms ease;
+  }
+
+  .cfe-am-tab-btn:hover { color: var(--cf-ink); }
+  .cfe-am-tab-btn.is-active {
+    background: var(--cf-accent);
+    border-color: var(--cf-ink);
+    box-shadow: 0 1.5px 0 var(--cf-ink);
+    color: #1F201D;
+    font-weight: 700;
+  }
+
+  .cfe-am-count {
+    padding: 2px 6px;
+    border-radius: 9999px;
+    background: var(--cf-surface-readonly, #EFE6D2);
+    font-family: var(--cf-font-mono);
+    font-size: 10px;
+    line-height: 1;
+    color: var(--cf-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .cfe-am-tab-btn.is-active .cfe-am-count {
+    background: rgba(252, 247, 236, 0.85);
+    border: 1px solid rgba(31, 32, 29, 0.15);
+    color: #1F201D;
+  }
+
+  .cfe-am-stage {
+    position: relative;
+    overflow: hidden;
+    min-height: 290px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cfe-am-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: opacity 240ms cubic-bezier(0.22, 1, 0.36, 1), transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cfe-am-panel.is-hidden-left {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translateX(-14px);
+    pointer-events: none;
+  }
+
+  .cfe-am-panel.is-hidden-right {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transform: translateX(14px);
+    pointer-events: none;
+  }
+
+  .cfe-cal-list-wrap {
+    padding-top: 10px;
+    border-top: 1px solid var(--cf-border);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .cfe-cal-list-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--cf-muted);
+  }
+
+  .cfe-cal-reset-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cf-accent-ink);
+    cursor: pointer;
+  }
+  .cfe-cal-reset-btn:hover { text-decoration: underline; }
+
+  .cfe-cal-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    color: var(--cf-ink);
+  }
+
+  .cfe-cal-list-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .cfe-cal-list-left {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cfe-cal-dot { color: var(--cf-accent-ink); margin-right: 6px; }
+  .cfe-cal-list-amt {
+    font-family: var(--cf-font-mono);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  .cfe-cal-day.is-cal-selected {
+    outline: 2px solid var(--cf-ink);
+    outline-offset: 1px;
   }
 
   .cfe-card-title {
@@ -4307,6 +4461,8 @@
     .cfe-rapor-card,
     .cfe-donut-card,
     .cfe-col-6,
+    .cfe-col-5,
+    .cfe-col-7,
     .cfp-col-6 {
       grid-column: span 12 / span 12;
       position: static;

@@ -9,6 +9,8 @@ const InsightView = (function () {
     tab: "semua",
     compareMode: "same-date",
     nwRange: "3B",
+    amTab: "akun",
+    mobMerchExpanded: false,
   };
   const FULL_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
   const SHORT_MONTHS_UP = ["JAN", "FEB", "MAR", "APR", "MEI", "JUN", "JUL", "AGU", "SEP", "OKT", "NOV", "DES"];
@@ -465,90 +467,139 @@ const InsightView = (function () {
         </section>
       </div>
 
-      <!-- Row 2: Rincian per akun (6 cols) + Rincian per merchant (6 cols) -->
+      <!-- Row 2: Rincian per akun / merchant (Tabbed 6 cols) + Aktivitas per hari (6 cols) -->
       <div class="cfe-grid-12">
         <section class="cfe-col-6">
-          <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
-            <div>
-              <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
-              <h2 class="cfe-card-title">Rincian <em>per akun</em></h2>
+          <div style="display:flex;flex-direction:column;gap:16px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;">
+              <div style="min-width:0;">
+                <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
+                <h2 id="cfeAmTitle" class="cfe-card-title" style="white-space:nowrap;">Rincian <em>per ${mState.amTab === "merchant" ? "merchant" : "akun"}</em></h2>
+              </div>
+              <div class="cfe-am-tabs" role="tablist" aria-label="Pilih rincian akun atau merchant">
+                <button type="button" role="tab" aria-selected="${mState.amTab !== "merchant"}" data-am-tab="akun" class="cfe-am-tab-btn ${mState.amTab !== "merchant" ? "is-active" : ""}">
+                  <span class="material-symbols-outlined" style="font-size:14px;" aria-hidden="true">account_balance_wallet</span>
+                  <span>Akun</span>
+                  <span class="cfe-am-count">${accStats.length}</span>
+                </button>
+                <button type="button" role="tab" aria-selected="${mState.amTab === "merchant"}" data-am-tab="merchant" class="cfe-am-tab-btn ${mState.amTab === "merchant" ? "is-active" : ""}">
+                  <span class="material-symbols-outlined" style="font-size:14px;" aria-hidden="true">storefront</span>
+                  <span>Merchant</span>
+                  <span class="cfe-am-count">${merchStats.length}</span>
+                </button>
+              </div>
             </div>
-            <span style="font-size:11px;color:var(--cf-muted);">Porsi pengeluaran</span>
-          </div>
 
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <div class="cfe-stacked-bar">${accBarHtml}</div>
-            ${accLegendHtml ? `<div class="cfe-bar-legend">${accLegendHtml}</div>` : ""}
-          </div>
-
-          <div class="cfe-list-box">
-            ${accStats.length === 0 ? `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada akun.</p>` : accStats.map((a, idx) => `
-              <button type="button" data-acc-idx="${idx}" class="cfe-list-row ${a.exp === 0 && a.inc === 0 ? "is-dim" : ""}">
-                <div style="display:flex;align-items:center;gap:12px;">
-                  <span class="cfd-wallet-icon" style="border-radius:9999px;width:36px;height:36px;">${accountLogoMarkup(a.acc, 20)}</span>
-                  <div>
-                    <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(a.acc.name)}</span>
-                    ${a.inc > 0 || a.exp > 0 ? `<span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">Masuk ${formatRupiahSpaced(a.inc)}</span>` : ""}
-                  </div>
+            <div class="cfe-am-stage">
+              <div id="cfeAmPanelAkun" class="cfe-am-panel ${mState.amTab === "merchant" ? "is-hidden-left" : ""}">
+                <div style="display:flex;flex-direction:column;gap:6px;">
+                  <div class="cfe-stacked-bar">${accBarHtml}</div>
+                  ${accLegendHtml ? `<div class="cfe-bar-legend">${accLegendHtml}</div>` : ""}
                 </div>
-                <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;color:${a.exp > 0 ? "var(--cf-accent-ink)" : "var(--cf-muted)"};font-variant-numeric:tabular-nums;text-align:right;">
-                  ${a.exp > 0 ? `Keluar ${formatRupiahSpaced(a.exp)}` : formatRupiahSpaced(a.bal)}
-                </span>
-              </button>`).join("")}
+
+                <div class="cfe-list-box">
+                  ${accStats.length === 0 ? `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada akun.</p>` : accStats.map((a, idx) => `
+                    <button type="button" data-acc-idx="${idx}" class="cfe-list-row ${a.exp === 0 && a.inc === 0 ? "is-dim" : ""}">
+                      <div style="display:flex;align-items:center;gap:12px;">
+                        <span class="cfd-wallet-icon" style="border-radius:9999px;width:36px;height:36px;">${accountLogoMarkup(a.acc, 20)}</span>
+                        <div>
+                          <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(a.acc.name)}</span>
+                          ${a.inc > 0 || a.exp > 0 ? `<span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">Masuk ${formatRupiahSpaced(a.inc)} · Keluar ${formatRupiahSpaced(a.exp)}</span>` : ""}
+                        </div>
+                      </div>
+                      <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;color:${a.bal > 0 ? "var(--cf-ink)" : "var(--cf-muted)"};font-variant-numeric:tabular-nums;text-align:right;">
+                        ${formatRupiahSpaced(a.bal)}
+                      </span>
+                    </button>`).join("")}
+                </div>
+              </div>
+
+              <div id="cfeAmPanelMerchant" class="cfe-am-panel ${mState.amTab !== "merchant" ? "is-hidden-right" : ""}">
+                ${merchStats.length === 0 ? `
+                  <p style="padding:20px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada catatan merchant di ${monthName} ${y}.</p>
+                ` : `
+                  <div style="display:flex;flex-direction:column;gap:6px;">
+                    <div class="cfe-stacked-bar">${merchBarHtml}</div>
+                    ${merchLegendHtml ? `<div class="cfe-bar-legend">${merchLegendHtml}</div>` : ""}
+                  </div>
+
+                  <div class="cfe-list-box">
+                    ${merchStats.slice(0, 6).map((mItem, idx) => `
+                      <button type="button" data-merch-idx="${idx}" class="cfe-list-row">
+                        <div style="display:flex;align-items:center;gap:12px;">
+                          <span class="cfd-circle-icon is-blush" style="width:36px;height:36px;color:${mItem.color};">
+                            <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true">storefront</span>
+                          </span>
+                          <div>
+                            <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(mItem.name)}</span>
+                            <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">${mItem.count} transaksi</span>
+                          </div>
+                        </div>
+                        <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;text-align:right;">Keluar ${formatRupiahSpaced(mItem.total)}</span>
+                      </button>`).join("")}
+                  </div>
+                `}
+              </div>
+            </div>
           </div>
+
+          <p id="cfeAmFooterNote" style="margin:0;padding-top:10px;border-top:1px solid var(--cf-border);font-size:12px;color:var(--cf-muted);">
+            ${mState.amTab === "merchant"
+              ? `${merchStats.length} merchant aktif · total belanja <strong style="font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(totalMerchExp)}</strong> periode ini.`
+              : `${accStats.length} akun terhubung · total saldo <strong style="font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(accStats.reduce((s, a) => s + a.bal, 0))}</strong>.`}
+          </p>
         </section>
 
+        <!-- Aktivitas per hari (Calendar Heatmap + Compact Daily List, 6 cols) -->
         <section class="cfe-col-6">
-          <div style="display:flex;flex-direction:column;gap:16px;">
-            <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
               <div>
                 <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
-                <h2 class="cfe-card-title">Rincian <em>per merchant</em></h2>
+                <h2 class="cfe-card-title">Aktivitas per <em>hari</em></h2>
               </div>
-              <span style="font-size:11px;color:var(--cf-muted);">Porsi belanja</span>
+              <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--cf-muted);padding-top:4px;">
+                <span>Sedikit</span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:var(--cf-border);"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#F8D3BF;"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#EC9E7B;"></span>
+                <span style="width:10px;height:10px;border-radius:9999px;background:#E07A50;"></span>
+                <span>Banyak</span>
+              </div>
             </div>
 
-            ${merchStats.length === 0 ? `
-              <p style="padding:20px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada catatan merchant di ${monthName} ${y}.</p>
-            ` : `
-              <div style="display:flex;flex-direction:column;gap:6px;">
-                <div class="cfe-stacked-bar">${merchBarHtml}</div>
-                ${merchLegendHtml ? `<div class="cfe-bar-legend">${merchLegendHtml}</div>` : ""}
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <div class="cfe-cal-grid" style="font-size:10px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
+                <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
               </div>
+              <div class="cfe-cal-grid">${calHtml}</div>
+            </div>
 
-              <div class="cfe-list-box">
-                ${merchStats.slice(0, 6).map((mItem, idx) => `
-                  <button type="button" data-merch-idx="${idx}" class="cfe-list-row">
-                    <div style="display:flex;align-items:center;gap:12px;">
-                      <span class="cfd-circle-icon is-blush" style="width:36px;height:36px;color:${mItem.color};">
-                        <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true">storefront</span>
-                      </span>
-                      <div>
-                        <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(mItem.name)}</span>
-                        <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;">${mItem.count} transaksi</span>
-                      </div>
-                    </div>
-                    <span style="font-family:var(--cf-font-display);font-weight:600;font-size:15px;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;text-align:right;">Keluar ${formatRupiahSpaced(mItem.total)}</span>
-                  </button>`).join("")}
+            <div class="cfe-cal-list-wrap">
+              <div class="cfe-cal-list-head">
+                <span id="cfeCalListHeading">Catatan keluar bulan ini</span>
+                <button type="button" id="cfeCalResetBtn" class="cfe-cal-reset-btn" style="display:none;">Lihat semua</button>
               </div>
-            `}
+              <ul id="cfeCalDayList" class="cfe-cal-list"></ul>
+            </div>
           </div>
 
-          <p style="margin:0;padding-top:10px;border-top:1px solid var(--cf-border);font-size:12px;color:var(--cf-muted);">
-            ${merchStats.length} merchant aktif · total belanja <strong style="font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(totalMerchExp)}</strong> periode ini.
-          </p>
+          <div style="padding-top:10px;border-top:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <span style="font-size:11.5px;font-weight:600;color:var(--cf-ink);">Pola sepekan</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${weekdayHtml}</div>
+          </div>
         </section>
       </div>
 
-      <!-- Row 3: Bulan ini vs bulan lalu (6 cols) + Aktivitas per hari Heatmap (6 cols) -->
+      <!-- Row 3: Bulan ini vs bulan lalu (5 cols) + Perkembangan saldo (7 cols) -->
       <div class="cfe-grid-12">
-        <section class="cfe-col-6">
+        <section class="cfe-col-5">
           <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
             <div>
               <span class="cfd-mono-label" style="display:block;font-weight:600;">${prevMonthName} ${prevY} → ${monthName} ${y}</span>
               <h2 class="cfe-card-title">Bulan ini vs <em>bulan lalu</em></h2>
             </div>
-            <span style="font-size:11px;color:var(--cf-muted);">${mState.compareMode === "full-month" ? `Bulan penuh · 1–${prevDaysInMonth}` : `Tanggal yang sama · 1–${elapsedDays}`}</span>
+            <span style="font-size:11px;color:var(--cf-muted);white-space:nowrap;">${mState.compareMode === "full-month" ? `1–${prevDaysInMonth} ${prevMonthName.slice(0,3)}` : `1–${elapsedDays} ${monthName.slice(0,3)}`}</span>
           </div>
 
           <div class="cfe-cmp-toggle">
@@ -572,75 +623,46 @@ const InsightView = (function () {
           <p style="margin:0;font-size:12px;color:var(--cf-muted);">${cmpDesc}</p>
         </section>
 
-        <section class="cfe-col-6">
-          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+        <!-- Perkembangan saldo (7 cols) -->
+        <section class="cfe-col-7">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
             <div>
-              <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
-              <h2 class="cfe-card-title">Aktivitas per <em>hari</em></h2>
+              <span class="cfd-mono-label" style="display:block;font-weight:600;">Total semua dompet</span>
+              <h2 class="cfe-card-title" style="font-size:24px;">Perkembangan <em>saldo</em></h2>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--cf-muted);">
-              <span>Sedikit</span>
-              <span style="width:10px;height:10px;border-radius:9999px;background:var(--cf-border);"></span>
-              <span style="width:10px;height:10px;border-radius:9999px;background:#F8D3BF;"></span>
-              <span style="width:10px;height:10px;border-radius:9999px;background:#EC9E7B;"></span>
-              <span style="width:10px;height:10px;border-radius:9999px;background:#E07A50;"></span>
-              <span>Banyak</span>
+
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-family:var(--cf-font-display);font-size:22px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;text-align:right;">${formatRupiahSpaced(wealth.dompet)}</span>
+              <div class="cfe-nw-pills">
+                <button type="button" data-nw-range="1B" class="cfe-nw-btn ${mState.nwRange === "1B" ? "is-active" : ""}">1B</button>
+                <button type="button" data-nw-range="3B" class="cfe-nw-btn ${mState.nwRange === "3B" ? "is-active" : ""}">3B</button>
+                <button type="button" data-nw-range="1T" class="cfe-nw-btn ${mState.nwRange === "1T" ? "is-active" : ""}">1T</button>
+              </div>
             </div>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <div class="cfe-cal-grid" style="font-size:10px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
-              <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
-            </div>
-            <div class="cfe-cal-grid">${calHtml}</div>
-          </div>
-
-          <div style="padding-top:12px;border-top:1px solid var(--cf-border);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <span style="font-size:12px;font-weight:600;color:var(--cf-ink);">Pola sepekan</span>
-            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">${weekdayHtml}</div>
+          <div class="cfe-nw-chart-box">
+            <svg viewBox="0 0 880 140" style="width:100%;height:160px;overflow:visible;" role="img" aria-label="Grafik perkembangan saldo">
+              <defs>
+                <linearGradient id="cfeNetWorthArea" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#E07A50" stop-opacity="0.28"></stop>
+                  <stop offset="100%" stop-color="#E07A50" stop-opacity="0.0"></stop>
+                </linearGradient>
+              </defs>
+              <line x1="12" y1="24" x2="868" y2="24" stroke="var(--cf-border)" stroke-dasharray="3 3"></line>
+              <line x1="12" y1="68" x2="868" y2="68" stroke="var(--cf-border)" stroke-dasharray="3 3"></line>
+              <line x1="12" y1="112" x2="868" y2="112" stroke="var(--cf-border)"></line>
+              <path d="${nwAreaD}" fill="url(#cfeNetWorthArea)"></path>
+              <path d="${nwLineD}" fill="none" stroke="#E07A50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+              <circle cx="${lastCoord[0]}" cy="${lastCoord[1]}" r="4" fill="#E07A50"></circle>
+              <text x="16" y="132" font-size="11" fill="#666158" font-family="Fira Code">${nwStartLabel}</text>
+              <text x="812" y="132" font-size="11" fill="#666158" font-family="Fira Code">HARI INI</text>
+            </svg>
           </div>
         </section>
       </div>
 
-      <!-- Row 4: Perkembangan saldo (Full 12-col Balance Chart) -->
-      <section class="cfe-nw-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;">
-          <div>
-            <span class="cfd-mono-label" style="display:block;font-weight:600;">Total semua dompet</span>
-            <h2 class="cfe-card-title" style="font-size:24px;">Perkembangan <em>saldo</em></h2>
-          </div>
-
-          <div style="display:flex;align-items:center;gap:16px;">
-            <span style="font-family:var(--cf-font-display);font-size:24px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;text-align:right;">${formatRupiahSpaced(wealth.dompet)}</span>
-            <div class="cfe-nw-pills">
-              <button type="button" data-nw-range="1B" class="cfe-nw-btn ${mState.nwRange === "1B" ? "is-active" : ""}">1B</button>
-              <button type="button" data-nw-range="3B" class="cfe-nw-btn ${mState.nwRange === "3B" ? "is-active" : ""}">3B</button>
-              <button type="button" data-nw-range="1T" class="cfe-nw-btn ${mState.nwRange === "1T" ? "is-active" : ""}">1T</button>
-            </div>
-          </div>
-        </div>
-
-        <div class="cfe-nw-chart-box">
-          <svg viewBox="0 0 880 140" style="width:100%;height:128px;overflow:visible;" role="img" aria-label="Grafik perkembangan saldo">
-            <defs>
-              <linearGradient id="cfeNetWorthArea" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#E07A50" stop-opacity="0.28"></stop>
-                <stop offset="100%" stop-color="#E07A50" stop-opacity="0.0"></stop>
-              </linearGradient>
-            </defs>
-            <line x1="12" y1="24" x2="868" y2="24" stroke="var(--cf-border)" stroke-dasharray="3 3"></line>
-            <line x1="12" y1="68" x2="868" y2="68" stroke="var(--cf-border)" stroke-dasharray="3 3"></line>
-            <line x1="12" y1="112" x2="868" y2="112" stroke="var(--cf-border)"></line>
-            <path d="${nwAreaD}" fill="url(#cfeNetWorthArea)"></path>
-            <path d="${nwLineD}" fill="none" stroke="#E07A50" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
-            <circle cx="${lastCoord[0]}" cy="${lastCoord[1]}" r="4" fill="#E07A50"></circle>
-            <text x="16" y="132" font-size="11" fill="#666158" font-family="Fira Code">${nwStartLabel}</text>
-            <text x="812" y="132" font-size="11" fill="#666158" font-family="Fira Code">HARI INI</text>
-          </svg>
-        </div>
-      </section>
-
-      <!-- Row 5: Kartu Struk Evaluasi Bulanan -->
+      <!-- Row 4: Kartu Struk Evaluasi Bulanan -->
       <section id="ai-statistik-card" class="cf-receipt-card is-stat"></section>`;
 
     // Interactive drilldowns (matching mobile sheet style)
@@ -800,24 +822,86 @@ const InsightView = (function () {
       });
     });
 
+    const calListEl = document.getElementById("cfeCalDayList");
+    const calHeadingEl = document.getElementById("cfeCalListHeading");
+    const calResetBtn = document.getElementById("cfeCalResetBtn");
+    const accNameMap = {};
+    (cache.accounts || []).forEach((a) => { if (a && a.id) accNameMap[a.id] = a.name; });
+    const monthExpItems = monthTx
+      .filter((t) => t.type === "expense")
+      .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || 0) - (a.createdAt || 0));
+    let selectedCalDay = null;
+
+    function renderCalListRows(txRows) {
+      if (!calListEl) return;
+      if (!txRows || txRows.length === 0) {
+        calListEl.innerHTML = `<li style="color:var(--cf-muted);font-size:12px;">Tidak ada catatan keluar.</li>`;
+        return;
+      }
+      calListEl.innerHTML = txRows.slice(0, 4).map((t) => {
+        const dNum = parseInt(String(t.date || "").slice(8, 10), 10) || 1;
+        const cat = resolveCategory(t, catMap);
+        const accName = accNameMap[t.accountId] || "";
+        const metaParts = [t.merchantName, accName].filter(Boolean).join(" · ");
+        return `
+          <li class="cfe-cal-list-row">
+            <span class="cfe-cal-list-left"><span class="cfe-cal-dot">•</span><strong>${dNum} ${monthName.slice(0, 3)}</strong> — ${escapeHtml(cat.name)}${metaParts ? ` (${escapeHtml(metaParts)})` : ""}</span>
+            <span class="cfe-cal-list-amt">${formatRupiahSpaced(t.amount)}</span>
+          </li>`;
+      }).join("");
+    }
+
+    function resetCalList() {
+      selectedCalDay = null;
+      body.querySelectorAll("[data-open-day]").forEach((b) => b.classList.remove("is-cal-selected"));
+      if (calHeadingEl) calHeadingEl.textContent = "Catatan keluar bulan ini";
+      if (calResetBtn) calResetBtn.style.display = "none";
+      renderCalListRows(monthExpItems);
+    }
+
+    renderCalListRows(monthExpItems);
+    if (calResetBtn) calResetBtn.addEventListener("click", resetCalList);
+
     body.querySelectorAll("[data-open-day]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const d = Number(btn.getAttribute("data-open-day"));
+        if (selectedCalDay === d) {
+          resetCalList();
+          return;
+        }
+        selectedCalDay = d;
+        body.querySelectorAll("[data-open-day]").forEach((b) => b.classList.toggle("is-cal-selected", b === btn));
         const dayIso = `${mk}-${String(d).padStart(2, "0")}`;
-        const dayTxs = monthTx.filter((t) => t.date === dayIso);
-        const listHtml = dayTxs.length === 0
-          ? `<p style="margin:0;font-size:13px;color:var(--cf-muted);">Tidak ada transaksi tercatat pada ${d} ${monthName} ${y}.</p>`
-          : `<div class="cfe-sheet-box">${dayTxs.map((t) => {
-              const cat = t.type === "transfer" ? { name: "Transfer" } : resolveCategory(t, catMap);
-              return `
-                <div class="cfe-sheet-row">
-                  <span style="font-size:13px;font-weight:600;color:var(--cf-ink);">${escapeHtml(formatTxDisplayLabel(t, cat.name))}</span>
-                  <span style="font-size:13px;font-weight:600;color:${t.type === "income" ? "var(--cf-sage-ink)" : "var(--cf-accent-ink)"};font-variant-numeric:tabular-nums;">${t.type === "income" ? "+" : "-"}${formatRupiahSpaced(t.amount)}</span>
-                </div>`;
-            }).join("")}</div>`;
-        openDesktopDetailModal(`${d} ${monthName} ${y} · ${dayTxs.length} catatan`, `
-          ${listHtml}
-          <a href="#/transaction" class="cfe-sheet-cta" onclick="Modal.close()">Lihat semua transaksi ↗</a>`);
+        const dayTxs = monthExpItems.filter((t) => t.date === dayIso);
+        if (calHeadingEl) calHeadingEl.textContent = `Catatan keluar · ${d} ${monthName.slice(0, 3)}`;
+        if (calResetBtn) calResetBtn.style.display = "inline-block";
+        renderCalListRows(dayTxs);
+      });
+    });
+
+    body.querySelectorAll("[data-am-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextTab = btn.getAttribute("data-am-tab") || "akun";
+        if (mState.amTab === nextTab) return;
+        mState.amTab = nextTab;
+        const isMerch = nextTab === "merchant";
+        body.querySelectorAll("[data-am-tab]").forEach((b) => {
+          const active = b === btn;
+          b.setAttribute("aria-selected", String(active));
+          b.classList.toggle("is-active", active);
+        });
+        const pAkun = document.getElementById("cfeAmPanelAkun");
+        const pMerch = document.getElementById("cfeAmPanelMerchant");
+        const amTitle = document.getElementById("cfeAmTitle");
+        const amNote = document.getElementById("cfeAmFooterNote");
+        if (pAkun) pAkun.classList.toggle("is-hidden-left", isMerch);
+        if (pMerch) pMerch.classList.toggle("is-hidden-right", !isMerch);
+        if (amTitle) amTitle.innerHTML = isMerch ? `Rincian <em>per merchant</em>` : `Rincian <em>per akun</em>`;
+        if (amNote) {
+          amNote.innerHTML = isMerch
+            ? `${merchStats.length} merchant aktif · total belanja <strong style="font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(totalMerchExp)}</strong> periode ini.`
+            : `${accStats.length} akun terhubung · total keluar <strong style="font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(accStats.reduce((s, a) => s + a.exp, 0))}</strong> periode ini.`;
+        }
       });
     });
 
@@ -1800,7 +1884,7 @@ const InsightView = (function () {
                 <div class="cfm-wallet-chip" style="border-radius:50%;">${accountLogoMarkup(a.acc, 22)}</div>
                 <div style="min-width:0;">
                   <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(a.acc.name)}</span>
-                  <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${(a.inc === 0 && a.exp === 0) ? formatRupiahSpaced(a.bal) : `Masuk ${formatRupiahSpaced(a.inc)} · Keluar ${formatRupiahSpaced(a.exp)}`}</span>
+                  <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Saldo ${formatRupiahSpaced(a.bal)}${(a.inc === 0 && a.exp === 0) ? "" : ` · Keluar ${formatRupiahSpaced(a.exp)}`}</span>
                 </div>
               </div>
               <span class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);" aria-hidden="true">chevron_right</span>
@@ -1809,8 +1893,17 @@ const InsightView = (function () {
         </div>
       </section>
 
-      <!-- Rincian per Merchant (hanya pengeluaran, disembunyikan di tab Pemasukan) -->
-      ${mState.tab === "pemasukan" ? "" : `<section class="cfm-inz-card">
+      <!-- Rincian per Merchant (hanya pengeluaran, disembunyikan di tab Pemasukan; minimized jika kosong) -->
+      ${mState.tab === "pemasukan" ? "" : (merchStats.length === 0 ? `<section class="cfm-inz-card" style="padding:14px 16px;gap:8px;">
+        <button type="button" id="cfmMerchMinToggle" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;border:none;padding:0;cursor:pointer;text-align:left;">
+          <div style="min-width:0;">
+            <span class="cfm-mono-label" style="display:block;">RINCIAN PER MERCHANT</span>
+            <span style="font-size:12.5px;color:var(--cf-muted);">Belum ada transaksi merchant bulan ini</span>
+          </div>
+          <span class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);transform:${mState.mobMerchExpanded ? "rotate(180deg)" : "none"};transition:transform 150ms ease;" aria-hidden="true">expand_more</span>
+        </button>
+        ${mState.mobMerchExpanded ? `<p class="cfm-subbox-note" style="margin:4px 0 0;padding-top:8px;border-top:1px dashed var(--cf-border);">Catat transaksi dengan memilih merchant agar rincian belanja per toko tampil di sini.</p>` : ""}
+      </section>` : `<section class="cfm-inz-card">
         <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:8px;">
           <div>
             <span class="cfm-mono-label">${monthName.toUpperCase()} ${y}</span>
@@ -1818,29 +1911,27 @@ const InsightView = (function () {
           </div>
           <span class="cfm-mono-label">Porsi belanja</span>
         </div>
-        ${merchStats.length === 0 ? `<p class="cfm-subbox-note">Belum ada transaksi dengan merchant di bulan ini.</p>` : `
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <div class="cfm-stacked-bar">${merchBarHtml}</div>
-            <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--cf-muted);">${merchLegendHtml}</div>
-          </div>
-          <div class="cfm-acc-box">
-            ${merchStats.map((m, idx) => `
-              <button type="button" data-merch-idx="${idx}" class="cfm-acc-row">
-                <div class="cfm-tx-left">
-                  <span style="width:36px;height:36px;border-radius:50%;background:var(--cf-blush);color:${m.color};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
-                    <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true">storefront</span>
-                  </span>
-                  <div style="min-width:0;">
-                    <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(m.name)}</span>
-                    <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.count} transaksi · Keluar ${formatRupiahSpaced(m.total)}</span>
-                  </div>
+        <div style="display:flex;flex-direction:column;gap:6px;">
+          <div class="cfm-stacked-bar">${merchBarHtml}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--cf-muted);">${merchLegendHtml}</div>
+        </div>
+        <div class="cfm-acc-box">
+          ${merchStats.map((m, idx) => `
+            <button type="button" data-merch-idx="${idx}" class="cfm-acc-row">
+              <div class="cfm-tx-left">
+                <span style="width:36px;height:36px;border-radius:50%;background:var(--cf-blush);color:${m.color};display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                  <span class="material-symbols-outlined" style="font-size:19px;" aria-hidden="true">storefront</span>
+                </span>
+                <div style="min-width:0;">
+                  <span style="font-size:14px;font-weight:600;color:var(--cf-ink);display:block;">${escapeHtml(m.name)}</span>
+                  <span style="font-size:11px;color:var(--cf-muted);font-variant-numeric:tabular-nums;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.count} transaksi · Keluar ${formatRupiahSpaced(m.total)}</span>
                 </div>
-                <span class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);" aria-hidden="true">chevron_right</span>
-              </button>
-            `).join("")}
-          </div>
-        `}
-      </section>`}
+              </div>
+              <span class="material-symbols-outlined" style="font-size:18px;color:var(--cf-muted);" aria-hidden="true">chevron_right</span>
+            </button>
+          `).join("")}
+        </div>
+      </section>`)}
 
       <!-- Bulan ini vs bulan lalu -->
       <section class="cfm-inz-card">
@@ -2116,6 +2207,14 @@ const InsightView = (function () {
         `);
       });
     });
+
+    const merchMinToggle = document.getElementById("cfmMerchMinToggle");
+    if (merchMinToggle) {
+      merchMinToggle.addEventListener("click", () => {
+        mState.mobMerchExpanded = !mState.mobMerchExpanded;
+        renderMobileSections();
+      });
+    }
 
     body.querySelectorAll("[data-nw-range]").forEach((btn) => {
       btn.addEventListener("click", () => {

@@ -91,7 +91,9 @@ const DashboardView = (function () {
               <div class="cfd-chart-wrap" id="cfdChartWrap"><canvas id="dashboardChart"></canvas></div>
             </section>
 
-            <div class="cfd-subgrid">
+            <div style="display:flex;flex-direction:column;gap:20px;flex:1;">
+              <section id="ai-dashboard-card" class="cf-receipt-card is-dash-desktop"></section>
+
               <section class="cfd-card cfd-wish-card">
                 <div style="display:flex;flex-direction:column;gap:14px;">
                   <header class="cfd-card-head">
@@ -107,33 +109,6 @@ const DashboardView = (function () {
                   <span>Kelola target</span>
                   <span aria-hidden="true">›</span>
                 </button>
-              </section>
-
-              <section class="cfd-card cfd-insight-card">
-                <div style="display:flex;flex-direction:column;gap:4px;">
-                  <span class="cfd-mono-xs">EVALUASI &amp; INSIGHT</span>
-                  <h2 class="cfd-insight-headline" id="cfdInsightHeadline">Menyiapkan ringkasan bulan ini...</h2>
-                </div>
-
-                <div style="display:flex;flex-direction:column;gap:8px;">
-                  <div class="cfd-score-row">
-                    <div class="cfd-score-left">
-                      <span class="cfd-score-val" id="cfdScoreVal">—<span>/100</span></span>
-                      <span class="cfd-pill-sage" id="cfdScorePill">—</span>
-                    </div>
-                    <span class="cfd-card-sub" id="cfdScoreNote" style="margin:0;"></span>
-                  </div>
-                  <div class="cfd-progress-track">
-                    <div class="cfd-progress-fill" id="cfdScoreBar" style="width:0%;"></div>
-                  </div>
-                </div>
-
-                <div class="cfd-insight-lines" id="cfdInsightLines"></div>
-
-                <a href="#/insight" class="cfd-btn-outline-accent">
-                  <span>Lihat evaluasi lengkap</span>
-                  <span aria-hidden="true">→</span>
-                </a>
               </section>
             </div>
           </div>
@@ -344,56 +319,32 @@ const DashboardView = (function () {
         }
       }
 
-      const headlineEl = document.getElementById("cfdInsightHeadline");
-      const scoreValEl = document.getElementById("cfdScoreVal");
-      const scorePillEl = document.getElementById("cfdScorePill");
-      const scoreNoteEl = document.getElementById("cfdScoreNote");
-      const scoreBarEl = document.getElementById("cfdScoreBar");
-      const insightLinesEl = document.getElementById("cfdInsightLines");
-
-      const score = income > 0 ? Math.max(10, Math.min(100, Math.round(100 - (burnPct * 0.25)))) : (expense > 0 ? 35 : 80);
-      const statusText = burnPct >= 100 ? "Kritis" : (burnPct >= 80 ? "Waspada" : "Sehat");
-      if (headlineEl) {
-        if (net >= 0) {
-          headlineEl.innerHTML = `Bulan ini masih aman, sisa <span>${formatRupiahSpaced(net)}.</span>`;
-        } else {
-          headlineEl.innerHTML = `Pengeluaran melebihi pemasukan <span style="color:var(--cf-accent-ink);">${formatRupiahSpaced(Math.abs(net))}.</span>`;
-        }
-      }
-      if (scoreValEl) scoreValEl.innerHTML = `${score}<span>/100</span>`;
-      if (scorePillEl) {
-        scorePillEl.textContent = statusText;
-        scorePillEl.classList.toggle("is-warn", burnPct >= 80);
-      }
-      if (scoreNoteEl) scoreNoteEl.innerHTML = `Pengeluaran <strong style="color:var(--cf-ink);">${burnPct}%</strong> dari pemasukan.`;
-      if (scoreBarEl) scoreBarEl.style.width = `${score}%`;
-
-      const expTx = filtered.filter((t) => t.type === "expense");
-      const lines = [];
-      if (expTx.length > 0) {
-        const byDay = {};
-        const byCatCount = {};
-        expTx.forEach((t) => {
-          byDay[t.date] = (byDay[t.date] || 0) + t.amount;
-          const cname = resolveCategory(t, catMap).name;
-          byCatCount[cname] = (byCatCount[cname] || 0) + 1;
-        });
-        const activeDays = Object.keys(byDay).length;
-        const avgDay = Math.round(expense / Math.max(1, activeDays));
-        const topDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
-        const ratioTop = avgDay > 0 ? (topDay[1] / avgDay).toFixed(1).replace(".", ",") : "1,0";
-        const topCat = Object.entries(byCatCount).sort((a, b) => b[1] - a[1])[0];
-
-        lines.push(`<strong>${formatShortDateUpper(topDay[0])}</strong> paling boros: <strong style="color:var(--cf-accent-ink);">${formatRupiahSpaced(topDay[1])}</strong>, sekitar <strong style="color:var(--cf-accent-ink);">${ratioTop}x</strong> rata-rata harianmu.`);
-        lines.push(`Rata-rata keluar <strong>${formatRupiahSpaced(avgDay)}</strong> per hari dari <strong>${activeDays}</strong> hari aktif.`);
-        if (topCat) lines.push(`${escapeHtml(topCat[0])} paling sering muncul: <strong>${topCat[1]}</strong> transaksi.`);
-      } else {
-        lines.push("Belum ada pengeluaran tercatat di bulan ini.");
-      }
-      if (insightLinesEl) insightLinesEl.innerHTML = lines.map((l) => `<p class="cfd-insight-line">${l}</p>`).join("");
+      renderAiDashboardCard(allTx, categories, username, false);
     }).catch((err) => {
       console.error("[Dashboard] desktop load error:", err);
       Toast.error("Gagal memuat data dashboard.");
+    });
+  }
+
+  function renderAiDashboardCard(allTx, categories, username, isMobile) {
+    const el = document.getElementById("ai-dashboard-card");
+    if (!el || typeof AIStats === "undefined") return;
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth();
+    const metrics = AIStats.computeMetrics(y, m, allTx, categories);
+    const wire = (targetEl) => {
+      const link = targetEl.querySelector("[data-ai-stat-link]");
+      if (link) link.addEventListener("click", () => { window._cfScrollToAiStat = true; });
+    };
+    el.innerHTML = AIStats.renderDashboardHtml({ metrics, ai: null, loading: metrics.currCount > 0, isMobile });
+    wire(el);
+    if (metrics.currCount === 0) return;
+    AIStats.loadAnalysis({ year: y, month: m, metrics, username }).then((res) => {
+      const currEl = document.getElementById("ai-dashboard-card");
+      if (!currEl) return;
+      currEl.innerHTML = AIStats.renderDashboardHtml({ metrics, ai: res.ai, loading: false, isMobile });
+      wire(currEl);
     });
   }
 
@@ -1120,40 +1071,7 @@ const DashboardView = (function () {
           <div class="cfm-wish-list" id="cfmWishList"></div>
         </section>
 
-        <section class="cfm-section">
-          <header class="cfm-section-head">
-            <div>
-              <h2 class="cfm-section-title">Transaksi Terbaru</h2>
-              <p class="cfm-mono-xs" id="cfmRecentSub" style="margin:2px 0 0;">0 CATATAN</p>
-            </div>
-            <a href="#/transaction" class="cfm-link">Lihat semua ↗</a>
-          </header>
-          <div class="cfm-tx-list" id="cfmRecentList"></div>
-        </section>
-
-        <section class="cfm-card is-insight">
-          <div style="display:flex;flex-direction:column;gap:8px;">
-            <span class="cfm-mono-xs">EVALUASI &amp; INSIGHT</span>
-            <h2 class="cfm-insight-headline" id="cfmInsightHeadline">Menyiapkan ringkasan bulan ini...</h2>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
-            <div class="cfm-score-row">
-              <div class="cfm-score-left">
-                <span class="cfm-score-val" id="cfmScoreVal">—<span>/100</span></span>
-                <span class="cfm-pill-sage" id="cfmScorePill">—</span>
-              </div>
-              <span class="cfm-subbox-note" id="cfmScoreNote"></span>
-            </div>
-            <div class="cfm-progress-track">
-              <div class="cfm-progress-fill" id="cfmScoreBar" style="width:0%;"></div>
-            </div>
-          </div>
-          <div class="cfm-insight-lines" id="cfmInsightLines"></div>
-          <a href="#/insight" class="cfm-btn-outline-pill">
-            <span>Lihat evaluasi lengkap</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </section>
+        <section id="ai-dashboard-card" class="cf-receipt-card is-dash-mobile"></section>
       </div>`;
 
     const drawerBtn = document.getElementById("open-drawer-btn");
@@ -1368,86 +1286,7 @@ const DashboardView = (function () {
         }).join("");
       }
 
-      // Recent Transactions
-      const recentListEl = document.getElementById("cfmRecentList");
-      const recentSubEl = document.getElementById("cfmRecentSub");
-      const recent = txList.slice(0, 5);
-      recentSubEl.textContent = `${recent.length} DARI ${txList.length} CATATAN`;
-      if (recent.length === 0) {
-        recentListEl.innerHTML = `<p style="padding:16px 0;margin:0;font-size:12px;color:var(--cf-muted);">Belum ada transaksi. Tekan tombol + untuk mencatat.</p>`;
-      } else {
-        const txTints = ["is-blush", "is-butter", "is-lavender", ""];
-        recentListEl.innerHTML = recent.map((t, idx) => {
-          const isTransfer = t.type === "transfer";
-          const cat = isTransfer ? { name: "Transfer", emoji: "🔁" } : resolveCategory(t, catMap);
-          const acc = accountsById[t.accountId];
-          const accName = acc ? acc.name.toUpperCase() : "AKUN";
-          const subNote = formatTxSubNote(t);
-          const notePart = subNote ? ` · ${escapeHtml(subNote.toUpperCase())}` : "";
-          const meta = `${formatShortDateUpper(t.date)} · ${escapeHtml(accName)}${notePart}`;
-          const sign = t.type === "income" ? "+" : (t.type === "expense" ? "-" : "");
-          const amtClass = t.type === "income" ? "is-inc" : (t.type === "transfer" ? "is-trf" : "");
-          return `
-            <div class="cfm-tx-row tx-row" data-id="${escapeHtml(t.id)}">
-              <div class="cfm-tx-left">
-                <div class="cfm-circle-icon ${txTints[idx % txTints.length]}">
-                  <span aria-hidden="true">${escapeHtml(cat.emoji || "💳")}</span>
-                </div>
-                <div style="min-width:0;">
-                  <p class="cfm-tx-title">${escapeHtml(cat.name)}</p>
-                  <p class="cfm-tx-meta">${meta}</p>
-                </div>
-              </div>
-              <span class="cfm-tx-amt ${amtClass}">${sign}${formatRupiahSpaced(t.amount)}</span>
-            </div>`;
-        }).join("");
-        wireTxRowActions(recentListEl, username, accList, categories);
-      }
-
-      // Evaluasi & Insight
-      const headlineEl = document.getElementById("cfmInsightHeadline");
-      const scoreValEl = document.getElementById("cfmScoreVal");
-      const scorePillEl = document.getElementById("cfmScorePill");
-      const scoreNoteEl = document.getElementById("cfmScoreNote");
-      const scoreBarEl = document.getElementById("cfmScoreBar");
-      const insightLinesEl = document.getElementById("cfmInsightLines");
-
-      const score = income > 0 ? Math.max(10, Math.min(100, Math.round(100 - (burnPct * 0.25)))) : (expense > 0 ? 35 : 80);
-      const statusText = burnPct >= 100 ? "Kritis" : (burnPct >= 80 ? "Waspada" : "Sehat");
-      if (net >= 0) {
-        headlineEl.innerHTML = `Bulan ini masih aman, sisa <span>${formatRupiahSpaced(net)}.</span>`;
-      } else {
-        headlineEl.innerHTML = `Pengeluaran melebihi pemasukan <span style="color:var(--cf-accent-ink);">${formatRupiahSpaced(Math.abs(net))}.</span>`;
-      }
-      scoreValEl.innerHTML = `${score}<span>/100</span>`;
-      scorePillEl.textContent = statusText;
-      scorePillEl.classList.toggle("is-warn", burnPct >= 80);
-      scoreNoteEl.innerHTML = `Pengeluaran <strong style="color:var(--cf-ink);">${burnPct}%</strong> dari pemasukan.`;
-      scoreBarEl.style.width = `${score}%`;
-
-      const expTx = filtered.filter((t) => t.type === "expense");
-      const lines = [];
-      if (expTx.length > 0) {
-        const byDay = {};
-        const byCatCount = {};
-        expTx.forEach((t) => {
-          byDay[t.date] = (byDay[t.date] || 0) + t.amount;
-          const cname = resolveCategory(t, catMap).name;
-          byCatCount[cname] = (byCatCount[cname] || 0) + 1;
-        });
-        const activeDays = Object.keys(byDay).length;
-        const avgDay = Math.round(expense / Math.max(1, activeDays));
-        const topDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
-        const ratioTop = avgDay > 0 ? (topDay[1] / avgDay).toFixed(1).replace(".", ",") : "1,0";
-        const topCat = Object.entries(byCatCount).sort((a, b) => b[1] - a[1])[0];
-
-        lines.push(`<strong>${formatShortDateUpper(topDay[0])}</strong> paling boros: <strong style="color:var(--cf-accent-ink);">${formatRupiahSpaced(topDay[1])}</strong>, sekitar <strong style="color:var(--cf-accent-ink);">${ratioTop}x</strong> rata-rata harianmu.`);
-        lines.push(`Rata-rata keluar <strong>${formatRupiahSpaced(avgDay)}</strong> per hari dari <strong>${activeDays}</strong> hari aktif.`);
-        if (topCat) lines.push(`${escapeHtml(topCat[0])} paling sering muncul: <strong>${topCat[1]}</strong> transaksi.`);
-      } else {
-        lines.push("Belum ada pengeluaran tercatat di bulan ini.");
-      }
-      insightLinesEl.innerHTML = lines.map((l) => `<p class="cfm-insight-line">${l}</p>`).join("");
+      renderAiDashboardCard(allTx, categories, username, true);
     }).catch((err) => {
       console.error("[Dashboard] mobile load error:", err);
       Toast.error("Gagal memuat data dashboard.");

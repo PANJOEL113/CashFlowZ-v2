@@ -7,6 +7,7 @@ const AITxModal = (function () {
     receiptPreviewUrl: "",
     receiptStrukUrl: "",
     receiptUploadErr: "",
+    receiptNote: "",
     accounts: [],
     categories: { income: [], expense: [] },
     subcategories: {},
@@ -38,6 +39,7 @@ const AITxModal = (function () {
     state.receiptPreviewUrl = "";
     state.receiptStrukUrl = "";
     state.receiptUploadErr = "";
+    state.receiptNote = "";
     state.items = [];
     state.editingIdx = -1;
     state.isAnalyzing = false;
@@ -335,6 +337,10 @@ const AITxModal = (function () {
               <span class="cf-ai-fmt-pill">JPG · PNG · WEBP</span>
             </div>
             ${dropOrPreview}
+            <div style="display:flex;flex-direction:column;gap:4px;">
+              <label for="aiReceiptNote" class="cfm-mono-xs">CATATAN UNTUK AI (OPSIONAL)</label>
+              <input type="text" id="aiReceiptNote" class="cf-ai-note-input" placeholder="Misal: Pisahkan kopi &amp; snack, bayar QRIS Brimo..." value="${escapeHtml(state.receiptNote)}" ${state.isAnalyzing || state.isSaving ? "disabled" : ""}>
+            </div>
             ${errHtml}
             ${uploadErrHtml}
             <input type="file" id="aiReceiptFile" accept="image/jpeg,image/png,image/webp" hidden>
@@ -380,6 +386,7 @@ const AITxModal = (function () {
     state.receiptPreviewUrl = "";
     state.receiptStrukUrl = "";
     state.receiptUploadErr = "";
+    state.receiptNote = "";
     renderInputPanel();
   }
 
@@ -419,6 +426,13 @@ const AITxModal = (function () {
     const removeBtn = document.getElementById("aiReceiptRemoveBtn");
     if (removeBtn) removeBtn.onclick = clearReceiptFile;
 
+    const noteInput = document.getElementById("aiReceiptNote");
+    if (noteInput) {
+      noteInput.oninput = (e) => {
+        state.receiptNote = e.target.value;
+      };
+    }
+
     const scanBtn = document.getElementById("aiScanBtn");
     if (scanBtn) scanBtn.onclick = runReceiptAnalysis;
 
@@ -452,8 +466,12 @@ const AITxModal = (function () {
 
     try {
       const b64 = await blobToBase64(state.receiptFile);
+      const extraNote = String(state.receiptNote || "").trim();
+      const prompt = extraNote
+        ? `Baca foto struk ini dan ekstrak transaksinya. Catatan tambahan user: "${extraNote}". Ikuti instruksi/konteks pada catatan user (termasuk pemisahan item, akun bayar, atau keterangan), dan pisahkan transaksi jika ada item dengan kategori/subkategori berbeda.`
+        : "Baca foto struk ini dan ekstrak transaksinya. Periksa setiap item: jika ada item berbeda kategori atau subkategori (misal kopi/minuman vs snack/makanan), pisahkan menjadi beberapa transaksi; gabungkan hanya jika semua item berada di kategori & subkategori yang sama.";
       const rawList = await window.FBAI.analyzeTransactions({
-        text: "Baca foto struk ini dan ekstrak transaksinya. Jika item berbeda kategori, pisahkan per kategori; jika kategorinya sama, gabungkan menjadi 1 transaksi sesuai total akhir yang dibayar.",
+        text: prompt,
         inlineData: { data: b64, mimeType: state.receiptFile.type || "image/jpeg" },
         context: {
           today: todayISO(),

@@ -4,7 +4,7 @@ function loadScript(src) {
   _loadedScripts.add(src);
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src + (src.includes("?") ? "&" : "?") + "v=96";
+    s.src = src + (src.includes("?") ? "&" : "?") + "v=101";
     s.onload = resolve;
     s.onerror = () => { _loadedScripts.delete(src); reject(new Error("Gagal load " + src)); };
     document.body.appendChild(s);
@@ -1132,3 +1132,485 @@ function gamaChanSvg(size) {
     <path d="M12.5 18.8 Q18 22.2 23.5 18.8" stroke="#1F201D" stroke-width="1.4" stroke-linecap="round" fill="none"/>
   </svg>`;
 }
+
+const AIStats = (function () {
+  const FULL_MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
+  const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+  const _inFlight = {};
+
+  function getWeekKey(d = new Date()) {
+    const local = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    const day = local.getDay();
+    local.setDate(local.getDate() + (day === 0 ? -6 : 1 - day));
+    const y = local.getFullYear();
+    const m = String(local.getMonth() + 1).padStart(2, "0");
+    const dd = String(local.getDate()).padStart(2, "0");
+    return `${y}-${m}-${dd}`;
+  }
+
+  function compactRp(v) {
+    const abs = Math.abs(Math.round(v || 0));
+    if (abs >= 1000000) {
+      const jt = (abs / 1000000).toFixed(1).replace(/\.0$/, "").replace(".", ",");
+      return `Rp ${jt}jt`;
+    }
+    if (abs >= 1000) return `Rp ${Math.round(abs / 1000)}rb`;
+    return `Rp ${abs}`;
+  }
+
+  function formatSpacedRp(v) {
+    const sign = v < 0 ? "-" : "";
+    return `${sign}Rp ${Math.abs(Math.round(v || 0)).toLocaleString("id-ID")}`;
+  }
+
+  function formatTimestamp(ts) {
+    if (!ts) return "Baru saja";
+    const d = new Date(ts);
+    const dd = d.getDate();
+    const mon = SHORT_MONTHS[d.getMonth()] || "";
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${dd} ${mon} ${yyyy}, ${hh}:${mm}`;
+  }
+
+  function catIcon(name) {
+    const s = String(name || "").toLowerCase();
+    if (/makan|minum|jajan|kopi|kuliner|food|snack/.test(s)) return "restaurant";
+    if (/belanja|mart|toko|kebutuhan|pakaian|shop|grocer/.test(s)) return "shopping_bag";
+    if (/transport|bensin|ojek|parkir|tol|kendaraan|grab|gojek/.test(s)) return "directions_car";
+    return "receipt_long";
+  }
+
+  function buildTrendSvg(currTx, prevTx, daysInMonth, prevDaysInMonth, currLabel, prevLabel) {
+    const checkpoints = [6, 12, 18, 24, daysInMonth];
+    const prevCheckpoints = [6, 12, 18, 24, prevDaysInMonth];
+    const sumUpTo = (list, dayLimit) =>
+      list.reduce((s, t) => (parseInt(String(t.date || "").slice(8, 10), 10) <= dayLimit ? s + (Number(t.amount) || 0) : s), 0);
+
+    const currVals = checkpoints.map((d) => sumUpTo(currTx, d));
+    const prevVals = prevCheckpoints.map((d) => sumUpTo(prevTx, d));
+    const maxVal = Math.max(1, ...currVals, ...prevVals);
+    const xs = [2, 35, 68, 102, 136];
+    const toY = (v) => (36 - (v / maxVal) * 29).toFixed(1);
+
+    const prevPts = xs.map((x, i) => `${x},${toY(prevVals[i])}`);
+    const currPts = xs.map((x, i) => `${x},${toY(currVals[i])}`);
+    const prevD = "M" + prevPts.join(" L");
+    const currD = "M" + currPts.join(" L");
+    const lastCurrY = toY(currVals[currVals.length - 1]);
+
+    return `
+      <div class="cf-rcp-trend-head">
+        <span class="cf-rcp-mono-xs">TREN</span>
+        <div class="cf-rcp-trend-legend">
+          <span><i class="is-curr"></i>${escapeHtml(currLabel)}</span>
+          <span><i class="is-prev"></i>${escapeHtml(prevLabel)}</span>
+        </div>
+      </div>
+      <svg viewBox="0 0 140 44" class="cf-rcp-svg" role="img" aria-label="Grafik mini tren pengeluaran ${escapeHtml(currLabel)} vs ${escapeHtml(prevLabel)}">
+        <line x1="0" y1="40" x2="140" y2="40" stroke="var(--cf-border)" stroke-dasharray="2 2"></line>
+        ${prevTx.length > 0 ? `<path d="${prevD}" fill="none" stroke="var(--cf-muted)" stroke-width="1.5" stroke-dasharray="3 3" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"></path>` : ""}
+        <path d="${currD} L136,40 L2,40 Z" fill="var(--cf-blush)" fill-opacity="0.7"></path>
+        <path d="${currD}" fill="none" stroke="var(--cf-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        <circle cx="136" cy="${lastCurrY}" r="2.5" fill="var(--cf-accent-ink)"></circle>
+      </svg>`;
+  }
+
+  function computeMetrics(year, month, txList, categories) {
+    const mk = `${year}-${String(month + 1).padStart(2, "0")}`;
+    const prevM = month === 0 ? 11 : month - 1;
+    const prevY = month === 0 ? year - 1 : year;
+    const prevMk = `${prevY}-${String(prevM + 1).padStart(2, "0")}`;
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const prevDaysInMonth = new Date(prevY, prevM + 1, 0).getDate();
+
+    const currTx = (txList || []).filter((t) => t.type === "expense" && String(t.date || "").startsWith(mk));
+    const prevTx = (txList || []).filter((t) => t.type === "expense" && String(t.date || "").startsWith(prevMk));
+
+    const currTotal = currTx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const prevTotal = prevTx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const hasPrev = prevTx.length > 0;
+    const diffAmount = currTotal - prevTotal;
+    const diffPct = hasPrev && prevTotal > 0 ? Math.round((diffAmount / prevTotal) * 100) : null;
+
+    const catFlat = flattenCategories(categories || {});
+    const catMap = {};
+    const addCat = (t, key) => {
+      const name = resolveCategory(t, catFlat).name;
+      if (!catMap[name]) catMap[name] = { name, icon: catIcon(name), curr: 0, prev: 0 };
+      catMap[name][key] += Number(t.amount) || 0;
+    };
+    currTx.forEach((t) => addCat(t, "curr"));
+    prevTx.forEach((t) => addCat(t, "prev"));
+
+    const allCats = Object.values(catMap).map((c) => ({ ...c, delta: c.curr - c.prev, absDelta: Math.abs(c.curr - c.prev) }));
+    const juaraList = [...allCats].sort((a, b) => (hasPrev ? b.delta - a.delta : b.curr - a.curr));
+    const juaraBoros = juaraList[0] || { name: "—", icon: "receipt_long", curr: 0, prev: 0, delta: 0 };
+
+    const topShifts = [...allCats].sort((a, b) => b.absDelta - a.absDelta).slice(0, 3);
+    const maxShiftBar = Math.max(1, ...topShifts.flatMap((s) => [s.curr, s.prev]));
+
+    const notesSummary = currTx
+      .slice(0, 12)
+      .map((t) => `${resolveCategory(t, catFlat).name}: ${t.merchantName || t.note || "-"} (${compactRp(t.amount)})`);
+
+    return {
+      year,
+      month,
+      monthKey: mk,
+      prevMonthKey: prevMk,
+      monthName: FULL_MONTHS[month],
+      monthShort: SHORT_MONTHS[month],
+      prevMonthName: FULL_MONTHS[prevM],
+      prevMonthShort: SHORT_MONTHS[prevM],
+      prevMonthShortUp: SHORT_MONTHS[prevM].toUpperCase(),
+      currCount: currTx.length,
+      currTotal,
+      prevTotal,
+      hasPrev,
+      diffAmount,
+      diffPct,
+      juaraBoros,
+      topShifts,
+      maxShiftBar,
+      catMap,
+      notesSummary,
+      trendSvgHtml: buildTrendSvg(currTx, prevTx, daysInMonth, prevDaysInMonth, SHORT_MONTHS[month], SHORT_MONTHS[prevM]),
+    };
+  }
+
+  function fallbackAi(metrics) {
+    const up = metrics.diffAmount > 0;
+    const pct = metrics.diffPct;
+    const j = metrics.juaraBoros;
+    const stamp = !metrics.hasPrev
+      ? (metrics.currTotal > 0 ? "TERCATAT" : "KOSONG")
+      : (pct !== null && pct >= 15 ? "BOROS" : pct !== null && pct > 0 ? "PERLU REM" : "HEMAT");
+    const stampTone = stamp === "HEMAT" || stamp === "TERCATAT" ? "sage" : "accent";
+    const limit = Math.max(50000, Math.round(((j.curr || metrics.currTotal || 300000) * 0.85) / 10000) * 10000);
+    return {
+      stamp,
+      stampTone,
+      dashboardQuote: metrics.currCount === 0
+        ? "Belum ada pengeluaran bulan ini."
+        : (up ? `Pos ${j.name} naik paling terasa bulan ini.` : `Pengeluaran ${metrics.monthName} masih cukup terkendali.`),
+      headlineBefore: metrics.currCount === 0 ? "Belum ada catatan untuk " : `${j.name} jadi pos paling `,
+      headlineEm: metrics.currCount === 0 ? metrics.monthName.toLowerCase() : (up ? "bengkak" : "dominan"),
+      headlineAfter: metrics.currCount === 0 ? "." : " bulan ini.",
+      evaluationNote: metrics.hasPrev
+        ? `Total pengeluaran ${metrics.monthName} ${up ? "naik" : "turun"} ${formatSpacedRp(Math.abs(metrics.diffAmount))} dibanding ${metrics.prevMonthName}. Fokus utama ada di kategori ${j.name}.`
+        : `Catatan ${metrics.prevMonthName} masih kosong. Terus catat transaksi agar AI bisa membandingkan pola pengeluaranmu.`,
+      actionSteps: [
+        { icon: j.icon || "restaurant", tone: "blush", text: `Jaga pos ${j.name !== "—" ? j.name.toLowerCase() : "harian"} maksimal ${formatSpacedRp(limit)} bulan depan.` },
+        { icon: "savings", tone: "sage", text: `Sisihkan minimal ${compactRp(Math.max(25000, Math.round(limit * 0.15 / 5000) * 5000))} ke celengan sebelum belanja rutin.` },
+        { icon: "shopping_bag", tone: "lavender", text: "Tunda pembelian non-darurat 24 jam agar pengeluaran tetap terkendali." },
+      ],
+    };
+  }
+
+  async function loadAnalysis({ year, month, metrics, username, force = false }) {
+    const mk = metrics.monthKey;
+    const now = new Date();
+    const isCurrentMonth = now.getFullYear() === year && now.getMonth() === month;
+    const weekKey = getWeekKey(now);
+
+    const settings = await DataStore.getSettings(username);
+    const cache = settings.aiStatsCache || {};
+    const entry = cache[mk];
+
+    if (metrics.currCount === 0) {
+      return { ai: fallbackAi(metrics), updatedAt: null, fromCache: true };
+    }
+
+    const needsFetch = force || !entry || !entry.result || (isCurrentMonth && entry.weekKey !== weekKey);
+    if (!needsFetch) {
+      return { ai: entry.result, updatedAt: entry.updatedAt || null, fromCache: true };
+    }
+
+    if (!window.FBAI || typeof window.FBAI.analyzeStatistics !== "function") {
+      return { ai: entry?.result || fallbackAi(metrics), updatedAt: entry?.updatedAt || null, fromCache: true };
+    }
+
+    const flightKey = `${username}:${mk}`;
+    if (!_inFlight[flightKey] || force) {
+      const payload = {
+        bulan: `${metrics.monthName} ${year}`,
+        bulanLalu: metrics.prevMonthName,
+        hasPrev: metrics.hasPrev,
+        totalBulanIni: metrics.currTotal,
+        totalBulanLalu: metrics.prevTotal,
+        selisihPct: metrics.diffPct,
+        juaraBoros: { nama: metrics.juaraBoros.name, bulanIni: metrics.juaraBoros.curr, bulanLalu: metrics.juaraBoros.prev, selisih: metrics.juaraBoros.delta },
+        pergeseranKategori: metrics.topShifts.map((s) => ({ nama: s.name, bulanIni: s.curr, bulanLalu: s.prev, selisih: s.delta })),
+        contohCatatan: metrics.notesSummary,
+      };
+      _inFlight[flightKey] = window.FBAI.analyzeStatistics(payload)
+        .then(async (res) => {
+          const freshSettings = await DataStore.getSettings(username);
+          const nextCache = { ...(freshSettings.aiStatsCache || {}), [mk]: { weekKey, updatedAt: Date.now(), result: res } };
+          await DataStore.saveSettings(username, { aiStatsCache: nextCache });
+          return { ai: res, updatedAt: nextCache[mk].updatedAt, fromCache: false };
+        })
+        .catch((err) => {
+          console.warn("[AIStats] fallback used:", err);
+          return { ai: entry?.result || fallbackAi(metrics), updatedAt: entry?.updatedAt || null, error: true };
+        })
+        .finally(() => { delete _inFlight[flightKey]; });
+    }
+    return _inFlight[flightKey];
+  }
+
+  function renderDashboardHtml({ metrics, ai, loading, isMobile }) {
+    const data = ai || fallbackAi(metrics);
+    const stampTone = data.stampTone === "sage" ? "is-sage" : "is-accent";
+    const hasPct = metrics.hasPrev && metrics.diffPct !== null;
+    const pctUp = hasPct && metrics.diffPct >= 0;
+    const pctText = hasPct
+      ? `${pctUp ? "▲" : "▼"} ${Math.abs(metrics.diffPct)}% dari bulan lalu`
+      : (metrics.currCount > 0 ? "Bulan pertama" : "Belum ada data");
+    const pctClass = !hasPct ? "is-neutral" : (pctUp ? "is-accent" : "is-sage");
+
+    const j = metrics.juaraBoros;
+    const jMax = Math.max(1, j.curr, j.prev);
+    const jCurrW = Math.round((j.curr / jMax) * 100);
+    const jPrevW = Math.round((j.prev / jMax) * 100);
+    const jDeltaSign = j.delta >= 0 ? "+" : "-";
+    const jDeltaText = metrics.hasPrev ? `${jDeltaSign}${compactRp(Math.abs(j.delta))}` : compactRp(j.curr);
+    const quoteText = loading ? "AI sedang merangkum struk bulan ini..." : `"${data.dashboardQuote || ""}"`;
+
+    if (isMobile) {
+      return `
+        <div class="cf-rcp-head">
+          <div class="cf-rcp-title-wrap">
+            <span class="material-symbols-outlined cf-rcp-icon" aria-hidden="true">receipt_long</span>
+            <span class="cf-rcp-label">Struk Bulan ${escapeHtml(metrics.monthName)}</span>
+            <span class="cf-rcp-sub">· AI RINGKAS</span>
+          </div>
+          <span class="cf-rcp-stamp ${stampTone}">${escapeHtml(data.stamp || "RINGKAS")}</span>
+        </div>
+        <div class="cf-rcp-dash-line"></div>
+        <div class="cf-rcp-mob-mid">
+          <div class="cf-rcp-mob-total">
+            <div>
+              <span class="cf-rcp-kicker">TOTAL PENGELUARAN</span>
+              <p class="cf-rcp-big">${formatSpacedRp(metrics.currTotal)}</p>
+            </div>
+            <span class="cf-rcp-pill ${pctClass}">${pctText}</span>
+          </div>
+          <div class="cf-rcp-dash-line is-soft"></div>
+          <div class="cf-rcp-juara">
+            <div class="cf-rcp-juara-badge">
+              <div class="cf-rcp-juara-ico"><span class="material-symbols-outlined" aria-hidden="true">${j.icon}</span></div>
+              <span class="cf-rcp-juara-medal" title="Juara 1 Boros"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span></span>
+            </div>
+            <div class="cf-rcp-juara-body">
+              <div class="cf-rcp-juara-top">
+                <div class="cf-rcp-juara-name-row">
+                  <span class="cf-rcp-kicker">JUARA BOROS</span>
+                  <span class="cf-rcp-juara-name">${escapeHtml(j.name)}</span>
+                </div>
+                <span class="cf-rcp-juara-delta">${jDeltaText}</span>
+              </div>
+              <div class="cf-rcp-bars">
+                <div class="cf-rcp-bar-row"><span>${escapeHtml(metrics.monthShort)}</span><div class="cf-rcp-bar-track"><div class="cf-rcp-bar-fill is-curr" style="width:${jCurrW}%;"></div></div></div>
+                ${metrics.hasPrev ? `<div class="cf-rcp-bar-row"><span>${escapeHtml(metrics.prevMonthShort)}</span><div class="cf-rcp-bar-track"><div class="cf-rcp-bar-fill is-prev" style="width:${jPrevW}%;"></div></div></div>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cf-rcp-dash-line"></div>
+        <div class="cf-rcp-mob-foot">
+          <div class="cf-rcp-quote-box">
+            <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+            <p>${escapeHtml(quoteText)}</p>
+          </div>
+          <a href="#/insight" class="cf-rcp-link-btn" data-ai-stat-link="1">
+            <span>Lihat struk lengkap</span>
+            <span aria-hidden="true">→</span>
+          </a>
+        </div>`;
+    }
+
+    return `
+      <div class="cf-rcp-head">
+        <div class="cf-rcp-title-wrap">
+          <span class="material-symbols-outlined cf-rcp-icon" aria-hidden="true">receipt_long</span>
+          <span class="cf-rcp-label">Struk Bulan ${escapeHtml(metrics.monthName)}</span>
+          <span class="cf-rcp-sub">· AI RINGKAS</span>
+        </div>
+        <span class="cf-rcp-stamp ${stampTone}">${escapeHtml(data.stamp || "RINGKAS")}</span>
+      </div>
+      <div class="cf-rcp-dash-line"></div>
+      <div class="cf-rcp-desk-mid">
+        <div class="cf-rcp-desk-total">
+          <span class="cf-rcp-kicker">TOTAL PENGELUARAN</span>
+          <p class="cf-rcp-big">${formatSpacedRp(metrics.currTotal)}</p>
+          <span class="cf-rcp-pill ${pctClass}">${pctText}</span>
+        </div>
+        <div class="cf-rcp-desk-juara">
+          <div class="cf-rcp-juara">
+            <div class="cf-rcp-juara-badge">
+              <div class="cf-rcp-juara-ico"><span class="material-symbols-outlined" aria-hidden="true">${j.icon}</span></div>
+              <span class="cf-rcp-juara-medal" title="Juara 1 Boros"><span class="material-symbols-outlined" aria-hidden="true">workspace_premium</span></span>
+            </div>
+            <div class="cf-rcp-juara-body">
+              <div class="cf-rcp-juara-top">
+                <span class="cf-rcp-kicker">JUARA BOROS</span>
+                <span class="cf-rcp-juara-delta">${jDeltaText}</span>
+              </div>
+              <span class="cf-rcp-juara-name">${escapeHtml(j.name)}</span>
+              <div class="cf-rcp-bars">
+                <div class="cf-rcp-bar-row"><span>${escapeHtml(metrics.monthShort)}</span><div class="cf-rcp-bar-track"><div class="cf-rcp-bar-fill is-curr" style="width:${jCurrW}%;"></div></div></div>
+                ${metrics.hasPrev ? `<div class="cf-rcp-bar-row"><span>${escapeHtml(metrics.prevMonthShort)}</span><div class="cf-rcp-bar-track"><div class="cf-rcp-bar-fill is-prev" style="width:${jPrevW}%;"></div></div></div>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="cf-rcp-desk-trend">${metrics.trendSvgHtml}</div>
+      </div>
+      <div class="cf-rcp-dash-line"></div>
+      <div class="cf-rcp-desk-foot">
+        <div class="cf-rcp-quote-pill">
+          <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+          <p>${escapeHtml(quoteText)}</p>
+        </div>
+        <a href="#/insight" class="cf-rcp-link-inline" data-ai-stat-link="1">
+          <span>Lihat struk lengkap</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>`;
+  }
+
+  function renderStatistikHtml({ metrics, ai, updatedAt, loading }) {
+    const data = ai || fallbackAi(metrics);
+    const stampTone = data.stampTone === "sage" ? "is-sage" : "is-accent";
+    const diffUp = metrics.diffAmount >= 0;
+    const diffBadgeText = metrics.hasPrev
+      ? `${diffUp ? "+" : "-"}${formatSpacedRp(Math.abs(metrics.diffAmount))} (${diffUp ? "▲" : "▼"} ${Math.abs(metrics.diffPct || 0)}%)`
+      : "Belum ada pembanding";
+
+    const shiftsHtml = metrics.topShifts.map((s) => {
+      const up = s.delta >= 0;
+      const prevW = ((s.prev / metrics.maxShiftBar) * 100).toFixed(1);
+      const currW = ((s.curr / metrics.maxShiftBar) * 100).toFixed(1);
+      return `
+        <div class="cf-rcp-shift-item">
+          <div class="cf-rcp-shift-head">
+            <div class="cf-rcp-shift-name">
+              <span class="material-symbols-outlined ${up ? "is-up" : "is-down"}" aria-hidden="true">${s.icon}</span>
+              <span>${escapeHtml(s.name)}</span>
+            </div>
+            <span class="cf-rcp-shift-pill ${up ? "is-up" : "is-down"}">${up ? "▲ +" : "▼ -"}${formatSpacedRp(Math.abs(s.delta))}</span>
+          </div>
+          <div class="cf-rcp-shift-bars">
+            <div class="cf-rcp-shift-bar-row">
+              <span class="cf-rcp-bar-lbl">${escapeHtml(metrics.prevMonthShort)}</span>
+              <div class="cf-rcp-bar-track-lg"><div class="cf-rcp-bar-fill is-prev" style="width:${prevW}%;"></div></div>
+              <span class="cf-rcp-bar-val">${compactRp(s.prev)}</span>
+            </div>
+            <div class="cf-rcp-shift-bar-row">
+              <span class="cf-rcp-bar-lbl is-bold">${escapeHtml(metrics.monthShort)}</span>
+              <div class="cf-rcp-bar-track-lg"><div class="cf-rcp-bar-fill ${up ? "is-up" : "is-down"}" style="width:${currW}%;"></div></div>
+              <span class="cf-rcp-bar-val is-bold">${compactRp(s.curr)}</span>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+
+    const allowedIcons = new Set(["restaurant", "savings", "shopping_bag", "directions_car", "receipt_long"]);
+    const allowedTones = new Set(["blush", "sage", "lavender"]);
+    const stepsList = Array.isArray(data.actionSteps) && data.actionSteps.length > 0
+      ? data.actionSteps.slice(0, 3)
+      : fallbackAi(metrics).actionSteps;
+    const stepsHtml = stepsList.map((st, idx) => {
+      const ico = allowedIcons.has(st?.icon) ? st.icon : ["restaurant", "savings", "shopping_bag"][idx % 3];
+      const tone = allowedTones.has(st?.tone) ? st.tone : ["blush", "sage", "lavender"][idx % 3];
+      return `
+        <li class="cf-rcp-step-item">
+          <span class="cf-rcp-step-ico is-${tone}"><span class="material-symbols-outlined" aria-hidden="true">${ico}</span></span>
+          <span class="cf-rcp-step-text">${escapeHtml(st?.text || "")}</span>
+        </li>`;
+    }).join("");
+
+    return `
+      <div class="cf-rcp-stat-head">
+        <div class="cf-rcp-stat-title-box">
+          <div class="cf-rcp-stat-eyebrow">
+            <span class="is-accent">STRUK EVALUASI</span>
+            <span>·</span>
+            <span>${escapeHtml(metrics.monthName.toUpperCase())} ${metrics.year}</span>
+          </div>
+          <h2 id="ai-main-title" class="cf-rcp-stat-headline">
+            ${loading ? "Menyiapkan evaluasi AI..." : `${escapeHtml(data.headlineBefore || "")}<em class="is-em">${escapeHtml(data.headlineEm || "")}</em>${escapeHtml(data.headlineAfter || "")}`}
+          </h2>
+        </div>
+        <div class="cf-rcp-stat-status">
+          <div class="cf-rcp-stat-diff">
+            <span class="cf-rcp-kicker">SELISIH VS ${escapeHtml(metrics.prevMonthShortUp)}</span>
+            <span class="cf-rcp-stat-diff-val ${diffUp ? "is-up" : "is-down"}">${diffBadgeText}</span>
+          </div>
+          <span class="cf-rcp-stamp ${stampTone}">${escapeHtml(data.stamp || "RINGKAS")}</span>
+        </div>
+      </div>
+      <div class="cf-rcp-dash-line"></div>
+      ${metrics.hasPrev ? `
+        <div class="cf-rcp-stat-grid">
+          <div class="cf-rcp-stat-left">
+            <div class="cf-rcp-stat-subhead">
+              <h3>PERGESERAN POS TERBESAR (${escapeHtml(metrics.prevMonthShortUp)} → ${escapeHtml(metrics.monthShort.toUpperCase())})</h3>
+              <div class="cf-rcp-stat-legend">
+                <span><i class="is-prev"></i>${escapeHtml(metrics.prevMonthShort)}</span>
+                <span><i class="is-up"></i>Naik</span>
+                <span><i class="is-down"></i>Turun</span>
+              </div>
+            </div>
+            <div class="cf-rcp-shifts">${shiftsHtml || `<p style="font-size:13px;color:var(--cf-muted);margin:8px 0;">Belum ada perubahan kategori.</p>`}</div>
+          </div>
+          <div class="cf-rcp-stat-right">
+            <div class="cf-rcp-note-box">
+              <span class="cf-rcp-note-kicker is-accent">CATATAN EVALUASI</span>
+              <p class="cf-rcp-note-text">${escapeHtml(loading ? "Menganalisis pola transaksi bulan ini..." : (data.evaluationNote || ""))}</p>
+            </div>
+            <div class="cf-rcp-dash-line"></div>
+            <div class="cf-rcp-steps-box">
+              <span class="cf-rcp-note-kicker is-sage">SARAN LANGKAH</span>
+              <ul class="cf-rcp-steps">${stepsHtml}</ul>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div class="cf-rcp-stat-grid is-empty">
+          <div class="cf-rcp-stat-left">
+            <h3 class="cf-rcp-empty-title">Belum ada pembanding bulan lalu</h3>
+            <p class="cf-rcp-note-text is-muted">Catatan ${escapeHtml(metrics.prevMonthName)} masih kosong. Grafik perbandingan per kategori akan muncul otomatis setelah ada dua bulan transaksi.</p>
+          </div>
+          <div class="cf-rcp-stat-right">
+            <span class="cf-rcp-note-kicker is-sage">SARAN LANGKAH</span>
+            <ul class="cf-rcp-steps">${stepsHtml}</ul>
+          </div>
+        </div>
+      `}
+      <div class="cf-rcp-dash-line"></div>
+      <div class="cf-rcp-stat-foot">
+        <span class="cf-rcp-printed">
+          <span>Dicetak ${formatTimestamp(updatedAt || Date.now())}</span>
+          <span aria-hidden="true">·</span>
+          <span>Auto tiap minggu</span>
+        </span>
+        ${metrics.currCount > 0 ? `<button type="button" id="ai-refresh-btn" class="cf-rcp-refresh-btn" ${loading ? "disabled" : ""}>
+          <span class="material-symbols-outlined ${loading ? "is-spin" : ""}" aria-hidden="true">refresh</span>
+          <span>${loading ? "Memperbarui..." : "Perbarui analisis"}</span>
+        </button>` : ""}
+      </div>`;
+  }
+
+  return {
+    getWeekKey,
+    computeMetrics,
+    loadAnalysis,
+    renderDashboardHtml,
+    renderStatistikHtml,
+  };
+})();
+window.AIStats = AIStats;

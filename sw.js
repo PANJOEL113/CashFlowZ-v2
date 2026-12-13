@@ -1,6 +1,6 @@
-const CACHE_NAME = "cashflowz-v134";
+const CACHE_NAME = "cashflowz-v139";
 const DYNAMIC_CACHE = "cashflowz-dynamic-v2";
-const ASSET_VER = "96";
+const ASSET_VER = "101";
 
 const JS_ASSETS = [
   `/js/storage.js?v=58`,
@@ -48,7 +48,7 @@ const STATIC_ASSETS = [
   `/firebase/firebase-config.js?v=88`,
   `/firebase/auth.js?v=88`,
   `/firebase/firestore.js?v=88`,
-  `/firebase/ai.js?v=88`,
+  `/firebase/ai.js?v=91`,
   "/asset/logo/mark.png",
   "/asset/logo/wordmark.png",
   "/asset/logo/wordmark-564.webp",

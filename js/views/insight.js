@@ -638,7 +638,10 @@ const InsightView = (function () {
             <text x="812" y="132" font-size="11" fill="#666158" font-family="Fira Code">HARI INI</text>
           </svg>
         </div>
-      </section>`;
+      </section>
+
+      <!-- Row 5: Kartu Struk Evaluasi Bulanan -->
+      <section id="ai-statistik-card" class="cf-receipt-card is-stat"></section>`;
 
     // Interactive drilldowns (matching mobile sheet style)
     function showCatModal(catObj) {
@@ -824,6 +827,34 @@ const InsightView = (function () {
         renderDesktopSections();
       });
     });
+
+    renderAiStatistikCard(y, m);
+  }
+
+  function renderAiStatistikCard(y, m) {
+    const el = document.getElementById("ai-statistik-card");
+    if (!el || typeof AIStats === "undefined") return;
+    const metrics = AIStats.computeMetrics(y, m, cache.tx || [], cache.categories || []);
+    const username = cache.username;
+    const runLoad = (force) => {
+      el.innerHTML = AIStats.renderStatistikHtml({ metrics, ai: null, updatedAt: null, loading: metrics.currCount > 0 });
+      if (metrics.currCount === 0) return;
+      AIStats.loadAnalysis({ year: y, month: m, metrics, username, force }).then((res) => {
+        const currEl = document.getElementById("ai-statistik-card");
+        if (!currEl) return;
+        currEl.innerHTML = AIStats.renderStatistikHtml({ metrics, ai: res.ai, updatedAt: res.updatedAt, loading: false });
+        const btn = currEl.querySelector("#ai-refresh-btn");
+        if (btn) btn.addEventListener("click", () => runLoad(true));
+      });
+    };
+    runLoad(false);
+    if (window._cfScrollToAiStat) {
+      window._cfScrollToAiStat = false;
+      setTimeout(() => {
+        const target = document.getElementById("ai-statistik-card");
+        if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 80);
+    }
   }
 
   function load(username) {
@@ -1903,6 +1934,9 @@ const InsightView = (function () {
           <button type="button" data-nw-range="1T" class="cfm-nw-btn ${mState.nwRange === "1T" ? "is-active" : ""}">1T</button>
         </div>
       </section>
+
+      <!-- Kartu Struk Evaluasi Bulanan -->
+      <section id="ai-statistik-card" class="cf-receipt-card is-stat is-stat-mobile"></section>
     `;
 
     // Wire interactive handlers
@@ -2089,6 +2123,8 @@ const InsightView = (function () {
         renderMobileSections();
       });
     });
+
+    renderAiStatistikCard(y, m);
   }
 
   return { render };

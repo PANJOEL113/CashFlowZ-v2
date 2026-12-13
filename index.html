@@ -33,18 +33,18 @@
   var l = document.createElement('link');
   l.rel = 'preload';
   l.as = 'script';
-  l.href = (map[h] || map.dashboard) + '?v=96';
+  l.href = (map[h] || map.dashboard) + '?v=101';
   document.head.appendChild(l);
 })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,search,sell,settings,stop,storefront,swap_horiz,upload_file&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,directions_car,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,refresh,restaurant,savings,search,sell,settings,shopping_bag,stop,storefront,swap_horiz,upload_file,workspace_premium&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/base.css?v=58">
 <link rel="stylesheet" href="css/layout.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/views.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/components.css?v=95" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/components.css?v=101" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/responsive.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/dashboard-doodle.css?v=58" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="css/doodle-unify.css?v=58" media="print" onload="this.media='all'">
@@ -52,7 +52,7 @@
 <link rel="stylesheet" href="css/desktop-redesign.css?v=13">
 <noscript>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,search,sell,settings,stop,storefront,swap_horiz,upload_file&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,directions_car,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,refresh,restaurant,savings,search,sell,settings,shopping_bag,stop,storefront,swap_horiz,upload_file,workspace_premium&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/layout.css?v=54">
   <link rel="stylesheet" href="css/views.css?v=54">
   <link rel="stylesheet" href="css/components.css?v=54">
@@ -190,10 +190,10 @@
 <script type="module" src="firebase/firebase-config.js?v=88"></script>
 <script type="module" src="firebase/auth.js?v=88"></script>
 <script type="module" src="firebase/firestore.js?v=88"></script>
-<script type="module" src="firebase/ai.js?v=88"></script>
+<script type="module" src="firebase/ai.js?v=91"></script>
 <!-- Core: data -->
 <script src="js/storage.js?v=58"></script>
-<script src="js/utils.js?v=96"></script>
+<script src="js/utils.js?v=101"></script>
 <script src="js/charts.js?v=58"></script>
 <!-- UI components -->
 <script src="js/components/loading-screen.js?v=58"></script>
@@ -209,7 +209,7 @@
 <script src="js/auth.js?v=58"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=134').then((reg) => {
+  navigator.serviceWorker.register('/sw.js?v=139').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       newWorker.addEventListener('statechange', () => {

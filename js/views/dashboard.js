@@ -180,9 +180,12 @@ const DashboardView = (function () {
       const net = income - expense;
       const burnPct = income > 0 ? Math.round((expense / income) * 100) : (expense > 0 ? 100 : 0);
 
-      document.getElementById("cfdExpenseTotal").textContent = formatRupiahSpaced(expense);
-      document.getElementById("cfdIncomeTotal").textContent = formatRupiahSpaced(income);
-      document.getElementById("cfdNetTotal").textContent = (net > 0 ? "+" : "") + formatRupiahSpaced(net);
+      const roll = typeof animateRollingRupiah === "function"
+        ? animateRollingRupiah
+        : (el, v, f) => { if (el) el.textContent = f(v); };
+      roll(document.getElementById("cfdExpenseTotal"), expense, formatRupiahSpaced);
+      roll(document.getElementById("cfdIncomeTotal"), income, formatRupiahSpaced);
+      roll(document.getElementById("cfdNetTotal"), net, (v) => (v > 0 ? "+" : "") + formatRupiahSpaced(v));
 
       const burnPill = document.getElementById("cfdBurnPill");
       if (burnPill) {
@@ -210,9 +213,9 @@ const DashboardView = (function () {
       }
 
       const wealth = DataStore.computeTotalWealth(txList, accList, savList);
-      document.getElementById("cfdBalanceTotal").textContent = formatRupiahSpaced(wealth.dompet);
+      roll(document.getElementById("cfdBalanceTotal"), wealth.dompet, formatRupiahSpaced);
       document.getElementById("cfdSavingsTotal").textContent = formatRupiahSpaced(wealth.tabungan);
-      document.getElementById("cfdWalletTotal").textContent = formatRupiahSpaced(wealth.dompet);
+      roll(document.getElementById("cfdWalletTotal"), wealth.dompet, formatRupiahSpaced);
       document.getElementById("cfdWalletCount").textContent = `${accList.length} AKUN AKTIF`;
 
       const walletListEl = document.getElementById("cfdWalletList");
@@ -274,7 +277,7 @@ const DashboardView = (function () {
                   <span class="cfd-wish-amt">${formatRupiahSpaced(saved)}</span>
                 </div>
                 <div class="cfd-progress-track">
-                  <div class="cfd-progress-fill ${isFlexible ? "" : "is-orange"}" style="width:${pct}%;"></div>
+                  <div class="cfd-progress-fill ${isFlexible ? "" : "is-orange"}" style="transform:scaleX(${(pct / 100).toFixed(3)});"></div>
                 </div>
                 <span class="cfd-mono-xs" style="color:${isFlexible ? "var(--cf-sage-ink)" : "var(--cf-muted)"};">${statusText}</span>
               </div>`;
@@ -1126,45 +1129,29 @@ const DashboardView = (function () {
       }
 
       const chips = Array.from(walletStack.querySelectorAll(".cfm-wallet-chip"));
-      const firstCardH = walletCard.getBoundingClientRect().height;
       const firstRects = chips.map((c) => c.getBoundingClientRect());
 
-      walletCard.style.height = "";
       walletStack.classList.remove("is-revealed");
       walletStack.classList.toggle("is-expanded", next);
 
-      const lastCardH = walletCard.getBoundingClientRect().height;
       const lastRects = chips.map((c) => c.getBoundingClientRect());
-
-      walletCard.style.transition = "none";
-      walletCard.style.height = `${firstCardH}px`;
-      walletCard.style.overflow = "hidden";
 
       chips.forEach((chip, i) => {
         const dx = firstRects[i].left - lastRects[i].left;
         const dy = firstRects[i].top - lastRects[i].top;
         chip.style.transition = "none";
-        chip.style.transform = `translate(${dx}px, ${dy}px)`;
+        chip.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
       });
-      void walletCard.offsetHeight;
+      void walletStack.offsetHeight;
 
       requestAnimationFrame(() => {
-        walletCard.style.transition = "height 300ms cubic-bezier(0.22, 1, 0.36, 1)";
-        walletCard.style.height = `${lastCardH}px`;
-
         chips.forEach((chip, i) => {
           const delay = next ? i * 16 : (chips.length - 1 - i) * 10;
-          chip.style.transition = `transform 300ms cubic-bezier(0.22, 1, 0.36, 1) ${delay}ms`;
+          chip.style.transition = `transform var(--cf-dur-in, 250ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1)) ${delay}ms`;
           chip.style.transform = "";
         });
         if (next) walletStack.classList.add("is-revealed");
-
-        _walletAnimTimer = setTimeout(() => {
-          walletCard.style.height = "";
-          walletCard.style.overflow = "";
-          walletCard.style.transition = "";
-          _walletAnimTimer = null;
-        }, 360);
+        _walletAnimTimer = setTimeout(() => { _walletAnimTimer = null; }, 320);
       });
     }
     if (walletToggle) walletToggle.addEventListener("click", () => setWalletExpanded(!state.walletExpanded));
@@ -1207,9 +1194,12 @@ const DashboardView = (function () {
       const net = income - expense;
       const burnPct = income > 0 ? Math.round((expense / income) * 100) : (expense > 0 ? 100 : 0);
 
-      document.getElementById("cfmExpenseTotal").textContent = formatRupiahSpaced(expense);
-      document.getElementById("cfmIncomeTotal").textContent = formatRupiahSpaced(income);
-      document.getElementById("cfmNetTotal").textContent = (net > 0 ? "+" : "") + formatRupiahSpaced(net);
+      const rollMob = typeof animateRollingRupiah === "function"
+        ? animateRollingRupiah
+        : (el, v, f) => { if (el) el.textContent = f(v); };
+      rollMob(document.getElementById("cfmExpenseTotal"), expense, formatRupiahSpaced);
+      rollMob(document.getElementById("cfmIncomeTotal"), income, formatRupiahSpaced);
+      rollMob(document.getElementById("cfmNetTotal"), net, (v) => (v > 0 ? "+" : "") + formatRupiahSpaced(v));
 
       const burnPill = document.getElementById("cfmBurnPill");
       if (burnPill) {
@@ -1236,7 +1226,7 @@ const DashboardView = (function () {
 
       // Wallets
       const wealth = DataStore.computeTotalWealth(txList, accList, savList);
-      document.getElementById("cfmWalletTotal").textContent = formatRupiahSpaced(wealth.dompet);
+      rollMob(document.getElementById("cfmWalletTotal"), wealth.dompet, formatRupiahSpaced);
       document.getElementById("cfmSaldoDompet").textContent = formatRupiahSpaced(wealth.dompet);
       document.getElementById("cfmSaldoTabungan").textContent = formatRupiahSpaced(wealth.tabungan);
 
@@ -1297,7 +1287,7 @@ const DashboardView = (function () {
                 <span class="cfm-wish-amt">${formatRupiahSpaced(saved)}</span>
               </div>
               <div class="cfm-progress-track">
-                <div class="cfm-progress-fill ${isFlexible ? "" : "is-orange"}" style="width:${pct}%;"></div>
+                <div class="cfm-progress-fill ${isFlexible ? "" : "is-orange"}" style="transform:scaleX(${(pct / 100).toFixed(3)});"></div>
               </div>
               <span class="cfm-mono-xs" style="color:${isFlexible ? "var(--cf-sage-ink)" : "var(--cf-muted)"};">${statusText}</span>
             </div>`;

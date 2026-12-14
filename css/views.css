@@ -89,6 +89,15 @@
   from { opacity: 0; transform: translateY(24px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+@media (max-width: 900px) {
+  .auth-card {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-card { animation: none; }
+}
 
 .login-head { text-align: center; margin-bottom: 12px; }
 
@@ -219,7 +228,7 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: all var(--t-fast);
+  transition: background-color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
 }
 .checkbox-label input:checked + .checkbox-visual {
   background: var(--gradient-primary);
@@ -246,7 +255,7 @@
   font-weight: 700;
   line-height: 1.3;
   text-decoration: none;
-  transition: all var(--t-fast);
+  transition: color var(--t-fast), opacity var(--t-fast);
 }
 .btn-forgot-password:hover { color: var(--brand-700); }
 
@@ -367,7 +376,7 @@
   border: 1px solid var(--surface-border);
   background: var(--surface);
   color: var(--text-primary);
-  transition: all var(--t-fast);
+  transition: border-color var(--t-fast), color var(--t-fast), background-color var(--t-fast);
 }
 .pm-photo-actions button:hover { border-color: var(--brand-300); color: var(--brand-700); }
 
@@ -465,13 +474,13 @@
 .dsc-hr { height: 1px; background: var(--surface-border); margin: 5px 0; }
 .dsc-io-label { font-size: 11.5px; font-weight: 700; color: var(--text-muted); }
 .dsc-io-value { font-size: 21px; font-weight: 800; color: var(--text-primary); font-family: var(--font-mono); }
-.dsc-io-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+.dsc-io-sub { font-size: 11px; color: var(--text-muted); margin-top: 1px; }
 
 .icon-btn {
   width: 38px; height: 38px; border-radius: 14px;
   background: var(--surface-solid); border: 1.5px solid var(--surface-border);
   display: flex; align-items: center; justify-content: center;
-  color: var(--text-secondary); transition: all var(--t-fast); flex-shrink: 0;
+  color: var(--text-secondary); transition: color var(--t-fast), border-color var(--t-fast), background-color var(--t-fast), transform var(--t-fast); flex-shrink: 0;
 }
 .icon-btn:hover { color: var(--brand-700); border-color: var(--brand-300); background: var(--brand-100); transform: translateY(-1px); }
 .icon-btn svg { width: 17px; height: 17px; }
@@ -495,7 +504,7 @@
   padding: 8px 16px; border-radius: var(--radius-pill);
   font-size: 11.5px; font-weight: 700; color: var(--text-secondary);
   border: 1.5px solid var(--surface-border); background: var(--surface-solid);
-  transition: all var(--t-fast);
+  transition: color var(--t-fast), border-color var(--t-fast), background-color var(--t-fast), transform var(--t-fast);
 }
 .filter-pill:hover { color: var(--brand-700); border-color: var(--brand-300); transform: translateY(-1px); }
 .filter-pill.active {
@@ -513,7 +522,7 @@
 .type-switch button {
   flex: 1; padding: 9px 8px; border-radius: var(--radius-pill);
   font-size: 12px; font-weight: 700; color: var(--text-secondary);
-  transition: all var(--t-fast);
+  transition: color var(--t-fast), background-color var(--t-fast), box-shadow var(--t-fast);
 }
 .type-switch button:hover { color: var(--brand-700); }
 .type-switch button.active {
@@ -529,7 +538,7 @@
   padding: 8px 12px 8px 13px; border-radius: var(--radius-pill);
   border: 1.5px solid var(--surface-border); background: var(--surface-solid);
   font-size: 11px; font-weight: 700; color: var(--text-secondary);
-  transition: all var(--t-fast);
+  transition: border-color var(--t-fast), color var(--t-fast), transform var(--t-fast);
 }
 .period-trigger:hover { border-color: var(--brand-300); color: var(--brand-700); transform: translateY(-1px); }
 .period-trigger svg.chev { width: 13px; height: 13px; transition: transform var(--t-fast); }
@@ -555,7 +564,7 @@
 .period-opt.active { background: var(--brand-100); color: var(--brand-700); font-weight: 800; }
 .period-opt svg { width: 13px; height: 13px; color: var(--brand-700); }
 .period-custom-row { padding: 10px 8px 6px; display: grid; gap: 8px; border-top: 1px solid var(--surface-border); margin-top: 6px; }
-.period-custom-row label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+.period-custom-row label { font-size: 11px; font-weight: 700; color: var(--text-muted); }
 .period-custom-row input { width: 100%; padding: 8px 10px; border-radius: var(--radius-sm); border: 1.5px solid var(--surface-border); background: var(--bg); font-size: 12px; color: var(--text-primary); }
 .period-apply { margin-top: 8px; width: 100%; }
 
@@ -661,7 +670,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  transition: all var(--t-fast);
+  transition: opacity var(--t-fast), background-color var(--t-fast), color var(--t-fast);
   flex-shrink: 0;
   opacity: 0;
 }
@@ -772,7 +781,7 @@
 .txdz .search-box input::placeholder { color: var(--dz-ink-40); }
 .txdz-kbd {
   font-family: var(--dz-font);
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   background: var(--dz-paper);
   border: 1.5px solid var(--dz-ink);
@@ -803,7 +812,7 @@
 .txdz .filter-pill b {
   display: inline-flex;
   align-items: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1;
   padding: 3px 6px;
@@ -1026,7 +1035,7 @@
      memaksa grid track melebar. */
   .txdz .form-row .form-group { min-width: 0; }
   .txdz .form-group label {
-    font-size: 10.5px;
+    font-size: 11px;
     letter-spacing: .04em;
     text-transform: uppercase;
     margin-bottom: 4px;
@@ -1052,14 +1061,14 @@
   .txdz .tx-cat-icon.income { background: var(--dz-paper); }
   .txdz .tx-row.income .tx-meta { color: var(--dz-emerald-deep); }
   .txdz .tx-info .tx-title { font-size: 12px; font-weight: 800; }
-  .txdz .tx-info .tx-meta { font-size: 10px; margin-top: 1px; }
+  .txdz .tx-info .tx-meta { font-size: 11px; margin-top: 1px; }
   .txdz .tx-amount { font-size: 12px; font-family: var(--dz-font); letter-spacing: -0.01em; }
 
   /* ---- Date divider ---- */
   .txdz-date { padding: 10px 0 5px; gap: 8px; }
   .txdz-date-stamp { font-size: 11.5px; padding: 3px 10px; gap: 5px; }
   .txdz-date-stamp svg { width: 13px; height: 13px; }
-  .txdz-date-stamp em { font-size: 10.5px; }
+  .txdz-date-stamp em { font-size: 11px; }
 
   /* ---- Pagination: info di atas, tombol di tengah ---- */
   .txdz .pagination {
@@ -1084,11 +1093,11 @@
 
 @media (max-width: 400px) {
   .txdz .topbar-title h1 { font-size: 17px; }
-  .txdz .period-trigger { padding: 5px 9px; font-size: 10px; }
+  .txdz .period-trigger { padding: 5px 9px; font-size: 11px; }
   .txdz .period-trigger svg.cal { display: none; }
   .txdz .filter-pill { padding: 6px 10px; }
   .txdz .form-row { gap: 6px; }
-  .txdz .form-group label { font-size: 10px; }
+  .txdz .form-group label { font-size: 11px; }
   .txdz select.form-control { padding: 7px 20px 7px 8px; font-size: 11px; }
   .txdz .tx-row { padding: 7px 6px; gap: 9px; }
   .txdz .tx-amount { font-size: 11.5px; }
@@ -1274,7 +1283,7 @@
   border: 1.5px solid var(--dz-ink);
   border-radius: 999px;
   padding: 1px 9px;
-  font-size: 10.5px;
+  font-size: 11px;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1310,10 +1319,10 @@
   text-align: center;
   pointer-events: none;
 }
-.inz-donut-center span { font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: var(--dz-ink-60); }
+.inz-donut-center span { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--dz-ink-60); }
 .inz-donut-center strong { font-size: 15px; font-weight: 800; color: var(--dz-ink); }
 .inz-donut-center b {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   color: var(--dz-emerald-deep);
   background: var(--dz-green);
@@ -1328,7 +1337,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--dz-ink-75);
   background: var(--dz-row-bg);
@@ -1350,7 +1359,7 @@
 .inz-memo p { font-family: var(--dz-hand); font-size: 14.5px; line-height: 1.4; color: var(--dz-ink-75); margin-top: 2px; }
 .inz-stamp {
   display: inline-block;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1621,7 +1630,7 @@
 }
 .prf-stat span {
   display: block;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;

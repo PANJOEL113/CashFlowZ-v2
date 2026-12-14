@@ -753,7 +753,7 @@ input[type="checkbox"] { accent-color: var(--dz-emerald); }
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--dz-ink-60);
   margin-top: 2px;
@@ -827,7 +827,7 @@ html, body { overscroll-behavior: none; }
 .bn-item:hover { color: var(--dz-ink); }
 .bn-item .bn-label {
   font-family: var(--dz-font);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -894,7 +894,7 @@ html, body { overscroll-behavior: none; }
   .bottom-nav { left: 10px; right: 10px; min-height: 62px; }
   .bn-fab { width: 50px; height: 50px; top: -22px; }
   .bn-item { padding: 5px 6px; }
-  .bn-item .bn-label { font-size: 9px; }
+  .bn-item .bn-label { font-size: 11px; }
 }
 .filter-pill.active {
   background: var(--dz-emerald);
@@ -1006,7 +1006,7 @@ html, body { overscroll-behavior: none; }
   to { opacity: 1; transform: none; }
 }
 .batch-rownum {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1078,7 +1078,7 @@ html, body { overscroll-behavior: none; }
 }
 .batch-add:active { transform: scale(0.99); }
 .batch-add svg { width: 15px; height: 15px; }
-.batch-count { margin-left: 6px; font-size: 10.5px; }
+.batch-count { margin-left: 6px; font-size: 11px; }
 .batch-err {
   margin-top: 8px;
   background: var(--dz-coral);

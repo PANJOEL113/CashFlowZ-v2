@@ -92,7 +92,7 @@ async function renderRoute() {
       _exitTimer = null;
       if (seq !== _navSeq) return;
       doRender(root, path, params, true, dir);
-    }, 110);
+    }, 150);
   } else {
     doRender(root, path, params, isNav, dir);
   }
@@ -104,8 +104,8 @@ function doRender(root, path, params, hasAnim, dir) {
   root.classList.remove("view-root");
   if (hasAnim) {
     root.dataset.navDir = dir || "fade";
-    if (window.innerWidth <= 900 && window.scrollY > 0) {
-      window.scrollTo(0, 0);
+    if (window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: "auto" });
     }
     requestAnimationFrame(() => {
       root.classList.add("view-root");

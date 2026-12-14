@@ -14,6 +14,11 @@ function ensureChartJs() {
   return _chartJsPromise;
 }
 function trackChart(c) { activeCharts.push(c); return c; }
+
+function chartAnimOpts() {
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return { duration: reduced ? 0 : 250, easing: "easeOutQuart" };
+}
 function destroyActiveCharts() { activeCharts.forEach((c) => { try { if (c && typeof c.destroy === 'function') c.destroy(); } catch (e) { console.error('[Chart] destroy error:', e); } }); activeCharts = []; }
 function isDarkTheme() { return document.documentElement.getAttribute("data-theme") === "dark"; }
 function chartPalette(n) {

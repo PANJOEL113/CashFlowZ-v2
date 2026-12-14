@@ -453,7 +453,7 @@ const InsightView = (function () {
                 ${calloutLinesHtml}
               </svg>
               <div class="cfe-donut-center">
-                <span style="font-size:10px;font-weight:500;color:var(--cf-muted);">${heroPrimaryLabel}</span>
+                <span style="font-size:11px;font-weight:500;color:var(--cf-muted);">${heroPrimaryLabel}</span>
                 <span style="font-family:var(--cf-font-display);font-size:16px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;line-height:1.2;margin-top:2px;">${formatRupiahSpaced(totalCatAmt)}</span>
               </div>
               ${calloutBtnsHtml}
@@ -558,7 +558,7 @@ const InsightView = (function () {
                 <span class="cfd-mono-label" style="display:block;font-weight:600;">${monthName} ${y}</span>
                 <h2 class="cfe-card-title">Aktivitas per <em>hari</em></h2>
               </div>
-              <div style="display:flex;align-items:center;gap:6px;font-size:10px;color:var(--cf-muted);padding-top:4px;">
+              <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--cf-muted);padding-top:4px;">
                 <span>Sedikit</span>
                 <span style="width:10px;height:10px;border-radius:9999px;background:var(--cf-border);"></span>
                 <span style="width:10px;height:10px;border-radius:9999px;background:#F8D3BF;"></span>
@@ -569,7 +569,7 @@ const InsightView = (function () {
             </div>
 
             <div style="display:flex;flex-direction:column;gap:6px;">
-              <div class="cfe-cal-grid" style="font-size:10px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
+              <div class="cfe-cal-grid" style="font-size:11px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
                 <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
               </div>
               <div class="cfe-cal-grid">${calHtml}</div>
@@ -610,12 +610,12 @@ const InsightView = (function () {
           <div class="cfe-cmp-bars">
             <div class="cfe-cmp-col">
               <span style="font-size:12px;font-weight:600;color:var(--cf-muted);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(cmpPrev)}</span>
-              <div class="cfe-cmp-bar-prev" style="height:${prevBarH}px;"></div>
+              <div class="cfe-cmp-bar-prev cf-cmp-bar-grow" style="height:${prevBarH}px;"></div>
               <span style="font-size:12px;color:var(--cf-muted);padding-bottom:8px;">${prevMonthName} ${prevY}</span>
             </div>
             <div class="cfe-cmp-col">
               <span style="font-size:12px;font-weight:600;color:var(--cf-accent-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(cmpCurr)}</span>
-              <div class="cfe-cmp-bar-curr" style="height:${currBarH}px;"></div>
+              <div class="cfe-cmp-bar-curr cf-cmp-bar-grow" style="height:${currBarH}px;"></div>
               <span style="font-size:12px;font-weight:600;color:var(--cf-ink);padding-bottom:8px;">${monthName} ${y}</span>
             </div>
           </div>
@@ -834,6 +834,9 @@ const InsightView = (function () {
 
     function renderCalListRows(txRows) {
       if (!calListEl) return;
+      calListEl.classList.remove("cf-rcp-fade");
+      void calListEl.offsetWidth;
+      calListEl.classList.add("cf-rcp-fade");
       if (!txRows || txRows.length === 0) {
         calListEl.innerHTML = `<li style="color:var(--cf-muted);font-size:12px;">Tidak ada catatan keluar.</li>`;
         return;
@@ -1853,7 +1856,7 @@ const InsightView = (function () {
               ${calloutLinesHtml}
             </svg>
             <div class="cfm-inz-donut-center">
-              <span style="font-size:10px;color:var(--cf-muted);">${heroPrimaryLabel}</span>
+              <span style="font-size:11px;color:var(--cf-muted);">${heroPrimaryLabel}</span>
               <span style="font-family:var(--cf-font-display);font-size:14px;font-weight:600;color:var(--cf-ink);font-variant-numeric:tabular-nums;">${formatRupiahSpaced(totalCatAmt)}</span>
             </div>
             ${calloutBtnsHtml}
@@ -1973,11 +1976,11 @@ const InsightView = (function () {
           <p class="cfm-chart-sub">Pilih tanggal untuk melihat pengeluarannya.</p>
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;">
-          <div class="cfm-cal-grid" style="font-size:10px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
+          <div class="cfm-cal-grid" style="font-size:11px;font-weight:600;color:var(--cf-muted);text-transform:uppercase;">
             <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
           </div>
           <div class="cfm-cal-grid">${calHtml}</div>
-          <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-top:4px;font-size:10px;color:var(--cf-muted);">
+          <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px;padding-top:4px;font-size:11px;color:var(--cf-muted);">
             <span>Sedikit</span>
             <span style="width:10px;height:10px;border-radius:50%;background:var(--cf-border);"></span>
             <span style="width:10px;height:10px;border-radius:50%;background:var(--cf-accent-soft);"></span>

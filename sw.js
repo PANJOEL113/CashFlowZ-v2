@@ -1,13 +1,13 @@
-const CACHE_NAME = "cashflowz-v143";
+const CACHE_NAME = "cashflowz-v150";
 const DYNAMIC_CACHE = "cashflowz-dynamic-v2";
-const ASSET_VER = "105";
+const ASSET_VER = "112";
 
 const JS_ASSETS = [
   `/js/storage.js?v=58`,
   `/js/utils.js?v=${ASSET_VER}`,
-  `/js/charts.js?v=58`,
+  `/js/charts.js?v=${ASSET_VER}`,
   `/js/components/loading-screen.js?v=58`,
-  `/js/components/toast.js?v=58`,
+  `/js/components/toast.js?v=${ASSET_VER}`,
   `/js/components/modal.js?v=${ASSET_VER}`,
   `/js/components/period-filter.js?v=58`,
   `/js/components/sort-filter.js?v=58`,
@@ -19,9 +19,9 @@ const JS_ASSETS = [
   `/js/views/setting.js?v=${ASSET_VER}`,
   `/js/modals/transaction.js?v=${ASSET_VER}`,
   `/js/modals/ai-transaction.js?v=${ASSET_VER}`,
-  `/js/layout.js?v=89`,
-  `/js/router.js?v=89`,
-  `/js/auth.js?v=58`,
+  `/js/layout.js?v=${ASSET_VER}`,
+  `/js/router.js?v=${ASSET_VER}`,
+  `/js/auth.js?v=${ASSET_VER}`,
 ];
 
 const STATIC_ASSETS = [
@@ -43,8 +43,8 @@ const STATIC_ASSETS = [
   `/css/responsive.css?v=${ASSET_VER}`,
   `/css/dashboard-doodle.css?v=${ASSET_VER}`,
   `/css/doodle-unify.css?v=${ASSET_VER}`,
-  `/css/mobile-redesign.css?v=96`,
-  `/css/desktop-redesign.css?v=16`,
+  `/css/mobile-redesign.css?v=102`,
+  `/css/desktop-redesign.css?v=21`,
   `/firebase/firebase-config.js?v=88`,
   `/firebase/auth.js?v=88`,
   `/firebase/firestore.js?v=88`,

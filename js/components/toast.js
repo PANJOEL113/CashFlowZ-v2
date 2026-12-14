@@ -25,14 +25,14 @@ const Toast = (function () {
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
         el.classList.add("hide");
-        setTimeout(() => el.remove(), 240);
+        setTimeout(() => el.remove(), 150);
       });
     }
 
     const duration = type === 'error' ? 5000 : 3500;
     setTimeout(() => {
       el.classList.add("hide");
-      setTimeout(() => el.remove(), 240);
+      setTimeout(() => el.remove(), 150);
     }, duration);
   }
 

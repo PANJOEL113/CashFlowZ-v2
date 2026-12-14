@@ -134,15 +134,15 @@ const ProfileView = (function () {
         <div class="cfp-strip-right">
           <div class="cfp-strip-stats">
             <div class="cfp-strip-stat">
-              <p class="cfd-mono-xs" style="margin:0;font-size:9.5px;">CATATAN</p>
+              <p class="cfd-mono-xs" style="margin:0;font-size:11px;">CATATAN</p>
               <p class="cfp-strip-stat-val">${transactions.length}</p>
             </div>
             <div class="cfp-strip-stat">
-              <p class="cfd-mono-xs" style="margin:0;font-size:9.5px;">DOMPET</p>
+              <p class="cfd-mono-xs" style="margin:0;font-size:11px;">DOMPET</p>
               <p class="cfp-strip-stat-val">${accounts.length}</p>
             </div>
             <div class="cfp-strip-stat">
-              <p class="cfd-mono-xs" style="margin:0;font-size:9.5px;">TABUNGAN</p>
+              <p class="cfd-mono-xs" style="margin:0;font-size:11px;">TABUNGAN</p>
               <p class="cfp-strip-stat-val">${savings.length}</p>
             </div>
           </div>
@@ -162,7 +162,7 @@ const ProfileView = (function () {
             <div class="cfp-card-head">
               <div>
                 <h2 class="cfp-card-title">Kantong <em>Dompet.</em></h2>
-                <span class="cfd-mono-xs" style="font-size:9.5px;display:block;margin-top:3px;">${accounts.length} AKUN AKTIF</span>
+                <span class="cfd-mono-xs" style="font-size:11px;display:block;margin-top:3px;">${accounts.length} AKUN AKTIF</span>
               </div>
               <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
                 <span style="font-family:var(--cf-font-display);font-weight:600;font-size:18px;font-variant-numeric:tabular-nums;color:var(--cf-ink);">${formatRupiahSpaced(wealth.dompet)}</span>
@@ -179,7 +179,7 @@ const ProfileView = (function () {
             <div class="cfp-card-head" style="border-bottom:none;padding-bottom:0;">
               <div>
                 <h2 class="cfp-card-title">Wishlist <em>Tabungan.</em></h2>
-                <span class="cfd-mono-xs" style="font-size:9.5px;display:block;margin-top:3px;">${savings.length} CELENGAN AKTIF</span>
+                <span class="cfd-mono-xs" style="font-size:11px;display:block;margin-top:3px;">${savings.length} CELENGAN AKTIF</span>
               </div>
               <button type="button" data-action="savings" class="cfp-add-btn">
                 <span class="cfp-add-ico"><span class="material-symbols-outlined" style="font-size:13px;" aria-hidden="true">add</span></span>
@@ -196,7 +196,7 @@ const ProfileView = (function () {
             <div class="cfp-card-head">
               <div>
                 <h2 class="cfp-card-title">Daftar <em>Kategori.</em></h2>
-                <span class="cfd-mono-xs" style="font-size:9.5px;display:block;margin-top:3px;">${allCats.length} KATEGORI AKTIF</span>
+                <span class="cfd-mono-xs" style="font-size:11px;display:block;margin-top:3px;">${allCats.length} KATEGORI AKTIF</span>
               </div>
               <button type="button" data-action="manage-category" class="cfp-add-btn">
                 <span class="cfp-add-ico"><span class="material-symbols-outlined" style="font-size:13px;" aria-hidden="true">add</span></span>
@@ -208,7 +208,7 @@ const ProfileView = (function () {
 
           <button type="button" data-action="export" class="cfp-export-card">
             <div style="display:flex;flex-direction:column;gap:4px;min-width:0;z-index:2;padding-right:8px;">
-              <span class="cfd-mono-xs" style="font-size:9.5px;">ARSIP &amp; LAPORAN</span>
+              <span class="cfd-mono-xs" style="font-size:11px;">ARSIP &amp; LAPORAN</span>
               <span style="font-family:var(--cf-font-display);font-weight:600;font-size:24px;line-height:28px;letter-spacing:-0.01em;color:var(--cf-ink);">Export <em style="font-style:italic;color:var(--cf-accent-em);">data.</em></span>
               <span style="font-size:12.5px;line-height:17px;color:var(--cf-muted);">Unduh catatanmu kapan saja</span>
             </div>

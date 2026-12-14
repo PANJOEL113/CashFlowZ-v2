@@ -4,7 +4,7 @@ function loadScript(src) {
   _loadedScripts.add(src);
   return new Promise((resolve, reject) => {
     const s = document.createElement("script");
-    s.src = src + (src.includes("?") ? "&" : "?") + "v=105";
+    s.src = src + (src.includes("?") ? "&" : "?") + "v=112";
     s.onload = resolve;
     s.onerror = () => { _loadedScripts.delete(src); reject(new Error("Gagal load " + src)); };
     document.body.appendChild(s);
@@ -530,7 +530,7 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
         }
       }
       dlRows += `<div class="cfm-receipt-dl-row"><dt>Sinkronisasi</dt><dd>${syncBadge}</dd></div>`;
-      dlRows += `<div class="cfm-receipt-dl-row"><dt>Diubah</dt><dd style="font-family:var(--cf-font-mono);font-size:10.5px;font-weight:500;color:var(--cf-muted);">${escapeHtml(updatedStr)}</dd></div>`;
+      dlRows += `<div class="cfm-receipt-dl-row"><dt>Diubah</dt><dd style="font-family:var(--cf-font-mono);font-size:11px;font-weight:500;color:var(--cf-muted);">${escapeHtml(updatedStr)}</dd></div>`;
 
       const attachMobile = photoUrl ? `
         <div class="tx-ledger-attach-frame" style="border-radius:12px;overflow:hidden;border:1px solid var(--cf-border);">
@@ -556,7 +556,7 @@ function openTxDetailModal(username, txId, catMap, accountsById, allAccounts, al
             <div class="cfm-receipt-brand">
               <span style="font-family:var(--cf-font-display);font-weight:600;font-size:18px;line-height:1.2;color:var(--cf-ink);">CashFlowZ</span>
               <span class="cfm-mono-xs" style="font-variant-numeric:tabular-nums;">${escapeHtml(dateStr)}${jamTx ? ` · ${escapeHtml(jamTx)}` : ""}</span>
-              <span class="cfm-mono-xs" style="font-size:9.5px;opacity:0.8;font-variant-numeric:tabular-nums;">NO: ${noStr}</span>
+              <span class="cfm-mono-xs" style="font-size:11px;opacity:0.8;font-variant-numeric:tabular-nums;">NO: ${noStr}</span>
             </div>
             <hr class="cfm-receipt-dash">
             <div class="cfm-receipt-hero">
@@ -999,6 +999,122 @@ async function readImageFromFile(file) {
 }
 
 /* ==================== CUSTOM MOBILE DROPDOWN (CFSelect) ==================== */
+function debounce(fn, wait) {
+  let t = null;
+  return function (...args) {
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(this, args), wait || 150);
+  };
+}
+
+function animateListFlip(container, rowSelector, mutateFn) {
+  if (!container || typeof mutateFn !== "function") return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
+    mutateFn();
+    return;
+  }
+  const getKey = (el) => el.getAttribute("data-id") || el.getAttribute("data-tx-id") || "";
+  const firstRects = new Map();
+  container.querySelectorAll(rowSelector).forEach((el) => {
+    const k = getKey(el);
+    if (k) firstRects.set(k, el.getBoundingClientRect().top);
+  });
+
+  mutateFn();
+
+  const rows = Array.from(container.querySelectorAll(rowSelector));
+  if (rows.length === 0) return;
+
+  if (firstRects.size === 0) {
+    const limit = Math.min(rows.length, 10);
+    for (let i = 0; i < limit; i++) {
+      rows[i].style.setProperty("--cf-stagger", `${i * 35}ms`);
+      rows[i].classList.add("cf-row-stagger");
+    }
+    return;
+  }
+
+  const moved = [];
+  const cap = Math.min(rows.length, 16);
+  for (let i = 0; i < cap; i++) {
+    const el = rows[i];
+    const k = getKey(el);
+    if (!k) continue;
+    if (firstRects.has(k)) {
+      const dy = firstRects.get(k) - el.getBoundingClientRect().top;
+      if (Math.abs(dy) > 1 && Math.abs(dy) < 420) {
+        el.style.transition = "none";
+        el.style.transform = `translate3d(0, ${dy}px, 0)`;
+        moved.push(el);
+      }
+    } else {
+      el.classList.add("cf-row-enter");
+    }
+  }
+  if (moved.length > 0) {
+    void container.offsetHeight;
+    requestAnimationFrame(() => {
+      moved.forEach((el) => {
+        el.style.transition = "transform var(--cf-dur-in, 250ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1))";
+        el.style.transform = "translate3d(0, 0, 0)";
+        setTimeout(() => {
+          el.style.transition = "";
+          el.style.transform = "";
+        }, 270);
+      });
+    });
+  }
+}
+
+function triggerHaptic() {
+  if (window.innerWidth > 900 || !navigator.vibrate) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try { navigator.vibrate(8); } catch (e) { /* ignore */ }
+}
+
+function triggerShake(el) {
+  if (!el) return;
+  el.classList.remove("cf-shake");
+  void el.offsetWidth;
+  el.classList.add("cf-shake");
+  clearTimeout(el._cfShakeTimer);
+  el._cfShakeTimer = setTimeout(() => el.classList.remove("cf-shake"), 280);
+}
+
+function animateRollingRupiah(el, nextValue, formatFn) {
+  if (!el) return;
+  const target = Number(nextValue) || 0;
+  const fmt = typeof formatFn === "function" ? formatFn : (v) => String(v);
+  const prevRaw = el.dataset.cfPrevVal;
+  el.dataset.cfPrevVal = String(target);
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (prevRaw === undefined || reduced) {
+    el.textContent = fmt(target);
+    return;
+  }
+  const start = Number(prevRaw);
+  if (!Number.isFinite(start) || start === target) {
+    el.textContent = fmt(target);
+    return;
+  }
+  if (el._cfRollRaf) cancelAnimationFrame(el._cfRollRaf);
+  const dur = 250;
+  const t0 = performance.now();
+  const step = (now) => {
+    const p = Math.min(1, (now - t0) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    if (p < 1) {
+      el.textContent = fmt(Math.round(start + (target - start) * eased));
+      el._cfRollRaf = requestAnimationFrame(step);
+    } else {
+      el._cfRollRaf = 0;
+      el.textContent = fmt(target);
+    }
+  };
+  el._cfRollRaf = requestAnimationFrame(step);
+}
+
 const CFSelect = (function () {
   function closeAll(exceptWrap) {
     document.querySelectorAll(".cfm-cselect").forEach((w) => {
@@ -1006,7 +1122,12 @@ const CFSelect = (function () {
       const trig = w.querySelector(".cfm-cselect-trigger");
       const menu = w.querySelector(".cfm-cselect-menu");
       if (trig) { trig.classList.remove("is-open"); trig.setAttribute("aria-expanded", "false"); }
-      if (menu) menu.classList.remove("is-open");
+      if (menu && menu.classList.contains("is-open")) {
+        menu.classList.remove("is-open");
+        menu.classList.add("is-closing");
+        clearTimeout(menu._cfCloseTimer);
+        menu._cfCloseTimer = setTimeout(() => menu.classList.remove("is-closing"), 150);
+      }
     });
   }
 
@@ -1377,7 +1498,9 @@ const AIStats = (function () {
     const jPrevW = Math.round((j.prev / jMax) * 100);
     const jDeltaSign = j.delta >= 0 ? "+" : "-";
     const jDeltaText = metrics.hasPrev ? `${jDeltaSign}${compactRp(Math.abs(j.delta))}` : compactRp(j.curr);
-    const quoteText = loading ? "AI sedang merangkum struk bulan ini..." : `"${data.dashboardQuote || ""}"`;
+    const quoteHtml = loading
+      ? `<span class="cf-rcp-skel" style="width:82%;height:13px;"></span>`
+      : `<p class="cf-rcp-fade">${escapeHtml(`"${data.dashboardQuote || ""}"`)}</p>`;
 
     if (isMobile) {
       return `
@@ -1423,7 +1546,7 @@ const AIStats = (function () {
         <div class="cf-rcp-mob-foot">
           <div class="cf-rcp-quote-box">
             <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
-            <p>${escapeHtml(quoteText)}</p>
+            ${quoteHtml}
           </div>
           <a href="#/insight" class="cf-rcp-link-btn" data-ai-stat-link="1">
             <span>Lihat struk lengkap</span>
@@ -1473,7 +1596,7 @@ const AIStats = (function () {
       <div class="cf-rcp-desk-foot">
         <div class="cf-rcp-quote-pill">
           <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
-          <p>${escapeHtml(quoteText)}</p>
+          ${quoteHtml}
         </div>
         <a href="#/insight" class="cf-rcp-link-inline" data-ai-stat-link="1">
           <span>Lihat struk lengkap</span>
@@ -1541,8 +1664,8 @@ const AIStats = (function () {
             <span>·</span>
             <span>${escapeHtml(metrics.monthName.toUpperCase())} ${metrics.year}</span>
           </div>
-          <h2 id="ai-main-title" class="cf-rcp-stat-headline">
-            ${loading ? "Menyiapkan evaluasi AI..." : `${escapeHtml(data.headlineBefore || "")}<em class="is-em">${escapeHtml(data.headlineEm || "")}</em>${escapeHtml(data.headlineAfter || "")}`}
+          <h2 id="ai-main-title" class="cf-rcp-stat-headline ${loading ? "" : "cf-rcp-fade"}">
+            ${loading ? `<span class="cf-rcp-skel" style="width:78%;height:22px;"></span>` : `${escapeHtml(data.headlineBefore || "")}<em class="is-em">${escapeHtml(data.headlineEm || "")}</em>${escapeHtml(data.headlineAfter || "")}`}
           </h2>
         </div>
         <div class="cf-rcp-stat-status">
@@ -1570,12 +1693,16 @@ const AIStats = (function () {
           <div class="cf-rcp-stat-right">
             <div class="cf-rcp-note-box">
               <span class="cf-rcp-note-kicker is-accent">CATATAN EVALUASI</span>
-              <p class="cf-rcp-note-text">${escapeHtml(loading ? "Menganalisis pola transaksi bulan ini..." : (data.evaluationNote || ""))}</p>
+              ${loading
+                ? `<span class="cf-rcp-skel" style="width:100%;height:14px;"></span><span class="cf-rcp-skel" style="width:76%;height:14px;"></span>`
+                : `<p class="cf-rcp-note-text cf-rcp-fade">${escapeHtml(data.evaluationNote || "")}</p>`}
             </div>
             <div class="cf-rcp-dash-line"></div>
             <div class="cf-rcp-steps-box">
               <span class="cf-rcp-note-kicker is-sage">SARAN LANGKAH</span>
-              <ul class="cf-rcp-steps">${stepsHtml}</ul>
+              ${loading
+                ? `<span class="cf-rcp-skel" style="width:94%;height:14px;"></span><span class="cf-rcp-skel" style="width:86%;height:14px;"></span><span class="cf-rcp-skel" style="width:70%;height:14px;"></span>`
+                : `<ul class="cf-rcp-steps cf-rcp-fade">${stepsHtml}</ul>`}
             </div>
           </div>
         </div>

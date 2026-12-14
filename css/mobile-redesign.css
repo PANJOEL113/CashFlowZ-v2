@@ -18,7 +18,7 @@
   --cf-sage-pill-ink: #354A29;
   --cf-accent: #E07A50;
   --cf-accent-ink: #B84A24;
-  --cf-accent-em: #C45529;
+  --cf-accent-em: #B84A24;
   --cf-accent-soft: #F8D3BF;
   --cf-blush: #FBECE4;
   --cf-butter: #F1ECE1;
@@ -178,7 +178,10 @@ html, body {
     user-select: none;
     -webkit-user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    transition: background-color var(--cf-dur-in, 250ms) var(--cf-ease), border-color var(--cf-dur-in, 250ms) var(--cf-ease), color var(--cf-dur-out, 150ms) var(--cf-ease), transform var(--cf-dur-press, 100ms) var(--cf-ease);
+  }
+  .cf-item:active {
+    transform: scale(0.96);
   }
 
   @media (hover: hover) {
@@ -396,22 +399,22 @@ html, body {
     will-change: transform, opacity;
   }
   #viewRoot.view-root[data-nav-dir="forward"] {
-    animation: cfmViewInRight 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: cfmViewInRight var(--cf-dur-in, 250ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
   }
   #viewRoot.view-exit[data-nav-dir="forward"] {
-    animation: cfmViewOutLeft 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: cfmViewOutLeft var(--cf-dur-out, 150ms) var(--cf-ease, cubic-bezier(0.4, 0, 1, 1)) forwards;
   }
   #viewRoot.view-root[data-nav-dir="back"] {
-    animation: cfmViewInLeft 240ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: cfmViewInLeft var(--cf-dur-in, 250ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
   }
   #viewRoot.view-exit[data-nav-dir="back"] {
-    animation: cfmViewOutRight 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    animation: cfmViewOutRight var(--cf-dur-out, 150ms) var(--cf-ease, cubic-bezier(0.4, 0, 1, 1)) forwards;
   }
   #viewRoot.view-root[data-nav-dir="fade"] {
-    animation: cfmViewInUp 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation: cfmViewInUp var(--cf-dur-in, 250ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1)) backwards;
   }
   #viewRoot.view-exit[data-nav-dir="fade"] {
-    animation: cfmViewOutFade 110ms ease-out forwards;
+    animation: cfmViewOutFade var(--cf-dur-out, 150ms) var(--cf-ease, ease-out) forwards;
   }
 
   @keyframes cfmViewInRight {
@@ -609,7 +612,7 @@ html, body {
 
 .cfm-mono-xs {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 13px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -622,7 +625,7 @@ html, body {
   background: var(--cf-sage-bg);
   color: var(--cf-sage-pill-ink);
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -789,7 +792,6 @@ html, body {
 
 .cfm-card.is-wallet {
   gap: 0;
-  transition: height 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cfm-wallet-stack {
@@ -1006,7 +1008,7 @@ html, body {
   align-items: center;
   gap: 6px;
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cf-ink);
@@ -1114,9 +1116,12 @@ html, body {
 }
 
 .cfm-progress-fill {
+  width: 100%;
   height: 100%;
   border-radius: 9999px;
   background: var(--cf-sage);
+  transform-origin: left center;
+  transition: transform var(--cf-dur-in, 250ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .cfm-progress-fill.is-orange {
@@ -1166,7 +1171,7 @@ html, body {
 
 .cfm-tx-meta {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1282,11 +1287,10 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 120;
-  background: rgba(31, 32, 29, 0.45);
-  backdrop-filter: blur(4px);
+  background: rgba(31, 32, 29, 0.52);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 220ms ease-out;
+  transition: opacity var(--cf-dur-in, 250ms) var(--cf-ease, ease-out);
 }
 
 .cf-drawer-backdrop.is-open {
@@ -1495,7 +1499,7 @@ html, body {
 
 .cf-drawer-group-label {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 14px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1626,11 +1630,10 @@ html, body {
   position: fixed;
   inset: 0;
   z-index: 140;
-  background: rgba(31, 32, 29, 0.45);
-  backdrop-filter: blur(4px);
+  background: rgba(31, 32, 29, 0.52);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 200ms ease-out;
+  transition: opacity var(--cf-dur-out, 150ms) var(--cf-ease, ease-out);
 }
 
 .cf-sheet-backdrop.is-open {
@@ -1887,7 +1890,7 @@ html, body {
 
 .cfm-seg-cnt {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 12px;
   color: #6B655C;
   font-variant-numeric: tabular-nums;
@@ -2324,7 +2327,7 @@ html, body {
 
 .cfm-donut-callout-meta {
   font-family: var(--cf-font-body);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--cf-muted);
   font-variant-numeric: tabular-nums;
   display: block;
@@ -2476,7 +2479,7 @@ html, body {
   align-items: center;
   justify-content: center;
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--cf-muted);
 }
 
@@ -2534,7 +2537,7 @@ html, body {
   padding: 12px 20px calc(28px + env(safe-area-inset-bottom, 0px));
   box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.22);
   transform: translateY(100%);
-  transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+  transition: transform var(--cf-dur-out, 150ms) var(--cf-ease, cubic-bezier(0.22, 1, 0.36, 1));
   display: none;
   flex-direction: column;
   gap: 16px;
@@ -2546,6 +2549,7 @@ html, body {
 
 .cfm-qp-sheet.is-open {
   transform: translateY(0);
+  transition-duration: var(--cf-dur-in, 250ms);
 }
 
 .cfm-qp-handle {
@@ -2576,7 +2580,7 @@ html, body {
   background: #1F201D;
   color: #FFFFFF;
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2648,7 +2652,14 @@ html, body {
   }
 
   .cf-ai-modal.is-mobile .cf-ai-head {
-    padding-bottom: 10px;
+    position: sticky;
+    top: -14px;
+    z-index: 20;
+    background: var(--cf-bg);
+    margin: -14px -14px 0;
+    padding: 14px 14px 10px;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
   }
 
   .cf-ai-modal.is-mobile .cf-ai-card {
@@ -2667,6 +2678,15 @@ html, body {
 }
 
 .cfm-txm-head {
+  position: sticky;
+  top: -14px;
+  z-index: 20;
+  background: var(--cf-bg);
+  margin: -14px -14px 2px;
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid var(--cf-border);
+  border-top-left-radius: 20px;
+  border-top-right-radius: 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2951,7 +2971,7 @@ html, body {
 .cfm-cat-name {
   font-family: var(--cf-font-body);
   font-weight: 500;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 13px;
   color: var(--cf-ink);
   max-width: 100%;
@@ -3080,8 +3100,11 @@ html, body {
 
 .cf-photo-preview-img {
   width: 100%;
+  aspect-ratio: 16 / 10;
+  height: auto;
   max-height: 150px;
   object-fit: cover;
+  background: var(--cf-surface-readonly, #EFE6D2);
   display: block;
 }
 
@@ -3233,7 +3256,7 @@ html, body {
   background: var(--cf-lavender);
   border: 1px solid var(--cf-border);
   font-family: var(--cf-font-mono);
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--cf-ink);
@@ -3439,7 +3462,7 @@ html, body {
   padding: 2px 10px;
   border-radius: 9999px;
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
 }
 
@@ -3535,7 +3558,7 @@ html, body {
   border-radius: 9999px;
   background: var(--cf-sage-bg);
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--cf-sage-pill-ink);
 }
@@ -3577,7 +3600,7 @@ html, body {
 .cf-ai-item-type {
   display: block;
   font-family: var(--cf-font-mono);
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--cf-muted);
 }
@@ -3618,7 +3641,7 @@ html, body {
 
 .cf-ai-ed-title {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cf-accent-ink);
@@ -3641,7 +3664,7 @@ html, body {
   background: transparent;
   font-family: var(--cf-font-body);
   font-weight: 600;
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--cf-muted);
   cursor: pointer;
 }
@@ -3802,7 +3825,7 @@ html, body {
   background: #F7E3A8;
   border: 1px solid var(--cf-border);
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   color: #1F201D;
 }
@@ -4094,7 +4117,7 @@ html, body {
 
 .cfm-txm.batch-mode .batch-rownum {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cf-accent-ink);
@@ -4144,7 +4167,7 @@ html, body {
 
 .cfm-txm.batch-mode .batch-summary .tx-meta {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   color: var(--cf-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -4220,7 +4243,7 @@ html, body {
 
   .tx-ledger-head-label {
     font-family: var(--cf-font-mono);
-    font-size: 10px !important;
+    font-size: 11px !important;
     letter-spacing: 0.1em;
     color: var(--cf-muted) !important;
   }
@@ -4268,7 +4291,7 @@ html, body {
 
   .tx-ledger-no {
     font-family: var(--cf-font-mono);
-    font-size: 10px !important;
+    font-size: 11px !important;
     color: var(--cf-muted) !important;
     margin: 0 !important;
   }
@@ -4298,7 +4321,7 @@ html, body {
   .tx-ledger-stamp {
     border-radius: 9999px !important;
     font-family: var(--cf-font-mono);
-    font-size: 10px !important;
+    font-size: 11px !important;
     letter-spacing: 0.08em;
     padding: 3px 9px !important;
     border: 1px solid var(--cf-border) !important;
@@ -4355,7 +4378,7 @@ html, body {
 
   .tx-ledger-k {
     font-family: var(--cf-font-mono);
-    font-size: 10px !important;
+    font-size: 11px !important;
     color: var(--cf-muted) !important;
   }
 
@@ -4387,7 +4410,7 @@ html, body {
 
   .tx-ledger-meta-mini {
     font-family: var(--cf-font-mono);
-    font-size: 9.5px !important;
+    font-size: 11px !important;
     color: var(--cf-muted) !important;
     margin-top: 2px !important;
   }
@@ -4525,7 +4548,7 @@ html, body {
   .cfm-login-eyebrow {
     display: block;
     font-family: var(--cf-font-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     line-height: 14px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -4557,7 +4580,7 @@ html, body {
 
   .login-page .form-group label {
     font-family: var(--cf-font-mono) !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
     letter-spacing: 0.08em !important;
     text-transform: uppercase !important;
     color: var(--cf-muted) !important;
@@ -4680,9 +4703,9 @@ html, body {
 /* ==================== GLOBAL MOBILE MODALS, SETTING & TOAST ==================== */
 @media (max-width: 900px) {
   .modal-overlay {
-    background: rgba(31, 32, 29, 0.45) !important;
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    background: rgba(31, 32, 29, 0.52) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   .modal-box {
@@ -4734,7 +4757,7 @@ html, body {
 
   .modal-box .form-group label {
     font-family: var(--cf-font-mono) !important;
-    font-size: 10px !important;
+    font-size: 11px !important;
     letter-spacing: 0.08em !important;
     text-transform: uppercase !important;
     color: var(--cf-muted) !important;
@@ -5306,10 +5329,28 @@ html, body {
   padding: 4px 0;
   max-height: 220px;
   overflow-y: auto;
+  transform-origin: top center;
 }
 
 .cfm-cselect-menu.is-open {
   display: block;
+  animation: cfmDropIn var(--cf-dur-in, 250ms) var(--cf-ease) both;
+}
+
+.cfm-cselect-menu.is-closing {
+  display: block;
+  pointer-events: none;
+  animation: cfmDropOut var(--cf-dur-out, 150ms) var(--cf-ease) forwards;
+}
+
+@keyframes cfmDropIn {
+  from { opacity: 0; transform: translateY(-6px) scaleY(0.94); }
+  to { opacity: 1; transform: translateY(0) scaleY(1); }
+}
+
+@keyframes cfmDropOut {
+  from { opacity: 1; transform: translateY(0) scaleY(1); }
+  to { opacity: 0; transform: translateY(-4px) scaleY(0.95); }
 }
 
 .cfm-cselect-opt {
@@ -5366,7 +5407,7 @@ html, body {
 
 .cf-pdf-eyebrow {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--cf-muted);
@@ -5426,7 +5467,7 @@ html, body {
 
 .cf-pdf-sec-label {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cf-muted);
@@ -5507,7 +5548,7 @@ html, body {
 
 .cf-pdf-custom-field span {
   font-family: var(--cf-font-mono);
-  font-size: 9px;
+  font-size: 11px;
   text-transform: uppercase;
   color: var(--cf-muted);
 }
@@ -5875,7 +5916,7 @@ html, body {
 
 .cf-pdf-feedback {
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
   color: var(--cf-sage-ink);
   margin: 0;
@@ -6044,7 +6085,7 @@ html, body {
   background: transparent;
   color: var(--cf-muted);
   font-family: var(--cf-font-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;

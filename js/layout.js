@@ -490,7 +490,7 @@ const ProfileMenu = (function () {
           <div class="form-group" style="margin-top:14px;">
             <label>Nama Pengguna</label>
             <input type="text" class="form-control" id="editProfileName" value="${escapeHtml(profile.name || "")}" placeholder="Masukkan nama" maxlength="30">
-            <span style="font-size:10.5px;color:var(--text-muted);margin-top:2px;display:block;" id="nameCharCount">${(profile.name || "").length}/30</span>
+            <span style="font-size:11px;color:var(--text-muted);margin-top:2px;display:block;" id="nameCharCount">${(profile.name || "").length}/30</span>
           </div>
           <div class="form-group">
             <label>Email</label>
@@ -1337,7 +1337,7 @@ const QuickPickSheet = (function () {
     if (sheet) sheet.classList.remove("is-open");
     setTimeout(() => {
       if (!_open && sheet) sheet.classList.remove("is-visible");
-    }, 220);
+    }, 150);
   }
 
   return { open, close };

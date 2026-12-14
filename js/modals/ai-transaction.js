@@ -143,8 +143,8 @@ const AITxModal = (function () {
       <div class="cf-ai-modal${isMob ? " is-mobile" : ""}">
         <header class="cf-ai-head">
           <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-            <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ TAMBAH DENGAN AI</p>
             <h1 class="cf-ai-title">Catat pakai AI.</h1>
+            <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ TAMBAH DENGAN AI</p>
           </div>
 
           <div class="cf-ai-head-right">
@@ -217,6 +217,12 @@ const AITxModal = (function () {
           b.setAttribute("aria-selected", String(on));
         });
         renderInputPanel();
+        const inputWrap = document.getElementById("aiInputPanelWrap");
+        if (inputWrap) {
+          inputWrap.classList.remove("cf-ai-panel-in");
+          void inputWrap.offsetWidth;
+          inputWrap.classList.add("cf-ai-panel-in");
+        }
       };
     });
   }
@@ -514,7 +520,10 @@ const AITxModal = (function () {
     if (!text) {
       Toast.error("Tulis transaksi terlebih dahulu.");
       const el = document.getElementById("aiPromptInput");
-      if (el) el.focus();
+      if (el) {
+        if (typeof triggerShake === "function") triggerShake(el);
+        el.focus();
+      }
       return;
     }
     if (!window.FBAI || typeof window.FBAI.analyzeTransactions !== "function") {
@@ -598,7 +607,7 @@ const AITxModal = (function () {
       <div class="cf-ai-card">
         <div style="display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-            <span class="cfm-mono-xs" style="font-size:10.5px;">HASIL DETEKSI · ${n} TRANSAKSI</span>
+            <span class="cfm-mono-xs" style="font-size:11px;">HASIL DETEKSI · ${n} TRANSAKSI</span>
             ${badgeHtml}
           </div>
           <div class="cf-ai-list" id="aiParsedList">${listHtml}</div>
@@ -874,6 +883,7 @@ const AITxModal = (function () {
     if (state.items.length === 0 || !state.items.every(isItemValid)) {
       renderResultsPanel();
       renderFooter();
+      if (typeof triggerShake === "function") triggerShake(document.getElementById("aiSaveBtn") || document.querySelector(".cf-ai-results-list"));
       Toast.error("Lengkapi data wajib (nominal, tanggal, akun, kategori) terlebih dahulu.");
       return;
     }
@@ -943,13 +953,21 @@ const AITxModal = (function () {
       }
 
       revokeReceiptPreview();
+      if (typeof triggerHaptic === "function") triggerHaptic();
+      if (saveBtn) {
+        saveBtn.classList.add("is-saved");
+        saveBtn.innerHTML = `<span class="material-symbols-outlined" style="font-size:16px;" aria-hidden="true">check</span><span>Tersimpan!</span>`;
+      }
       Toast.success(`${savedCount} transaksi berhasil disimpan.`);
-      Modal.close(() => {
-        if (typeof renderRoute === "function") renderRoute();
-      });
+      setTimeout(() => {
+        Modal.close(() => {
+          if (typeof renderRoute === "function") renderRoute();
+        });
+      }, 260);
     } catch (err) {
       console.error("[AITxModal] saveAll error:", err);
       state.isSaving = false;
+      if (saveBtn) saveBtn.classList.remove("is-saved");
       renderFooter();
       Toast.error("Gagal menyimpan transaksi. Coba lagi.");
     }

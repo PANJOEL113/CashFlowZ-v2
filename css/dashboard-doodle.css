@@ -530,7 +530,7 @@
   overflow-wrap: anywhere;
 }
 .dz-chip {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   background: var(--dz-chip-bg);
   border: 1.5px solid var(--dz-ink);
@@ -582,7 +582,7 @@
 .dz-page .dsc-cmp-pct { font-size: 12px; font-weight: 800; }
 .dz-page .dsc-cmp-pct.up, .dz-page .dsc-cmp-arrow.up { color: var(--dz-up); }
 .dz-page .dsc-cmp-pct.down, .dz-page .dsc-cmp-arrow.down { color: var(--dz-down); }
-.dz-page .dsc-cmp-label { font-size: 9.5px; font-weight: 700; color: var(--dz-ink-60); }
+.dz-page .dsc-cmp-label { font-size: 11px; font-weight: 700; color: var(--dz-ink-60); }
 
 /* ============================================================
    Baris grid
@@ -770,7 +770,7 @@
 .dz-tx-foot b { color: var(--dz-ink); font-weight: 800; }
 .dz-pill-note {
   flex-shrink: 0;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--dz-ink-60);
   background: var(--dz-chip-bg);
@@ -816,7 +816,7 @@
   min-width: 0;
 }
 .dz-badge-flex {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   background: var(--dz-yellow);
   border: 1.5px solid var(--dz-ink);
@@ -850,6 +850,9 @@
   background: var(--dz-emerald);
   border-right: 2px solid var(--dz-ink);
   transition: width 900ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dz-bar-fill { transition: none; }
 }
 .dz-bar-fill.stripes {
   width: 100%;
@@ -1012,8 +1015,8 @@
   .dz-metric-value { font-size: 22px; }
   .dz-metric.yellow .dz-metric-value { font-size: 30px; }
   .dz-metric-sub { font-size: 14px; }
-  .dz-chip { font-size: 10px; padding: 2px 6px; }
-  .dz-chip.round { font-size: 10.5px; padding: 3px 9px; }
+  .dz-chip { font-size: 11px; padding: 2px 6px; }
+  .dz-chip.round { font-size: 11px; padding: 3px 9px; }
   .dz-page .dsc-compare { font-size: 11px; padding: 3px 7px; }
 
   .dz-row { gap: 14px; }
@@ -1036,11 +1039,11 @@
   }
   .dz-head { padding: 14px 12px; }
   .dz-head-title { font-size: 18px; }
-  .dz-badge-live { font-size: 10.5px; padding: 2px 8px; }
+  .dz-badge-live { font-size: 11px; padding: 2px 8px; }
   .dz-head-note { font-size: 11px; padding: 7px 10px; }
   .dz-metrics { gap: 10px; padding: 12px 12px 14px; }
   .dz-metric.green, .dz-metric.coral { padding: 10px 11px; }
-  .dz-metric-label { font-size: 10px; }
+  .dz-metric-label { font-size: 11px; }
   .dz-metric-value { font-size: 19px; margin-top: 8px; }
   .dz-metric.yellow .dz-metric-value { font-size: 27px; }
   .dz-metric-sub { font-size: 13px; }
@@ -1068,11 +1071,11 @@
   .dz-head-title { font-size: 17px; }
   .dz-metric.yellow .dz-metric-value { font-size: 25px; }
   .dz-metric-value { font-size: 17px; }
-  .dz-metric-label { font-size: 9.5px; }
+  .dz-metric-label { font-size: 11px; }
   .dz-metric.green .dz-metric-top .dz-chip,
   .dz-metric.coral .dz-metric-top .dz-chip { display: none; }
   .dz-card { padding: 13px 11px 14px; }
   .dz-insight-grid { gap: 8px; }
   .dz-insight { padding: 10px; }
-  .dz-chip.round { font-size: 10px; padding: 2px 8px; }
+  .dz-chip.round { font-size: 11px; padding: 2px 8px; }
 }

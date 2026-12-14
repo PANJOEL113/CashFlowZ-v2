@@ -147,7 +147,12 @@ const TransactionView = (function () {
       </div>`;
 
     const searchInput = document.getElementById("searchInput");
-    if (searchInput) searchInput.addEventListener("input", (e) => { filters.search = e.target.value.trim().toLowerCase(); currentPage = 1; renderList(); });
+    if (searchInput) {
+      const onSearch = typeof debounce === "function"
+        ? debounce((val) => { filters.search = val; currentPage = 1; renderList(); }, 150)
+        : (val) => { filters.search = val; currentPage = 1; renderList(); };
+      searchInput.addEventListener("input", (e) => onSearch(e.target.value.trim().toLowerCase()));
+    }
     document.querySelectorAll("#typeFilterPills .cft-type-btn").forEach((pill) => {
       pill.addEventListener("click", () => {
         document.querySelectorAll("#typeFilterPills .cft-type-btn").forEach((p) => p.classList.remove("is-active"));
@@ -266,7 +271,12 @@ const TransactionView = (function () {
     }
 
     const searchInput = document.getElementById("searchInput");
-    if (searchInput) searchInput.addEventListener("input", (e) => { filters.search = e.target.value.trim().toLowerCase(); currentPage = 1; renderList(); });
+    if (searchInput) {
+      const onSearch = typeof debounce === "function"
+        ? debounce((val) => { filters.search = val; currentPage = 1; renderList(); }, 150)
+        : (val) => { filters.search = val; currentPage = 1; renderList(); };
+      searchInput.addEventListener("input", (e) => onSearch(e.target.value.trim().toLowerCase()));
+    }
 
     document.querySelectorAll("#typeFilterPills .cfm-seg-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -534,8 +544,14 @@ const TransactionView = (function () {
           </div>
         </footer>`;
       }
-      if (container) container.innerHTML = html;
-      if (container) wireTxRowActions(container, cache.username, cache.accounts, cache.categories);
+      if (container) {
+        if (typeof animateListFlip === "function") {
+          animateListFlip(container, ".cfm-tx-row[data-id]", () => { container.innerHTML = html; });
+        } else {
+          container.innerHTML = html;
+        }
+        wireTxRowActions(container, cache.username, cache.accounts, cache.categories);
+      }
     } else {
       const grouped = [];
       const byDate = {};
@@ -612,7 +628,13 @@ const TransactionView = (function () {
         </footer>`;
       }
 
-      if (container) container.innerHTML = html;
+      if (container) {
+        if (typeof animateListFlip === "function") {
+          animateListFlip(container, ".cft-tx-row[data-id]", () => { container.innerHTML = html; });
+        } else {
+          container.innerHTML = html;
+        }
+      }
       if (paginationEl) paginationEl.innerHTML = pgHtml;
 
       if (container && !container._cftDelegated) {
@@ -672,6 +694,14 @@ const TransactionView = (function () {
   function updateDesktopDetailPanel(t, catMap, accountsById) {
     const panel = document.getElementById("cftDetailPanel");
     if (!panel) return;
+    const prevId = panel.dataset.cfDetId || "";
+    const nextId = t ? String(t.id || "") : "";
+    panel.dataset.cfDetId = nextId;
+    if (prevId !== nextId && nextId) {
+      panel.classList.remove("is-detail-fade");
+      void panel.offsetWidth;
+      panel.classList.add("is-detail-fade");
+    }
     if (!t) {
       panel.innerHTML = `
         <div class="cft-det-head">

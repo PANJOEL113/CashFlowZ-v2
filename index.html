@@ -33,7 +33,7 @@
   var l = document.createElement('link');
   l.rel = 'preload';
   l.as = 'script';
-  l.href = (map[h] || map.dashboard) + '?v=105';
+  l.href = (map[h] || map.dashboard) + '?v=112';
   document.head.appendChild(l);
 })();
 </script>
@@ -41,15 +41,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,directions_car,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,refresh,restaurant,savings,search,sell,settings,shopping_bag,stop,storefront,swap_horiz,upload_file,workspace_premium&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/base.css?v=58">
-<link rel="stylesheet" href="css/layout.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/views.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/components.css?v=101" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/responsive.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/dashboard-doodle.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/doodle-unify.css?v=58" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/mobile-redesign.css?v=96">
-<link rel="stylesheet" href="css/desktop-redesign.css?v=16">
+<link rel="stylesheet" href="css/base.css?v=106">
+<link rel="stylesheet" href="css/layout.css?v=112" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/views.css?v=112" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/components.css?v=112" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/responsive.css?v=112" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/dashboard-doodle.css?v=112" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/doodle-unify.css?v=112" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/mobile-redesign.css?v=102">
+<link rel="stylesheet" href="css/desktop-redesign.css?v=21">
 <noscript>
   <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500&family=JetBrains+Mono:wght@500;600&family=Newsreader:ital,opsz,wght@0,6..72,600;0,6..72,700;1,6..72,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&icon_names=account_balance_wallet,add,add_a_photo,arrow_forward,auto_awesome,backspace,calendar_today,check,chevron_left,chevron_right,close,dark_mode,delete,directions_car,document_scanner,edit,edit_note,expand_more,grid_view,ios_share,light_mode,logout,mic,person,photo_camera,photo_library,picture_as_pdf,pie_chart,receipt_long,refresh,restaurant,savings,search,sell,settings,shopping_bag,stop,storefront,swap_horiz,upload_file,workspace_premium&display=swap" rel="stylesheet">
@@ -193,23 +193,23 @@
 <script type="module" src="firebase/ai.js?v=91"></script>
 <!-- Core: data -->
 <script src="js/storage.js?v=58"></script>
-<script src="js/utils.js?v=105"></script>
-<script src="js/charts.js?v=58"></script>
+<script src="js/utils.js?v=112"></script>
+<script src="js/charts.js?v=109"></script>
 <!-- UI components -->
 <script src="js/components/loading-screen.js?v=58"></script>
-<script src="js/components/toast.js?v=58"></script>
+<script src="js/components/toast.js?v=107"></script>
 <script src="js/components/modal.js?v=95"></script>
 <script src="js/components/period-filter.js?v=58"></script>
 <script src="js/components/sort-filter.js?v=58"></script>
 <!-- Views dimuat dinamis per route oleh router.js -->
 <!-- Shell & routing -->
-<script src="js/layout.js?v=89"></script>
-<script src="js/router.js?v=89"></script>
+<script src="js/layout.js?v=112"></script>
+<script src="js/router.js?v=107"></script>
 <!-- App bootstrap -->
-<script src="js/auth.js?v=58"></script>
+<script src="js/auth.js?v=109"></script>
 <script>
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('/sw.js?v=143').then((reg) => {
+  navigator.serviceWorker.register('/sw.js?v=150').then((reg) => {
     reg.addEventListener('updatefound', () => {
       const newWorker = reg.installing;
       newWorker.addEventListener('statechange', () => {

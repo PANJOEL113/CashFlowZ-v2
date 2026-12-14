@@ -17,7 +17,20 @@ function doLogout() {
 function hideAuthViews(keepSplash = false) {
   const splash = document.getElementById("splashView");
   const login = document.getElementById("loginView");
-  if (splash && !keepSplash) splash.hidden = true;
+  if (splash && !keepSplash) {
+    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced || splash.hidden) {
+      splash.hidden = true;
+    } else {
+      splash.style.transition = "opacity var(--cf-dur-out, 150ms) var(--cf-ease, ease-out)";
+      splash.style.opacity = "0";
+      setTimeout(() => {
+        splash.hidden = true;
+        splash.style.opacity = "";
+        splash.style.transition = "";
+      }, 160);
+    }
+  }
   if (login) login.hidden = true;
 }
 
@@ -221,11 +234,13 @@ function wireResetPasswordModal() {
     if (!email) {
       errorBox.textContent = "Email tidak boleh kosong.";
       errorBox.classList.add("show");
+      if (typeof triggerShake === "function") { triggerShake(emailInput); triggerShake(errorBox); }
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       errorBox.textContent = "Format email tidak valid.";
       errorBox.classList.add("show");
+      if (typeof triggerShake === "function") { triggerShake(emailInput); triggerShake(errorBox); }
       return;
     }
 
@@ -245,6 +260,7 @@ function wireResetPasswordModal() {
       else if (err.code === "auth/network-request-failed") msg = "Terjadi kesalahan jaringan. Periksa koneksi Anda.";
       errorBox.textContent = msg;
       errorBox.classList.add("show");
+      if (typeof triggerShake === "function") triggerShake(errorBox);
     } finally {
       submitBtn.disabled = false;
       btnLabel.textContent = "Kirim Link Reset";
@@ -315,6 +331,10 @@ function wireLoginForm() {
           errorBox.textContent = "Gagal memuat data akun. Periksa koneksi internet Anda dan coba lagi.";
         }
         errorBox.classList.add("show");
+        if (typeof triggerShake === "function") {
+          triggerShake(errorBox);
+          triggerShake(passInput);
+        }
       });
   });
 }

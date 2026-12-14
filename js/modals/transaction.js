@@ -115,8 +115,8 @@ const TxModal = (function () {
         <div class="cfm-txm">
           <header class="cfm-txm-head">
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
               <h2 class="cfm-txm-title">${isEdit ? "Edit" : "Tambah"} <em>Transaksi.</em></h2>
+              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               ${isEdit ? "" : `<button type="button" id="txSwitchToAI" class="cf-ai-manual-btn" style="padding:6px 10px;border-radius:9999px;" title="Pindah ke Tambah dengan AI"><span class="material-symbols-outlined" style="font-size:15px;" aria-hidden="true">auto_awesome</span><span>AI</span></button>`}
@@ -139,8 +139,8 @@ const TxModal = (function () {
         <div class="cfd-txm">
           <header class="cfd-txm-head">
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
               <h1 id="cfdTxmTitle" class="cfd-txm-title">${headTitle}</h1>
+              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isEdit ? "EDIT CATATAN" : "+ CATAT BARU"}</p>
             </div>
 
             <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
@@ -1146,8 +1146,8 @@ const TxModal = (function () {
         <div class="cfm-txm batch-mode">
           <header class="cfm-txm-head">
             <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
-              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ CATAT BANYAK · <span id="batchCount">${batch.rows.length}</span></p>
               <h2 class="cfm-txm-title">Tambah <em>Transaksi.</em></h2>
+              <p class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">+ CATAT BANYAK · <span id="batchCount">${batch.rows.length}</span></p>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
               <button type="button" id="txSwitchToAI" class="cf-ai-manual-btn" style="padding:6px 10px;border-radius:9999px;" title="Pindah ke Tambah dengan AI">
@@ -1173,7 +1173,7 @@ const TxModal = (function () {
       Modal.open(`
         <div class="cfd-txm cfd-txm-batch batch-mode">
           <aside class="cfd-txm-rail" aria-label="Daftar transaksi">
-            <span class="cfm-mono-xs" style="font-size:9px;letter-spacing:0.08em;">NO</span>
+            <span class="cfm-mono-xs" style="font-size:11px;letter-spacing:0.08em;">NO</span>
             <div id="cfdTxmRailList" class="cfd-txm-rail-list"></div>
             <button type="button" id="cfdRailAddBtn" class="cfd-txm-rail-add" title="Tambah transaksi baru" aria-label="Tambah transaksi baru">
               <span class="material-symbols-outlined" style="font-size:18px;" aria-hidden="true">add</span>
@@ -1183,6 +1183,7 @@ const TxModal = (function () {
           <div class="cfd-txm-main">
             <header class="cfd-txm-head">
               <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                <h1 id="cfdTxmTitle" class="cfd-txm-title">${headTitle}</h1>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <p id="cfdBatchSub" class="cfm-mono-xs" style="margin:0;letter-spacing:0.1em;">${isMulti ? `+ CATAT BANYAK · TRANSAKSI <span id="batchActiveNum">${batch.active + 1}</span> DARI <span id="batchCount">${batch.rows.length}</span>` : "+ CATAT BARU"}</p>
                   <button type="button" id="cfdBatchDelActive" class="cfd-txm-del-btn" title="Hapus transaksi ini dari daftar" ${isMulti ? "" : "hidden"}>
@@ -1190,7 +1191,6 @@ const TxModal = (function () {
                     <span>Hapus #${batch.active + 1}</span>
                   </button>
                 </div>
-                <h1 id="cfdTxmTitle" class="cfd-txm-title">${headTitle}</h1>
               </div>
 
               <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
@@ -1723,7 +1723,12 @@ const TxModal = (function () {
     const saveBtn = document.getElementById("txSaveBtn");
     if (!document.getElementById("fDate") || !document.getElementById("fAmount") || !document.getElementById("fNote")) return Toast.error("Form belum siap.");
     const r = validateFields(readFormFields());
-    if (!r.ok) return Toast.error(r.error);
+    if (!r.ok) {
+      if (typeof triggerShake === "function") {
+        triggerShake(document.getElementById("fAmount") || document.getElementById("modalBox"));
+      }
+      return Toast.error(r.error);
+    }
     const payload = r.payload;
 
     isSaving = true;
@@ -1771,14 +1776,22 @@ const TxModal = (function () {
     action
       .then(() => {
         isSaving = false;
+        if (typeof triggerHaptic === "function") triggerHaptic();
+        if (saveBtn) {
+          saveBtn.classList.add("is-saved");
+          saveBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:17px;" aria-hidden="true">check</span><span>Tersimpan!</span>';
+        }
         Toast.success(state.editTx ? "Transaksi berhasil diperbarui." : "Transaksi berhasil ditambahkan.");
-        Modal.close(() => {
-          onSaved && onSaved();
-        });
+        setTimeout(() => {
+          Modal.close(() => {
+            onSaved && onSaved();
+          });
+        }, 260);
       })
       .catch((err) => {
         console.error("[TransactionModal] save error:", err);
         isSaving = false;
+        if (saveBtn) saveBtn.classList.remove("is-saved");
         restoreBtnLabel();
         Toast.error("Gagal menyimpan transaksi. Coba lagi.");
       });
@@ -1793,6 +1806,7 @@ const TxModal = (function () {
     const doDelete = () => {
       const txId = tx.id;
       return DataStore.deleteTransaction(username, txId).then(() => {
+        if (typeof triggerHaptic === "function") triggerHaptic();
         onDeleted && onDeleted();
         const stack = document.getElementById("toastStack");
         if (!stack) return;

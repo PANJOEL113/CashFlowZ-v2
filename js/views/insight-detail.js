@@ -74,7 +74,12 @@ const InsightDetailView = (function () {
         wirePeriodFilter(root, state, () => renderList(kind, id));
         wireSortFilter(root, (s) => { sort = s; renderList(kind, id); }, "txSort", TX_SORT_OPTIONS);
         const searchInput = document.getElementById("detailSearch");
-        if (searchInput) searchInput.addEventListener("input", (e) => { search = e.target.value.trim().toLowerCase(); renderList(kind, id); });
+        if (searchInput) {
+          const onDetailSearch = typeof debounce === "function"
+            ? debounce((val) => { search = val; renderList(kind, id); }, 150)
+            : (val) => { search = val; renderList(kind, id); };
+          searchInput.addEventListener("input", (e) => onDetailSearch(e.target.value.trim().toLowerCase()));
+        }
         refreshIcons();
         renderList(kind, id);
       }).catch((err) => {
@@ -167,7 +172,10 @@ const InsightDetailView = (function () {
     if (customStart) customStart.addEventListener("change", () => { state.customStart = customStart.value; renderMobileContent(kind, id, catMap); });
     if (customEnd) customEnd.addEventListener("change", () => { state.customEnd = customEnd.value; renderMobileContent(kind, id, catMap); });
     sortSel.addEventListener("change", () => { sort = sortSel.value; renderMobileContent(kind, id, catMap); });
-    searchInput.addEventListener("input", () => { search = searchInput.value.trim().toLowerCase(); renderMobileContent(kind, id, catMap); });
+    const onMobDetailSearch = typeof debounce === "function"
+      ? debounce((val) => { search = val; renderMobileContent(kind, id, catMap); }, 150)
+      : (val) => { search = val; renderMobileContent(kind, id, catMap); };
+    searchInput.addEventListener("input", () => onMobDetailSearch(searchInput.value.trim().toLowerCase()));
 
     renderMobileContent(kind, id, catMap);
   }
@@ -431,19 +439,19 @@ const InsightDetailView = (function () {
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;">
         <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg);text-align:center;">
-          <div style="font-size:10px;color:var(--text-muted);font-weight:600;">Pemasukan</div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Pemasukan</div>
           <div style="font-size:13px;font-weight:700;color:#22C55E;margin-top:4px;">${formatRupiah(income)}</div>
         </div>
         <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg);text-align:center;">
-          <div style="font-size:10px;color:var(--text-muted);font-weight:600;">Pengeluaran</div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Pengeluaran</div>
           <div style="font-size:13px;font-weight:700;color:#EF4444;margin-top:4px;">${formatRupiah(expense)}</div>
         </div>
         <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg);text-align:center;">
-          <div style="font-size:10px;color:var(--text-muted);font-weight:600;">Tertinggi</div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Tertinggi</div>
           <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-top:4px;font-family:var(--font-mono);">${formatRupiah(maxTx)}</div>
         </div>
         <div style="padding:10px;border-radius:var(--radius-sm);background:var(--bg);text-align:center;">
-          <div style="font-size:10px;color:var(--text-muted);font-weight:600;">Rata-rata</div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:600;">Rata-rata</div>
           <div style="font-size:13px;font-weight:700;color:var(--text-primary);margin-top:4px;font-family:var(--font-mono);">${formatRupiah(avg)}</div>
         </div>
       </div>
